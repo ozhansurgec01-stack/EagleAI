@@ -22,8 +22,8 @@ NOISE = re.compile(
 
 DEPENDENT = re.compile(
     r"^(?:cunku|ancak|fakat|dolayisiyla|"
-    r"bunun sonucunda|bunun sebebi|bunun nedeni|bu nedenle|bu yuzden|"
-    r"bu molekuller|bu durum|bu tanimlamaya gore|bu hizda|boylece|"
+    r"bu sebeple|bunun sonucunda|bunun sebebi|bunun nedeni|bu nedenle|bu yuzden|"
+    r"bu (?:enzimler|proteinler|molekuller|yapilar|maddeler|hucreler)\w*|bu durum|bu tanimlamaya gore|bu hizda|boylece|"
     r"sise acildiginda|bu tarihten sonra|bunun bir sonucu olarak|bu olay|"
     r"bu sayede|bu nedenle|bu sekilde)\b"
 )
@@ -62,6 +62,9 @@ def source_info(url):
             return host, 4
         if host == "tr.wikipedia.org":
             return host, 2
+        # Explicit institutional publishers, not arbitrary .org domains.
+        if any(host == d or host.endswith("." + d) for d in ("esa.int", "who.int", "cern.ch", "si.edu")):
+            return host, 4
         return host, 1
     except ValueError:
         return "", 0
@@ -184,7 +187,7 @@ def classify(text, names):
         r"olusur|sahip)\b$", n
     )
 
-    if starts and re.search(
+    if starts and not property_end and re.search(
         r"\b(?:bir\s+(?:[a-z]+\s+){0,3}[a-z]+(?:dir|dur|tir|tur)|"
         r"(?:cuce gezegen|gezegen|organel|molekul|element|ulke|"
         r"yildiz|okyanus|hucre)(?:dir|dur|tir|tur))$", n
@@ -222,6 +225,9 @@ def classify(text, names):
         return "property"
 
     if starts and DEFINITION.search(n):
+        # Quantified attributes are facts, not entity definitions.
+        if re.search(r"\b\d+\b", n) and re.search(r"\b(?:yaklasik|derece\w*|kilometre\w*|yil\w*|gun\w*|yuzde|metre\w*)\b", n):
+            return "property"
         return "definition"
 
     # Ansiklopedik biyografi tanimlari.
@@ -412,6 +418,11 @@ def build_answer(question, rows):
                 continue
 
             normalized = kavram_norm(text)
+            # Undated extracts cannot establish an ongoing state.
+            # Keep historical facts, but omit claims of current activity.
+            if re.search(r"\b(?:su anda|halen|halihazirda|bugun itibariyla)\b", normalized):
+                context_budget = 0
+                continue
             direct = matches(normalized, names)
 
             # In a general overview, a past-tense event mentioning the
@@ -425,6 +436,19 @@ def build_answer(question, rows):
             if past_event and not topic_subject and not re.search(
                 r"\b(?:kesfedildi|icat edildi|kuruldu|dogdu|oldu)\b", normalized
             ):
+                context_budget = 0
+                continue
+
+            # A temporal/locative statement about an unnamed entity is
+            # not a standalone fact about the requested topic.
+            if not topic_subject and re.match(
+                r"^(?:su anda|halen|gunumuzde|o sirada|bu sirada)\s+",
+                normalized
+            ) and not any(re.match(
+                r"^(?:su anda|halen|gunumuzde|o sirada|bu sirada)\s+"
+                + re.escape(a) + r"\s+(?!cevresinde\b|yakininda\b|uzerinde\b|etrafında\b)",
+                normalized
+            ) for a in names):
                 context_budget = 0
                 continue
 
@@ -582,7 +606,7 @@ def build_answer(question, rows):
     def rank(c):
         return (
             -c["authority"],
-            -(information_score(c["text"]) - min(8, c["position"] // 4)),
+            -(information_score(c["text"]) - min(3, c["position"] // 12)),
             c["position"],
             c["source_index"]
         )
@@ -603,12 +627,19 @@ def build_answer(question, rows):
     if not trusted:
         eligible = []
 
-    for category in (
-        "function",
-        "mechanism",
-        "property",
-        "example"
-    ):
+    def facets(c):
+        n = kavram_norm(c["text"])
+        return {label for label, pattern in (
+            ("composition", r"\b(?:bilesim|karbondioksit|azot|hidrojen|oksijen|element|gazlar)\w*"),
+            ("physical", r"\b(?:sicaklik|sicakli|basinc|kutle|cap|boyut)\w*"),
+            ("motion", r"\b(?:yorunge|kavusum|dolan|donus|tutulum|evre)\w*"),
+            ("structure", r"\b(?:yapi|zar|iplik|nukleotit)\w*"),
+            ("function", r"\b(?:enerji|atp|gorev|islev|sentez)\w*"),
+        ) if re.search(pattern, n)}
+
+    process_request = bool(re.search(r"\b(?:nasil|ne ise yarar)\b", kavram_norm(question)))
+    categories = ("function", "mechanism", "property", "example") if process_request else ("function", "property", "mechanism", "example")
+    for category in categories:
         group = sorted(
             (
                 c for c in eligible
@@ -617,7 +648,20 @@ def build_answer(question, rows):
             key=rank
         )
 
-        for c in group:
+        while group:
+            covered = set().union(*(facets(x) for x in chosen))
+            c = min(group, key=lambda x: (
+                -x["authority"],
+                -(information_score(x["text"]) - min(3, x["position"] // 12)
+                  + 4 * len(facets(x) - covered)
+                  + (6 if not process_request and facets(x) & {"composition", "physical", "structure"} else 0) - 4 * len(facets(x) & covered)
+                  - 4 * max((similarity(x["text"], y["text"]) for y in chosen), default=0)),
+                x["position"], x["source_index"]))
+            group.remove(c)
+            if not process_request and category == "mechanism" and facets(c) and facets(c) <= covered:
+                continue
+            if category == "property" and information_score(c["text"]) < 0:
+                continue
             if any(
                 similarity(c["text"], x["text"]) > .45
                 or redundant_fact(c["text"], x["text"])

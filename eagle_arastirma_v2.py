@@ -52,7 +52,7 @@ def _ansiklopedi_tek_sorgu(soru, get=None):
     def norm(value):
         return " ".join(str(value).casefold().split())
     try:
-        response = get("https://tr.wikipedia.org/w/api.php", params={"action":"query","titles":konu,"redirects":1,"prop":"extracts|pageprops|langlinks","lllang":"en","lllimit":1,"explaintext":1,"format":"json","formatversion":2}, headers=headers, timeout=(3,5))
+        response = get("https://tr.wikipedia.org/w/api.php", params={"action":"query","titles":konu,"redirects":1,"prop":"extracts|pageprops|langlinks","lllang":"en","lllimit":1,"exsectionformat":"wiki","explaintext":1,"format":"json","formatversion":2}, headers=headers, timeout=(3,5))
         if response.status_code != 200:
             return []
         rows = []
@@ -74,6 +74,17 @@ def _ansiklopedi_tek_sorgu(soru, get=None):
                 continue
             title = page.get("title","")
             extract = page.get("extract","").strip()
+            # Preserve lead and explanatory sections; omit ancillary sections.
+            import re
+            parts = re.split(r"(?m)^\s*={2,}\s*(.*?)\s*={2,}\s*$", extract)
+            selected = [parts[0]]
+            skip = False
+            for heading, body in zip(parts[1::2], parts[2::2]):
+                key = heading.casefold()
+                skip = bool(re.search(r"kaynakça|dış bağlantılar|ayrıca bakınız|galeri|keşif görevleri|uzay görevleri|uzay araçları|mitoloji|etimoloji", key))
+                if not skip:
+                    selected.append(body[:4000].rsplit(".", 1)[0] + "." if len(body) > 4000 and "." in body[:4000] else body)
+            extract = "\n\n".join(selected)
             if norm(title) not in kabul_edilen or len(extract) < 100:
                 continue
             ingilizce_ad = ""
