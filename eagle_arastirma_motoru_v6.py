@@ -3,7 +3,14 @@
 import re
 from urllib.parse import urlsplit
 from eagle_arastirma_v2 import kavram_norm
-from eagle_arastirma_motoru_v5 import topic, sentences, matches
+from eagle_arastirma_motoru_v5 import topic, sentences, matches as legacy_matches
+
+def matches(n, names):
+    if legacy_matches(n, names):
+        return True
+    return any(len(a) >= 4 and re.search(
+        r"(?<!\w)" + re.escape(a) + r"(?:lar|ler)(?:i|in|e|a|de|da|den|dan|inin|inda|inde)?(?!\w)", n
+    ) for a in names if a)
 
 NOISE = re.compile(
     r"goz korkutucu|bu yazimizda|bu makalede|"
@@ -15,9 +22,10 @@ NOISE = re.compile(
 
 DEPENDENT = re.compile(
     r"^(?:cunku|ancak|fakat|dolayisiyla|"
-    r"bunun sonucunda|bu nedenle|bu yuzden|"
+    r"bunun sonucunda|bunun sebebi|bunun nedeni|bu nedenle|bu yuzden|"
     r"bu molekuller|bu durum|bu tanimlamaya gore|bu hizda|boylece|"
-    r"sise acildiginda)\b"
+    r"sise acildiginda|bu tarihten sonra|bunun bir sonucu olarak|bu olay|"
+    r"bu sayede|bu nedenle|bu sekilde)\b"
 )
 
 FUNCTION = re.compile(
@@ -83,6 +91,20 @@ def quality(text):
     if re.search(r"\b(?:diger tum|diger butun|tum diger|butun diger)\b", n):
         return False
 
+    if re.search(r"\b(?:saptadi|gozledi|ogrendiler|belirledi|tespit etti|gorevini tamamladi|veri aktarmayi surdurdu)$", n) and not re.match(r"^[A-ZÇĞİÖŞÜ][\w]+(?:\s+[A-ZÇĞİÖŞÜ][\w]+)+\s", text):
+        return False
+
+    # Detached observations and caption fragments are not standalone facts.
+    if re.search(r"\b(?:bilgi topladi|olcumler? yapti|ipuclari elde etti|iletisim kesildi)$", n) and not re.match(r"^[A-ZÇĞİÖŞÜ][\w]+(?:\s+[A-ZÇĞİÖŞÜ][\w]+)+\s", text):
+        return False
+    if re.search(r"\b(?:ilk|son) (?:uzay araci|arastirma araci|uydu|sonda)$", n):
+        return False
+
+    if re.search(r"\b(?:bu|soz konusu) (?:arac|sonda|uydu|cihaz|deney|calisma|arastirma)\b", n):
+        return False
+    if re.search(r"\b(?:olcumleri? yapti|taradi|bilgi topladi|ipuclari elde etti)\b", n) and not re.match(r"^[A-ZÇĞİÖŞÜ][\w]+(?:\s+[A-ZÇĞİÖŞÜ][\w]+)+\s", text):
+        return False
+
     if DEPENDENT.search(n):
         return False
 
@@ -144,6 +166,10 @@ def classify(text, names):
         for a in names if a
     )
 
+    alias_definition = any(re.search(r"\b(?:veya|ya da) (?:kisaca )?" + re.escape(a) + r"\b", n) for a in names if a)
+    if alias_definition and DEFINITION.search(n):
+        return "definition"
+
     if EXAMPLE.search(n):
         return "example"
 
@@ -158,7 +184,17 @@ def classify(text, names):
         r"olusur|sahip)\b$", n
     )
 
-    if explicit_function:
+    if starts and re.search(
+        r"\b(?:bir\s+(?:[a-z]+\s+){0,3}[a-z]+(?:dir|dur|tir|tur)|"
+        r"(?:cuce gezegen|gezegen|organel|molekul|element|ulke|"
+        r"yildiz|okyanus|hucre)(?:dir|dur|tir|tur))$", n
+    ) and not re.search(r"\b(?:daha|en buyuk|en kucuk|yaklasik)\b", n):
+        return "definition"
+
+    if explicit_function or re.search(r"\batp\b.*\b(?:uretim\w*|sentez\w*|uretil\w*|uretir)\b", n):
+        return "function"
+
+    if FUNCTION.search(n) and re.search(r"\b(?:uretir|uretilir|ureten|sentezler|sentezlenir|saglar|donusturur)\b", n):
         return "function"
 
     if property_end:
@@ -234,6 +270,8 @@ def redundant_fact(a, b):
                   or re.search(r"\(\s*\d{1,2}\s+\w+\s+\d{4}", text)):
             return m.group(1)
         return None
+    if all(re.search(r"\b(?:cok sayida|fazla sayi\w*)\b", kavram_norm(t)) and re.search(r"\bhucre\w*\b", kavram_norm(t)) for t in (a, b)):
+        return True
     if birth_year(a) and birth_year(a) == birth_year(b):
         x, y = kavram_norm(a), kavram_norm(b)
         # Only suppress a birth statement if its location is already present.
@@ -247,7 +285,7 @@ def redundant_fact(a, b):
 def v6_sentences(text, names):
     text = re.sub(
         r'\[\d+\]', '', str(text or '')
-    )[:6000]
+    )[:24000]
 
     for c in re.split(
         r'(?<=[.!?])\s+|\n+', text
@@ -298,8 +336,10 @@ def information_score(text):
         (2, r"\b(?:olusur|icerir|sahiptir|"
             r"gerceklesir|bulunur)\b"),
 
-        (-3, r"\b(?:adini almistir|"
-             r"sembolu|sozcuklerinden|"
+        (5, r"\b(?:atmosfer\w*|sicakli\w*|basinc\w*|kutle\w*|cap[ıi]?|yapisi|bilesim\w*|enerji|yuzey\w*|yorunge\w*|donus\w*)\b"),
+
+        (-6, r"\b(?:adini almistir|adini .* almistir|"
+             r"sembolu|sozcuklerinden|mitoloji\w*|tanrica\w*|"
              r"etimolojik)\b"),
     )
 
@@ -374,6 +414,20 @@ def build_answer(question, rows):
             normalized = kavram_norm(text)
             direct = matches(normalized, names)
 
+            # In a general overview, a past-tense event mentioning the
+            # topic only as a modifier is not a standalone topic fact.
+            past_event = re.search(r"\b\w+(?:di|du|ti|tu)(?:lar|ler)?$", normalized)
+            topic_subject = any(re.match(
+                r"^" + re.escape(a) + r"(?:\s|$)", normalized
+            ) and not re.match(
+                r"^" + re.escape(a) + r"\s+(?:un|in|nun|nin|a|e|da|de|ta|te|u|i)\s", normalized
+            ) for a in names)
+            if past_event and not topic_subject and not re.search(
+                r"\b(?:kesfedildi|icat edildi|kuruldu|dogdu|oldu)\b", normalized
+            ):
+                context_budget = 0
+                continue
+
             if direct:
                 category = classify(text, names)
                 context_budget = (
@@ -421,7 +475,9 @@ def build_answer(question, rows):
                     continue
 
                 context_budget -= 1
-                category = "property"
+                category = classify(text, names)
+                if category == "definition":
+                    category = "property"
 
             candidates.append({
                 "text": text,
@@ -494,6 +550,14 @@ def build_answer(question, rows):
     # details from arbitrary sites. Keep all candidates for conflict detection.
     trusted = [c for c in candidates if c["authority"] >= 2]
     eligible = trusted if trusted else candidates
+    # Only supplement a missing function with explicitly matched,
+    # independently hosted functional candidates; not arbitrary properties.
+    if trusted and not any(c["category"] == "function" for c in trusted):
+        functions = [c for c in candidates if c["category"] == "function"
+                     and matches(kavram_norm(c["text"]), names)]
+        if len({c["host"] for c in functions}) >= 2:
+            eligible = trusted + [c for c in functions if c not in trusted
+                                  and re.search(r"\b(?:uretir|sentezler|donusturur|saglar)\b$", kavram_norm(c["text"]))]
 
     definitions = [
         c for c in eligible
@@ -518,12 +582,23 @@ def build_answer(question, rows):
     def rank(c):
         return (
             -c["authority"],
-            -information_score(c["text"]),
+            -(information_score(c["text"]) - min(8, c["position"] // 4)),
             c["position"],
             c["source_index"]
         )
 
-    chosen = [min(definitions, key=rank)]
+    def definition_rank(c):
+        n = kavram_norm(c["text"])
+        explicit = bool(re.search(
+            r"\b(?:bir\s+(?:[a-z]+\s+){0,3}[a-z]+(?:dir|dur|tir|tur)|"
+            r"(?:cuce gezegen|gezegen|organel|molekul|element|ulke|"
+            r"yildiz|okyanus|hucre)(?:dir|dur|tir|tur))$", n
+        ))
+        subject = any(re.match(r"^" + re.escape(a) + r"(?:\s|$)", n) and not re.match(r"^" + re.escape(a) + r"\s+(?:da|de|ta|te|nin|nun|in|un)\s", n) for a in names)
+        alias_definition = bool(re.search(r"\b(?:veya|ya da) (?:kisaca )?" + "(?:" + "|".join(re.escape(a) for a in sorted(names)) + r")\b", n))
+        return (not (subject or alias_definition), not explicit, -c["authority"], c["position"], -information_score(c["text"]))
+
+    chosen = [min(definitions, key=definition_rank)]
     # Without an established source, return only a provisional definition.
     if not trusted:
         eligible = []
@@ -663,6 +738,16 @@ def research_answer(question, rows, searcher):
         return first, initial
 
     name = topic(question)
+    # Use the confirmed encyclopedia title, not an inflected request phrase.
+    for row in initial:
+        if not isinstance(row, dict) or row.get("content_loaded") is not True:
+            continue
+        if source_info(row.get("url", ""))[0] != "tr.wikipedia.org":
+            continue
+        aliases = {kavram_norm(x) for x in row.get("topic_aliases", []) if isinstance(x, str)}
+        if kavram_norm(name) in aliases and row.get("title"):
+            name = row["title"]
+            break
 
     if not name:
         return first, initial
@@ -684,9 +769,14 @@ def research_answer(question, rows, searcher):
 
         url = str(row.get("url") or "")
 
-        if not url or url in seen:
+        if not url:
             continue
-
+        if url in seen:
+            for i, old in enumerate(combined):
+                if old.get("url") == url and len(str(row.get("snippet") or "")) > len(str(old.get("snippet") or "")):
+                    combined[i] = row
+                    break
+            continue
         seen.add(url)
         combined.append(row)
 

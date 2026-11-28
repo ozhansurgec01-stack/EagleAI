@@ -5,9 +5,13 @@ import requests
 def konu_ayir(soru):
     soru = str(soru or "").strip()
 
+    soru = re.sub(r"(?i)\b(anlat|tan[ıi]t|aç[ıi]kla|acikla)(?:[ıi]r)?\s*m[ıi]s[ıi]n(?:[ıi]z)?\s*[?!.]*$", r"\1", soru)
+    soru = re.sub(r"(?i)\s+(?:nedir|kimdir|ne demek)\s+(?:anlat|açıkla|acikla)\s*[?!.]*$", lambda m: " " + m.group(0).strip().split()[0] if "ne demek" not in m.group(0).lower() else " ne demek", soru)
+
     kaliplar = (
         r"(.+?)\s+(?:hakk[ıi]nda|ile ilgili|konusunda)\s+bilgi(?:\s+.*)?",
         r"(.+?)\s+(?:nedir|kimdir|ne demek|ne anlama gelir)",
+        r"(.+?)\s+(?:nas[ıi]l\s+(?:gerçekleşir|gerceklesir|çalışır|calisir|oluşur|olusur|meydana gelir)|ne\s+işe\s+yarar|ne\s+ise\s+yarar)",
         r"(.+?)\s+nas[ıi]l\s+bir\s+(?:[\w]+\s*){1,3}",
         r"(.+?)\s+(?:hakk[ıi]nda|ile ilgili)\s+(?:anlat|açıkla|acikla)",
         r"(.+?)\s+(?:anlat|tanıt|tanit|açıkla|acikla)(?:\s+.*)?",
@@ -34,6 +38,7 @@ def konu_ayir(soru):
                 flags=re.I
             )
 
+            konu = re.sub(r"\s+[ıiuü]$", "", konu, flags=re.I)
             return konu
 
     return ""
@@ -47,7 +52,7 @@ def _ansiklopedi_tek_sorgu(soru, get=None):
     def norm(value):
         return " ".join(str(value).casefold().split())
     try:
-        response = get("https://tr.wikipedia.org/w/api.php", params={"action":"query","titles":konu,"redirects":1,"prop":"extracts|pageprops|langlinks","lllang":"en","lllimit":1,"exintro":1,"explaintext":1,"format":"json","formatversion":2}, headers=headers, timeout=(3,5))
+        response = get("https://tr.wikipedia.org/w/api.php", params={"action":"query","titles":konu,"redirects":1,"prop":"extracts|pageprops|langlinks","lllang":"en","lllimit":1,"explaintext":1,"format":"json","formatversion":2}, headers=headers, timeout=(3,5))
         if response.status_code != 200:
             return []
         rows = []
@@ -80,7 +85,7 @@ def _ansiklopedi_tek_sorgu(soru, get=None):
                     break
 
             pageid = int(page["pageid"])
-            rows.append({"title":title,"url":f"https://tr.wikipedia.org/?curid={pageid}","snippet":extract[:6000],"content_loaded":True,"topic_aliases":list(dict.fromkeys(
+            rows.append({"title":title,"url":f"https://tr.wikipedia.org/?curid={pageid}","snippet":extract[:24000],"content_loaded":True,"topic_aliases":list(dict.fromkeys(
                 [konu, title] + (
                     [ingilizce_ad] if ingilizce_ad else []
                 )
@@ -318,7 +323,7 @@ def ansiklopedi_kaynaklari(soru, get=None):
         return []
 
     if not re.search(
-        r"\b(?:anlat|tanıt|tanit|açıkla|acikla)\b",
+        r"\b(?:anlat(?:[ıi]r)?|tan[ıi]t(?:[ıi]r)?|aç[ıi]kla(?:r)?|acikla(?:r)?)\b",
         str(soru),
         re.I
     ):
@@ -337,20 +342,24 @@ def ansiklopedi_kaynaklari(soru, get=None):
             if len(aday) >= 3 and aday not in adaylar:
                 adaylar.append(aday)
 
+    # A descriptive noun after a proper name may be a grammatical qualifier.
+    # Only accept a shorter title if the provider confirms it.
+    parcalar = konu.split()
+    if len(parcalar) > 1 and parcalar[0][0].isupper() and re.search(
+        r"(?:[n][ıiuü]|y[ıiuü])$", parcalar[-1], re.I
+    ):
+        aday = " ".join(parcalar[:-1])
+        if aday not in adaylar:
+            adaylar.append(aday)
+
+    eslesmeler = {}
     for aday in adaylar:
-        rows = _ansiklopedi_tek_sorgu(
-            aday + " nedir?",
-            get=get
-        )
-
-        if rows:
-            for row in rows:
-                aliases = row.setdefault(
-                    "topic_aliases", []
-                )
-                if konu not in aliases:
-                    aliases.append(konu)
-
-            return rows
-
-    return []
+        for row in _ansiklopedi_tek_sorgu(aday + " nedir?", get=get):
+            eslesmeler.setdefault(row["url"], row)
+    if len(eslesmeler) != 1:
+        return []
+    row = next(iter(eslesmeler.values()))
+    aliases = row.setdefault("topic_aliases", [])
+    if konu not in aliases:
+        aliases.append(konu)
+    return [row]

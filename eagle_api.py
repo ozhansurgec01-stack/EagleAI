@@ -4822,6 +4822,7 @@ def super_lig_getir(mesaj=""):
     """TFF resmi Süper Lig fikstüründen oynanan haftaların sonuçlarını getirir."""
     try:
         from datetime import datetime
+        from zoneinfo import ZoneInfo
 
         base_url = "https://www.tff.org/Default.aspx?pageID=198"
 
@@ -4983,7 +4984,7 @@ def super_lig_getir(mesaj=""):
         maclar.sort(key=lambda x: x["_tarih"])
 
         # Kullanıcının istediği zaman aralığını TFF verisi üzerinde uygula.
-        simdi = datetime.now()
+        simdi = datetime.now(ZoneInfo("Europe/Istanbul")).replace(tzinfo=None)
         zaman_kapsami = "bugun"
 
         if any(k in mesaj_kucuk for k in [
@@ -5049,16 +5050,27 @@ def super_lig_getir(mesaj=""):
             maclar = [
                 mac for mac in maclar
                 if baslangic <= mac["_tarih"] <= bitis
-                and mac["_tarih"] >= simdi
+                and (zaman_kapsami == "dun" or mac["_tarih"] >= simdi)
             ]
 
         # Sonuç sorgusunda yalnızca en son oynanan maç gününü göster.
         if sonuc_istegi:
             maclar = [m for m in maclar if m.get("oynandi")]
-            if maclar:
+            maclar = [m for m in maclar if m["_tarih"] <= simdi]
+            acik_bugun = any(k in mesaj_kucuk for k in ("bugün", "bugun"))
+            if zaman_kapsami in ("dun", "yarin") or acik_bugun:
+                fark = {"dun": -1, "yarin": 1}.get(zaman_kapsami, 0)
+                hedef = simdi.date() + timedelta(days=fark)
+                maclar = [m for m in maclar if m["_tarih"].date() == hedef]
+            elif zaman_kapsami in ("bu_hafta", "gelecek_hafta"):
+                ilk = simdi.date() - timedelta(days=simdi.weekday())
+                if zaman_kapsami == "gelecek_hafta":
+                    ilk += timedelta(days=7)
+                maclar = [m for m in maclar if ilk <= m["_tarih"].date() < ilk + timedelta(days=7)]
+            elif maclar:
                 son_tarih = max(m["_tarih"].date() for m in maclar)
                 maclar = [m for m in maclar if m["_tarih"].date() == son_tarih]
-                maclar.sort(key=lambda x: x["_tarih"], reverse=True)
+            maclar.sort(key=lambda x: x["_tarih"], reverse=True)
 
         sonuc = []
 
@@ -5276,7 +5288,7 @@ def eagle_lig_fikstur_kapsami(mesaj, simdi):
         ("Şampiyonlar Ligi", "uefa.champions", r"sampiyonlar ligi|champions league"),
         ("Avrupa Ligi", "uefa.europa", r"avrupa ligi|europa league"),
         ("Konferans Ligi", "uefa.europa.conf", r"konferans ligi|conference league"),
-        ("Premier League", "eng.1", r"premier lig|premier league"),
+        ("Premier League", "eng.1", r"(?:ingiltere\s+)?premier (?:league|lig)"),
         ("La Liga", "esp.1", r"la liga"),
         ("Bundesliga", "ger.1", r"bundesliga"),
         ("Serie A", "ita.1", r"serie a"),
@@ -6641,11 +6653,11 @@ def _eagle_yapilandirilmis_ulke(ulke):
     if not ids("P297") and not claims("P297"):
         return None
     capitals, languages, continents = ids("P36"), ids("P37"), ids("P30")
-    extra = [("Para birimi", ids("P38")), ("Wikidata komşuluk kayıtları", ids("P47")), ("Yönetim biçimi", ids("P122"))]
+    extra = [("Para birimi", ids("P38")), ("Komşu ülkeler", ids("P47")), ("Yönetim biçimi", ids("P122"))]
     linked = list(dict.fromkeys(capitals + languages + continents + [i for _, group in extra for i in group]))[:50]
     if not capitals or len(linked) > 50:
         return None
-    labels = api(action="wbgetentities", ids="|".join(linked), props="labels|sitelinks", languages="tr|en", sitefilter="trwiki|enwiki").get("entities", {})
+    labels = api(action="wbgetentities", ids="|".join(linked), props="labels|sitelinks|claims", languages="tr|en", sitefilter="trwiki|enwiki").get("entities", {})
     if not isinstance(labels, dict):
         return None
     def names(items):
@@ -6660,6 +6672,12 @@ def _eagle_yapilandirilmis_ulke(ulke):
     if names(languages):
         parts.append("Wikidata dil kayıtları: " + names(languages) + ".")
     for field, group in extra:
+        if field == "Komşu ülkeler":
+            group = [i for i in group if any(
+                c.get("rank") != "deprecated" and not c.get("qualifiers", {}).get("P582")
+                and re.fullmatch(r"[A-Z]{2}", str(c.get("mainsnak", {}).get("datavalue", {}).get("value", "")))
+                for c in labels.get(i, {}).get("claims", {}).get("P297", [])
+            )]
         if names(group):
             parts.append(field + ": " + names(group) + ".")
     populations = []
@@ -7426,6 +7444,13 @@ def _eagle_ulke_bilgi_hafizasi(ulke, kayit=None):
     from pathlib import Path
     from contextlib import closing
     key = " ".join(ulke.casefold().split())
+    def sanitize(data):
+        if isinstance(data, dict):
+            data = dict(data)
+            for field in ("text", "snippet"):
+                if isinstance(data.get(field), str):
+                    data[field] = re.sub(r"Wikidata komşuluk kayıtları:[^.]*\.\s*", "", data[field])
+        return data
     def valid(data):
         return (isinstance(data, dict) and data.get("_eagle_country_structured") is True
                 and re.fullmatch(r"https://www.wikidata.org/wiki/Q[1-9][0-9]*", data.get("url", ""))
@@ -7442,16 +7467,20 @@ def _eagle_ulke_bilgi_hafizasi(ulke, kayit=None):
                     old = db.execute("SELECT saved,payload FROM country_knowledge WHERE key=?", (key,)).fetchone()
                     # A partial refresh must not erase a still-valid richer record.
                     if old and 0 <= now-old[0] <= 30*86400:
-                        previous = json.loads(old[1])
+                        previous = sanitize(json.loads(old[1]))
                         if valid(previous) and previous["url"] == kayit["url"]:
                             fields = ("Kıta:", "Wikidata dil kayıtları:", "Nüfus:", "Yüzölçümü:", "Dünya Mirası kayıtlarından örnekler:", "Para birimi:", "Komşu ülkeler:", "Wikidata komşuluk kayıtları:", "Yönetim biçimi:")
                             if any(f in previous["text"] and f not in kayit["text"] for f in fields):
-                                return kayit
+                                from datetime import datetime, timezone
+                                stamp = datetime.fromtimestamp(old[0], timezone.utc).date().isoformat()
+                                previous["text"] += " Hafıza kaydı: " + stamp + " (canlı kayıt eksik)."
+                                previous["snippet"] = previous["text"]
+                                return previous
                     db.execute("INSERT OR REPLACE INTO country_knowledge VALUES (?,?,?)", (key,now,json.dumps(kayit,ensure_ascii=False)))
                 return kayit
             row = db.execute("SELECT saved,payload FROM country_knowledge WHERE key=?", (key,)).fetchone()
             if row and 0 <= time.time()-row[0] <= 30*86400:
-                data = json.loads(row[1])
+                data = sanitize(json.loads(row[1]))
                 if valid(data):
                     from datetime import datetime, timezone
                     stamp = datetime.fromtimestamp(row[0], timezone.utc).date().isoformat()
@@ -15613,7 +15642,7 @@ def sohbet():
 
             # 🇹🇷 Genel Süper Lig sonuçlarını resmi TFF verisinden doğrudan cevapla.
             # Takım adı aranmaz; yapılandırılmış TFF maç kayıtları kullanılır.
-            if super_lig_sonuc_istegi and web_verisi:
+            if super_lig_mi and super_lig_sonuc_istegi and web_verisi:
                 satirlar = [
                     "🇹🇷 SÜPER LİG SONUÇLARI",
                     "_Kaynak: TFF resmî fikstürü._"
@@ -15660,6 +15689,15 @@ def sohbet():
                         "web_search": False,
                         "memory_count": len(hafiza_yukle())
                     })
+
+            if super_lig_mi and super_lig_sonuc_istegi and not puan_durumu_istegi:
+                return jsonify({
+                    "ok": False,
+                    "answer": "İstenen Süper Lig maç sonuçları TFF verisinde doğrulanamadı.",
+                    "eagle_direct": True,
+                    "web_search": False,
+                    "memory_count": len(hafiza_yukle())
+                })
 
             # 🏐 Türkiye-İtalya voleybol sonucu: TVF resmi haber
             mesaj_kucuk = mesaj.lower().replace("\u0307", "")
