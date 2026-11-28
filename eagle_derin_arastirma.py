@@ -4,6 +4,8 @@ import sqlite3
 import os
 import time
 from contextlib import closing
+from collections import OrderedDict
+from copy import deepcopy
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlsplit
 import requests
@@ -207,7 +209,83 @@ def research(topic, variants, validate, reader, discover=_discover):
             return result
     return None
 
+from threading import Lock
+from eagle_saglayici_kontrol import (
+    SaglayiciKontrol,
+    hata_bekleme
+)
+
+_SAGLAYICI_KONTROL = SaglayiciKontrol()
+
+_SAGLAYICI_KILITLER = {
+    name: Lock()
+    for name in (
+        "bing-rss",
+        "ddg-lite",
+        "google",
+        "mojeek"
+    )
+}
+
+
+_SEARCH_CACHE = {p: OrderedDict() for p in _SAGLAYICI_KILITLER}
+_SEARCH_CACHE_TTL = 90
+
+
 def _search_rows(provider, query, locale):
+    lock = _SAGLAYICI_KILITLER[provider]
+
+    with lock:
+        key = (provider, " ".join(query.split()), locale)
+        cached = _SEARCH_CACHE[provider].get(key)
+        if cached and time.monotonic() - cached[0] < _SEARCH_CACHE_TTL:
+            return deepcopy(cached[1])
+        if not _SAGLAYICI_KONTROL.baslat(provider):
+            print(
+                "SAGLAYICI BEKLEME:",
+                provider,
+                round(
+                    _SAGLAYICI_KONTROL.kalan(provider)
+                ),
+                "saniye",
+                flush=True
+            )
+            return []
+
+        delay = 0
+
+        try:
+            rows = _search_rows_raw(provider, query, locale)
+            if rows:
+                # Each provider owns its own cache partition under its lock.
+                cache = _SEARCH_CACHE[provider]
+                cache[key] = (time.monotonic(), deepcopy(rows))
+                cache.move_to_end(key)
+                while len(cache) > 32:
+                    cache.popitem(last=False)
+            return rows
+
+        except Exception as exc:
+            delay = hata_bekleme(exc)
+
+            if delay:
+                print(
+                    "SAGLAYICI KORUMA:",
+                    provider,
+                    round(delay),
+                    "saniye",
+                    flush=True
+                )
+
+            raise
+
+        finally:
+            _SAGLAYICI_KONTROL.bitir(
+                provider, delay
+            )
+
+
+def _search_rows_raw(provider, query, locale):
     """Independent search adapters; no generic web parser or query suffixes."""
     from bs4 import BeautifulSoup
     from urllib.parse import urljoin, parse_qs
@@ -262,12 +340,12 @@ def _metadata_relevant(row, queries):
     return False
 
 
-def search_web(topic, variants, limit=12):
+def search_web(topic, variants, limit=12, locale_override=None):
     queries = list(dict.fromkeys([topic]+list(variants)))[:4]
     jobs = []
     for q in queries:
         short = ' '.join(re.sub(r'\b(?:olay\w*|incident|incidente|vorfall|anlat|facias[ıi]|disaster|accident)\b',' ',q,flags=re.I).split())
-        locale = 'es-ES' if re.search(r'\bOVNI\b',q,re.I) else 'de-DE' if 'Vorfall' in q else 'tr-TR' if q==topic else 'en-US'
+        locale = locale_override or ('es-ES' if re.search(r'\bOVNI\b',q,re.I) else 'de-DE' if 'Vorfall' in q else 'tr-TR' if q==topic else 'en-US')
         jobs.extend((p,short,locale) for p in ('bing-rss','ddg-lite','google','mojeek'))
     jobs = list(dict.fromkeys(jobs))
     def run(job):
