@@ -2005,7 +2005,16 @@ class EagleMerkezMotoru:
     @classmethod
     def ulke_tanitim_konusu(cls, mesaj):
         konu = re.sub(r"\s+(?:hakkında|hakkinda|ile ilgili)(?:\s+(?:detaylı|detayli|ayrıntılı|ayrintili|genel|kapsamlı|kapsamli))?(?:\s+bilgi(?:ler)?)?(?:\s+ver(?:ir)?(?:\s*m[ıi]s[ıi]n)?)?$", "", cls.normalize(mesaj).strip(" ?!."))
-        return konu if cls.genel_web_ulke_token_eslesiyor(konu, konu) else ""
+        if cls.genel_web_ulke_token_eslesiyor(konu, konu):
+            return konu
+        from eagle_arastirma_v2 import konu_ayir
+        aday = cls.normalize(konu_ayir(mesaj))
+        if cls.genel_web_ulke_token_eslesiyor(aday, aday):
+            return aday
+        # Yalnızca mevcut ülke sözlüğünde tam eşleşen çekimsiz adaylar.
+        adaylar = {aday[:-len(ek)] for ek in ("yı", "yi", "yu", "yü", "ı", "i", "u", "ü") if aday.endswith(ek) and len(aday) > len(ek)}
+        eslesen = {a for a in adaylar if cls.genel_web_ulke_token_eslesiyor(a, a)}
+        return next(iter(eslesen)) if len(eslesen) == 1 else ""
 
     @classmethod
     def ulke_tanitim_basligi_mi(cls, ulke, baslik):

@@ -4,6 +4,8 @@ import sqlite3
 import os
 import time
 from contextlib import closing
+from collections import OrderedDict
+from copy import deepcopy
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlsplit
 import requests
@@ -226,10 +228,18 @@ _SAGLAYICI_KILITLER = {
 }
 
 
+_SEARCH_CACHE = {p: OrderedDict() for p in _SAGLAYICI_KILITLER}
+_SEARCH_CACHE_TTL = 90
+
+
 def _search_rows(provider, query, locale):
     lock = _SAGLAYICI_KILITLER[provider]
 
     with lock:
+        key = (provider, " ".join(query.split()), locale)
+        cached = _SEARCH_CACHE[provider].get(key)
+        if cached and time.monotonic() - cached[0] < _SEARCH_CACHE_TTL:
+            return deepcopy(cached[1])
         if not _SAGLAYICI_KONTROL.baslat(provider):
             print(
                 "SAGLAYICI BEKLEME:",
@@ -245,9 +255,15 @@ def _search_rows(provider, query, locale):
         delay = 0
 
         try:
-            return _search_rows_raw(
-                provider, query, locale
-            )
+            rows = _search_rows_raw(provider, query, locale)
+            if rows:
+                # Each provider owns its own cache partition under its lock.
+                cache = _SEARCH_CACHE[provider]
+                cache[key] = (time.monotonic(), deepcopy(rows))
+                cache.move_to_end(key)
+                while len(cache) > 32:
+                    cache.popitem(last=False)
+            return rows
 
         except Exception as exc:
             delay = hata_bekleme(exc)

@@ -667,9 +667,9 @@ public class MainActivity extends Activity {
                         sunucuGalerisiniGetir(
                                 cevapKarti, mesaj, cevapFinal,
                                 sohbetId, mesajId);
-                    } else if (yerGalerisi) {
+                    } else if (yerGalerisi || arastirma != null) {
                         gorselDurumunuGoster(cevapKarti,
-                                "Bu konu için doğrulanmış görsel bulunamadı; alakasız fotoğraf gösterilmiyor.");
+                                "Bu konu için uygun görsel bulunamadı.");
                     } else if (!bitcoinFiyati && finansVerisi == null && !medyaSorusu
                             && gorselAramasiUygunMu(mesaj, cevapFinal)) {
                         commonsGorselleriEkle(
@@ -1007,6 +1007,7 @@ public class MainActivity extends Activity {
         TextView baslik = new TextView(this);
         baslik.setText("official_record".equals(durum) ? "Resmî katalog kaydı • Bağımsız teyit yok"
                 : "grounded".equals(durum) ? "Kaynak destekli iddia • Bağımsız teyit yok"
+                : "unverified_source_extract".equals(durum) ? "Kaynak özeti • Bağımsız doğrulama yapılmadı"
                 : "Araştırma tamamlanamadı • Doğrulanmadı");
         baslik.setTextColor(Color.rgb(42, 58, 72));
         baslik.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
@@ -4995,6 +4996,11 @@ JSONObject item = new JSONObject();
         }
 
         String temizMetin = metin.replaceAll("```[a-zA-Z]*\\n[\\s\\S]*?```", " ");
+        temizMetin = temizMetin.replaceAll("(?im)^\\s*Kaynaklar:\\s*\\n[\\s\\S]*$", " ");
+        temizMetin = temizMetin.replaceAll("(?im)^\\s*(?:Kaynak|Görsel|Lisans)\\s*:\\s*[^\\r\\n]*", " ");
+        temizMetin = temizMetin.replaceAll("\\[([^\\]\\r\\n]+)\\]\\(https?://[^)\\s]+\\)", "$1");
+        temizMetin = temizMetin.replaceAll("(?i)(?:https?://|www\\.)[^\\s<>]+", " ");
+        temizMetin = temizMetin.replaceAll("\\[\\d+(?:\\s*,\\s*\\d+)*\\]", " ");
         temizMetin = temizMetin.replaceAll("[\\*#_>`]", "");
 
         // Emoji ve emoji sembollerini TTS'den çıkar.

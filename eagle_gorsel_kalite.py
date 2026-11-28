@@ -63,6 +63,8 @@ def uygun_mu(baslik, kaynak="", tur="place"):
         return False
 
     if tur == "science":
+        if re.search(r"\b(?:school project|craft model|diy|handmade|watermark|stock photo)\b", metin):
+            return False
         if host == "kunduz.com" or host.endswith(".kunduz.com"):
             return False
 
@@ -75,6 +77,8 @@ def uygun_mu(baslik, kaynak="", tur="place"):
             return False
 
     if tur == "country":
+        if re.search(r"\b(?:windows? of|close up|architectural detail|building detail|command position|campsite|pencere|cephe detayi)\b", metin):
+            return False
         engelli = {
             "hdwallpapers.in",
             "10wallpaper.com"
