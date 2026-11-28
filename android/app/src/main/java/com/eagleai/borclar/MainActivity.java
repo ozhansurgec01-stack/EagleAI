@@ -619,7 +619,9 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 mesajAlani.removeView(durum);
 
-                LinearLayout cevapKarti = sonucKartiOlustur(
+                LinearLayout cevapKarti = arastirma != null
+                        ? mesajOlustur(arastirmaMetni(cevapGosterim, arastirma), null, true)
+                        : sonucKartiOlustur(
                         arastirmaMetni(cevapGosterim, arastirma), kodBulgulari, bitcoinFiyati,
                         bitcoinUsd, bitcoinUpdatedAt, finansVerisi,
                         finansalHesaplamaTuru
@@ -977,7 +979,9 @@ public class MainActivity extends Activity {
         if (bilgi == null) return metin;
         JSONArray kaynaklar = bilgi.optJSONArray("research_sources");
         if (kaynaklar == null || kaynaklar.length() == 0) return metin;
-        int index = metin.lastIndexOf("\n\nKaynaklar:\n");
+        int index = metin.lastIndexOf("\n\nKaynaklar (bağımsız doğrulama yapılmadı):\n");
+        if (index >= 0) return metin.substring(0, index).trim();
+        index = metin.lastIndexOf("\n\nKaynaklar:\n");
         if (index >= 0) return metin.substring(0, index).trim();
         index = metin.lastIndexOf("\nKaynak: https://");
         if (index >= 0 && !metin.substring(index + 1).contains("\n")) return metin.substring(0, index).trim();
@@ -1684,7 +1688,7 @@ public class MainActivity extends Activity {
             metin = mesajlar.optString(index, "");
         }
 
-        LinearLayout kart = mesajOlustur(arastirmaMetni(metin, arastirma));
+        LinearLayout kart = mesajOlustur(arastirmaMetni(metin, arastirma), null, arastirma != null);
         arastirmaKartlariEkle(kart, arastirma);
         mesajAlani.addView(kart);
 
@@ -2523,7 +2527,7 @@ private void sohbetYukle(String id) {
 
         final float yogunluk = getResources().getDisplayMetrics().density;
         final int dp = (int) (yogunluk + 0.5f);
-        final int antrasit = Color.rgb(245, 248, 252);
+        final int antrasit = Color.rgb(231, 244, 232);
 
         TextView baslik = new TextView(this);
         baslik.setText("🏆  SÜPER LİG PUAN DURUMU");
@@ -2746,9 +2750,9 @@ private void sohbetYukle(String id) {
 
         android.graphics.drawable.GradientDrawable arkaPlan =
                 new android.graphics.drawable.GradientDrawable();
-        arkaPlan.setColor(Color.rgb(248, 250, 253));
+        arkaPlan.setColor(Color.rgb(231, 244, 232));
         arkaPlan.setCornerRadius(18);
-        arkaPlan.setStroke(1, Color.rgb(220, 228, 238));
+        arkaPlan.setStroke(1, Color.rgb(187, 216, 192));
         kart.setBackground(arkaPlan);
 
         LinearLayout satir = new LinearLayout(this);
@@ -2858,13 +2862,13 @@ private void sohbetYukle(String id) {
         String simge;
 
         if (hata) {
-            arkaPlan = Color.rgb(255, 240, 240);
+            arkaPlan = Color.rgb(252, 231, 231);
             kenarlik = Color.rgb(220, 85, 85);
             vurgu = Color.rgb(170, 35, 45);
             baslik = "HATA / BAŞARISIZ";
             simge = "✕";
         } else if (uyari || (matematik && alt.matches("(?s).*\\d\\.\\d{6,}.*"))) {
-            arkaPlan = Color.rgb(255, 247, 230);
+            arkaPlan = Color.rgb(252, 231, 231);
             kenarlik = Color.rgb(224, 157, 55);
             vurgu = Color.rgb(151, 91, 20);
             baslik = matematik ? "HESAPLAMA - HASSASİYET UYARISI" : "DİKKAT / UYARI";
@@ -2876,9 +2880,9 @@ private void sohbetYukle(String id) {
             baslik = "BAŞARILI";
             simge = "✓";
         } else {
-            arkaPlan = Color.rgb(235, 246, 250);
-            kenarlik = Color.rgb(65, 151, 177);
-            vurgu = Color.rgb(35, 103, 133);
+            arkaPlan = Color.rgb(239, 232, 250);
+            kenarlik = Color.rgb(207, 190, 230);
+            vurgu = Color.rgb(96, 68, 132);
             baslik = "HESAPLAMA SONUCU";
             simge = "∑";
         }
@@ -4257,8 +4261,8 @@ JSONObject item = new JSONObject();
         kart.setOrientation(LinearLayout.VERTICAL);
         kart.setPadding(dp, dp, dp, dp);
         kart.setBackground(yuvarlakArkaPlan(
-                Color.rgb(12, 48, 55),
-                Color.rgb(49, 139, 137),
+                Color.rgb(255, 243, 217),
+                Color.rgb(225, 203, 159),
                 18
         ));
         kart.setElevation(6f);
@@ -4267,13 +4271,13 @@ JSONObject item = new JSONObject();
         baslik.setText("BITCOIN  /  BTC");
         baslik.setTextSize(14);
         baslik.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        baslik.setTextColor(Color.rgb(126, 220, 207));
+        baslik.setTextColor(Color.rgb(121, 90, 36));
         kart.addView(baslik);
 
         TextView altBaslik = new TextView(this);
         altBaslik.setText("GÜNCEL FİYAT");
         altBaslik.setTextSize(11);
-        altBaslik.setTextColor(Color.rgb(190, 211, 211));
+        altBaslik.setTextColor(Color.rgb(121, 90, 36));
         LinearLayout.LayoutParams altLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -4285,7 +4289,7 @@ JSONObject item = new JSONObject();
         fiyat.setText(fiyatMetni);
         fiyat.setTextSize(30);
         fiyat.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        fiyat.setTextColor(Color.WHITE);
+        fiyat.setTextColor(Color.rgb(121, 90, 36));
         fiyat.setSingleLine(true);
         fiyat.setTextIsSelectable(true);
         LinearLayout.LayoutParams fiyatLp = new LinearLayout.LayoutParams(
@@ -4300,7 +4304,7 @@ JSONObject item = new JSONObject();
                 (guncelleme == null || guncelleme.isEmpty()
                         ? "Bilinmiyor" : guncelleme));
         bilgi.setTextSize(11);
-        bilgi.setTextColor(Color.rgb(177, 202, 202));
+        bilgi.setTextColor(Color.rgb(121, 90, 36));
         LinearLayout.LayoutParams bilgiLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -4312,12 +4316,12 @@ JSONObject item = new JSONObject();
         kopyala.setText("📋  FİYATI KOPYALA");
         kopyala.setTextSize(12);
         kopyala.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        kopyala.setTextColor(Color.WHITE);
+        kopyala.setTextColor(Color.rgb(121, 90, 36));
         kopyala.setGravity(Gravity.CENTER);
         kopyala.setPadding(dp, (int) (10 * yogunluk), dp, (int) (10 * yogunluk));
         kopyala.setBackground(yuvarlakArkaPlan(
-                Color.rgb(25, 91, 91),
-                Color.rgb(77, 165, 154),
+                Color.rgb(247, 226, 184),
+                Color.rgb(225, 203, 159),
                 12
         ));
         final String kopyalanacakFiyat = fiyatMetni;
@@ -4414,7 +4418,7 @@ JSONObject item = new JSONObject();
         LinearLayout kart = new LinearLayout(this);
         kart.setOrientation(LinearLayout.VERTICAL);
         kart.setPadding(pad, pad, pad, pad);
-        kart.setBackground(yuvarlakArkaPlan(Color.WHITE, Color.rgb(224, 231, 238), 18));
+        kart.setBackground(yuvarlakArkaPlan(Color.rgb(255, 243, 217), Color.rgb(225, 203, 159), 18));
 
         TextView baslik = new TextView(this);
         baslik.setText("🦅 EAGLE-AI  •  FİNANSAL ANALİZ");
@@ -4534,23 +4538,9 @@ JSONObject item = new JSONObject();
             int kenarlik;
             int vurgu;
 
-            if (altin) {
-                arkaRenk = Color.rgb(61, 45, 19);
-                kenarlik = Color.rgb(190, 143, 54);
-                vurgu = Color.rgb(255, 211, 125);
-            } else if ("USD".equalsIgnoreCase(kod)) {
-                arkaRenk = Color.rgb(15, 53, 39);
-                kenarlik = Color.rgb(53, 151, 103);
-                vurgu = Color.rgb(125, 232, 168);
-            } else if ("EUR".equalsIgnoreCase(kod)) {
-                arkaRenk = Color.rgb(18, 43, 75);
-                kenarlik = Color.rgb(72, 132, 207);
-                vurgu = Color.rgb(151, 195, 255);
-            } else {
-                arkaRenk = Color.rgb(48, 35, 65);
-                kenarlik = Color.rgb(133, 102, 177);
-                vurgu = Color.rgb(205, 175, 255);
-            }
+            arkaRenk = Color.rgb(255, 243, 217);
+            kenarlik = Color.rgb(225, 203, 159);
+            vurgu = Color.rgb(121, 90, 36);
 
             int dp = (int) (16 * yogunluk + 0.5f);
             LinearLayout kart = new LinearLayout(this);
@@ -4570,7 +4560,7 @@ JSONObject item = new JSONObject();
             fiyat.setText(fiyatMetni);
             fiyat.setTextSize(altin ? 19 : 29);
             fiyat.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-            fiyat.setTextColor(Color.WHITE);
+            fiyat.setTextColor(Color.rgb(121, 90, 36));
             fiyat.setTextIsSelectable(true);
 
             LinearLayout.LayoutParams fiyatLp = new LinearLayout.LayoutParams(
@@ -4584,11 +4574,11 @@ JSONObject item = new JSONObject();
             kopyala.setText("📋  FİYATLARI KOPYALA");
             kopyala.setTextSize(12);
             kopyala.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-            kopyala.setTextColor(Color.WHITE);
+            kopyala.setTextColor(Color.rgb(121, 90, 36));
             kopyala.setGravity(Gravity.CENTER);
             kopyala.setPadding(dp, (int) (10 * yogunluk), dp, (int) (10 * yogunluk));
             kopyala.setBackground(yuvarlakArkaPlan(
-                    Color.rgb(35, 65, 75), kenarlik, 12
+                    Color.rgb(247, 226, 184), kenarlik, 12
             ));
 
             final String kopyalanacak = kod + "\n" + fiyatMetni;
@@ -4627,6 +4617,29 @@ JSONObject item = new JSONObject();
     }
 
     private LinearLayout mesajOlustur(String metin, JSONArray bulgular) {
+        return mesajOlustur(metin, bulgular, false);
+    }
+
+    private int[] pastelMesajRenkleri(String metin, boolean arastirma) {
+        if (arastirma) return new int[]{0xFFE8F2FC, 0xFFBED2E6, 0xFF244B70};
+        String baslik = metin.replaceFirst("^🦅\\s*", "").trim().split("\\n", 2)[0]
+                .toLowerCase(new Locale("tr", "TR"));
+        if (baslik.contains("eagle hava") || baslik.startsWith("🌤"))
+            return new int[]{0xFFE4F4F7, 0xFFBCDCE2, 0xFF245E70};
+        if (baslik.contains("eagle spor") || baslik.startsWith("🏆") || baslik.startsWith("⚽"))
+            return new int[]{0xFFE7F4E8, 0xFFBBD8C0, 0xFF285C39};
+        if (baslik.contains("eagle haber") || baslik.startsWith("📰") || baslik.startsWith("gündem"))
+            return new int[]{0xFFFCEBDD, 0xFFE8C9B4, 0xFF854B32};
+        if (baslik.startsWith("❌") || baslik.startsWith("⚠") || baslik.startsWith("api geçersiz"))
+            return new int[]{0xFFFCE7E7, 0xFFE5B8B8, 0xFF983E3E};
+        if (baslik.contains("hesaplama sonucu") || baslik.contains("işlem sonucu") || baslik.matches("[+-]?\\d[\\d.,]*"))
+            return new int[]{0xFFEFE8FA, 0xFFCFBEE6, 0xFF604484};
+        if (baslik.contains("eagle finans") || baslik.startsWith("💰") || baslik.startsWith("💱"))
+            return new int[]{0xFFFFF3D9, 0xFFE1CB9F, 0xFF795A24};
+        return new int[]{0xFFF5F2EC, 0xFFDED6C9, 0xFF514B42};
+    }
+
+    private LinearLayout mesajOlustur(String metin, JSONArray bulgular, boolean arastirma) {
         LinearLayout kutu = new LinearLayout(this);
         kutu.setOrientation(LinearLayout.VERTICAL);
         kutu.setPadding(16, 14, 16, 14);
@@ -4639,6 +4652,8 @@ JSONObject item = new JSONObject();
         kutu.setElevation(6f);
 
         boolean kullaniciMesaji = metin.startsWith("Sen: ");
+        int[] pastel = pastelMesajRenkleri(metin, arastirma);
+        if (!kullaniciMesaji) kutu.setBackground(yuvarlakArkaPlan(pastel[0], pastel[1], 14));
 
         LinearLayout kimlikSatiri = new LinearLayout(this);
         kimlikSatiri.setOrientation(LinearLayout.HORIZONTAL);
@@ -4666,7 +4681,7 @@ JSONObject item = new JSONObject();
         kimlik.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         kimlik.setTextColor(kullaniciMesaji
                 ? Color.rgb(145, 105, 45)
-                : Color.rgb(39, 103, 120));
+                : pastel[2]);
 
         LinearLayout.LayoutParams kimlikLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -4683,7 +4698,11 @@ JSONObject item = new JSONObject();
         } else if (gorunenMetin.startsWith("🦅")) {
             gorunenMetin = gorunenMetin.replaceFirst("^🦅\\s*", "").trim();
         }
-        icerikleriGuvenliEkle(kutu, gorunenMetin, bulgular);
+        if (arastirma) {
+            uzunMetinOlustur(kutu, gorunenMetin);
+        } else {
+            icerikleriGuvenliEkle(kutu, gorunenMetin, bulgular);
+        }
 
         LinearLayout altSatir = new LinearLayout(this);
         altSatir.setOrientation(LinearLayout.HORIZONTAL);

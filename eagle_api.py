@@ -7860,6 +7860,8 @@ def web_arastir(sorgu, limit=6):
         from eagle_derin_arastirma import search_web
         try:
             arama_varyantlari = [str(sorgu).strip()]
+            # Search for explanatory material, not just exact encyclopedia titles.
+            arama_varyantlari.extend([genel_konu + " temel özellikleri yapısı", genel_konu + " site:gov.tr OR site:edu.tr"])
 
             for kaynak in dogrudan_kaynaklar:
                 baslik = str(kaynak.get("title") or "").strip()
@@ -7888,8 +7890,10 @@ def web_arastir(sorgu, limit=6):
                 for k in dogrulanan
             }
 
+            from eagle_arastirma_motoru_v6 import source_info
+            adaylar = sorted(adaylar, key=lambda a: -source_info(a.get("url", ""))[1])
             for aday in adaylar[:limit]:
-                if len(dogrulanan) >= min(limit, 3):
+                if len(dogrulanan) >= min(limit, 5):
                     break
 
                 alan = urlsplit(aday["url"]).hostname
