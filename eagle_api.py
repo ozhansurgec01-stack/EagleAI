@@ -56,6 +56,10 @@ from datetime import datetime, timedelta
 
 app = Flask(__name__)
 
+from eagle_eva_voice import eva_voice
+app.register_blueprint(eva_voice)
+
+
 @app.after_request
 def eagle_sohbet_hata_sozlesmesi(response):
     # Existing APK reads error, while research failures historically return answer.
