@@ -459,13 +459,16 @@ public class MainActivity extends Activity {
             popup.getMenu().add("🆕 Yeni");
               popup.getMenu().add("🕘 Son Sohbetler");
             popup.getMenu().add("🗑️ Temizle");
+            popup.getMenu().add("👩 EVA Asistan");
             popup.getMenu().add("🔊 Ses Seç");
             popup.getMenu().add(sesAcik ? "🔇 Sesi Kapat" : "🔊 Sesi Aç");
 
             popup.setOnMenuItemClickListener(item -> {
                 String secim = item.getTitle().toString();
 
-                if (secim.equals("🧠 Hafıza")) {
+                if (secim.equals("👩 EVA Asistan")) {
+                    startActivity(new Intent(this, EvaActivity.class));
+                } else if (secim.equals("🧠 Hafıza")) {
                     yerelMesajEkle("🧠 Eagle-AI hafızası yükleniyor...");
 
                     executor.execute(() -> {

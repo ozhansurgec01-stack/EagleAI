@@ -4,3 +4,4 @@ beautifulsoup4
 gunicorn
 sympy
 langdetect==1.0.9
+edge-tts==7.4.2
