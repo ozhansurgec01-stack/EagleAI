@@ -134,7 +134,7 @@ public class EvaActivity extends Activity {
                         runOnUiThread(() ->
                             {
                             if (!id.equals(aktifSesId) || isFinishing() || isDestroyed()) return;
-                            durum.setText("● EVA konuşuyor...");
+                            durum.setText("● Emel Neural konuşuyor...");
                             avatar.setState("speaking");
                         });
                     }
@@ -377,25 +377,14 @@ public class EvaActivity extends Activity {
 
         neural.speak(ses,
             () -> {
-                durum.setText("● EVA konuşuyor...");
+                durum.setText("● Emel Neural konuşuyor...");
                 avatar.setState("speaking");
             },
             () -> sesiKes(),
-            () -> {
+            hata -> {
                 if (!id.equals(aktifSesId)) return;
-
-                if (sesHazir && tts != null) {
-                    durum.setText("● Yedek ses motoru");
-                    int result = tts.speak(ses,
-                        TextToSpeech.QUEUE_FLUSH,
-                        null, id);
-
-                    if (result == TextToSpeech.ERROR)
-                        sesiKes();
-                } else {
-                    sesiKes();
-                    durum.setText("● Ses kullanılamıyor");
-                }
+                sesiKes();
+                durum.setText("● Neural ses: " + hata);
             }
         );
     }

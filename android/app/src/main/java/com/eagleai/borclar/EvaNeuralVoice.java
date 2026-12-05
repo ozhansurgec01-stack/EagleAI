@@ -35,7 +35,7 @@ public class EvaNeuralVoice {
     }
 
     public void speak(String text, Runnable started,
-                      Runnable finished, Runnable fallback) {
+                      Runnable finished, java.util.function.Consumer<String> fallback) {
 
         stop();
         final int token = generation;
@@ -72,12 +72,12 @@ public class EvaNeuralVoice {
                 }
 
                 if (con.getResponseCode() != 200)
-                    throw new IOException("Ses API hatasi");
+                    throw new IOException("Ses API HTTP " + con.getResponseCode());
 
                 String type = con.getContentType();
 
                 if (type == null || !type.startsWith("audio/"))
-                    throw new IOException("Gecersiz ses formati");
+                    throw new IOException("Gecersiz ses formati: " + type);
 
                 temp = File.createTempFile(
                     "eva_voice_", ".mp3", activity.getCacheDir());
@@ -130,7 +130,7 @@ public class EvaNeuralVoice {
                         player.setOnErrorListener((mp, w, e) -> {
                             if (token != generation || mp != player) return true;
                             stop();
-                            fallback.run();
+                            fallback.accept("MP3 oynatma hatasi: " + w + "/" + e);
                             return true;
                         });
 
@@ -138,7 +138,7 @@ public class EvaNeuralVoice {
 
                     } catch (Exception e) {
                         stop();
-                        fallback.run();
+                        fallback.accept("MP3 hazirlama: " + e.getClass().getSimpleName());
                     }
                 });
 
@@ -149,7 +149,9 @@ public class EvaNeuralVoice {
                     if (token == generation &&
                         !activity.isFinishing() &&
                         !activity.isDestroyed())
-                        fallback.run();
+                        fallback.accept(e instanceof IOException
+                            ? e.getMessage()
+                            : e.getClass().getSimpleName());
                 });
 
             } finally {

@@ -49,6 +49,11 @@ public final class EvaSpeechText {
         String s = text.replaceAll("https?://\\S+", "")
             .replaceAll("[*_#`~]", "");
 
+
+        s = s.replaceAll(
+            "[\\x{1F000}-\\x{1FAFF}\\x{2600}-\\x{27BF}\\x{FE0F}\\x{200D}\\x{20E3}]",
+            "");
+
         String lower = s.toLowerCase(new Locale("tr","TR"));
 
         boolean spor = lower.matches(
