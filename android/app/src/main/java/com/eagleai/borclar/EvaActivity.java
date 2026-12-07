@@ -52,18 +52,25 @@ public class EvaActivity extends Activity {
         geri.setOnClickListener(v -> finish());
         butonTasarim(geri, Color.rgb(15,30,50));
 
-        ekran.addView(geri);
+
+        LinearLayout ust = new LinearLayout(this);
+        ust.addView(geri,
+            new LinearLayout.LayoutParams(0,-2,1));
 
         Button ayar = new Button(this);
-        ayar.setText("⚙ EVA ses bağlantısı");
+        ayar.setText("⚙");
         butonTasarim(ayar, Color.rgb(15,30,50));
         ayar.setOnClickListener(v -> erisimAyari());
-        ekran.addView(ayar);
+
+        ayar.setContentDescription("EVA ses bağlantısı");
+        ust.addView(ayar,
+            new LinearLayout.LayoutParams(-2,-2));
+        ekran.addView(ust);
 
 
         avatar = new EvaRobotView(this);
         ekran.addView(avatar,
-            new LinearLayout.LayoutParams(-1, 0, 1));
+            new LinearLayout.LayoutParams(-1, 0, 0.35f));
 
         durum = new TextView(this);
         durum.setText("● Dinlemeye hazır");
@@ -79,14 +86,20 @@ public class EvaActivity extends Activity {
         cevap.setText("Merhaba! Ben EVA. Sana nasıl yardımcı olabilirim?");
 
         ScrollView scroll = new ScrollView(this);
+
+        scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(true);
         scroll.addView(cevap);
         ekran.addView(scroll,
-            new LinearLayout.LayoutParams(-1, 0, 0.45f));
+            new LinearLayout.LayoutParams(-1, 0, 1f));
 
         mikrofon = new Button(this);
         mikrofon.setText("🎙 EVA ile konuş");
         butonTasarim(mikrofon, Color.rgb(12,65,85));
-        ekran.addView(mikrofon);
+
+        LinearLayout kontroller = new LinearLayout(this);
+        kontroller.addView(mikrofon,
+            new LinearLayout.LayoutParams(0,-2,1));
         mikrofon.setOnClickListener(v -> dinle());
 
         sesDurdur = new Button(this);
@@ -94,7 +107,10 @@ public class EvaActivity extends Activity {
         sesDurdur.setEnabled(false);
         sesDurdur.setOnClickListener(v -> sesiKes());
         butonTasarim(sesDurdur, Color.rgb(65,30,48));
-        ekran.addView(sesDurdur);
+
+        kontroller.addView(sesDurdur,
+            new LinearLayout.LayoutParams(0,-2,1));
+        ekran.addView(kontroller);
 
         LinearLayout satir = new LinearLayout(this);
 
@@ -179,6 +195,8 @@ public class EvaActivity extends Activity {
     }
 
     private String cevapBicimle(String text) {
+        text = text.replace("**", "").replace("__", "");
+        text = text.replaceAll("(?m)^_([^\\n]+)_$", "$1");
         if (!text.contains("TAKIM|")) return text;
 
         StringBuilder out = new StringBuilder();
@@ -189,6 +207,10 @@ public class EvaActivity extends Activity {
             if (temiz.startsWith("TAKIM|")) {
                 String[] f = temiz.split("\\|",-1);
 
+                if (f.length < 11) {
+                    out.append(line).append("\n");
+                    continue;
+                }
                 if (f.length >= 11) {
                     out.append(f[1])
                        .append(".  ")
@@ -329,6 +351,9 @@ public class EvaActivity extends Activity {
                     cevap.setText("Sen: " + soru + "\n\nEVA: " + cevapBicimle(yanit));
                     hazir();
 
+
+                    ScrollView sv = (ScrollView) cevap.getParent();
+                    sv.post(() -> sv.scrollTo(0, 0));
                     konus(yanit);
                 });
 
