@@ -5057,7 +5057,7 @@ def super_lig_getir(mesaj=""):
                 and (zaman_kapsami == "dun" or mac["_tarih"] >= simdi)
             ]
 
-        # Sonuç sorgusunda yalnızca en son oynanan maç gününü göster.
+        # Genel sonuç sorgusunda son oynanan haftayı göster.
         if sonuc_istegi:
             maclar = [m for m in maclar if m.get("oynandi")]
             maclar = [m for m in maclar if m["_tarih"] <= simdi]
@@ -5072,8 +5072,9 @@ def super_lig_getir(mesaj=""):
                     ilk += timedelta(days=7)
                 maclar = [m for m in maclar if ilk <= m["_tarih"].date() < ilk + timedelta(days=7)]
             elif maclar:
-                son_tarih = max(m["_tarih"].date() for m in maclar)
-                maclar = [m for m in maclar if m["_tarih"].date() == son_tarih]
+                son_mac = max(maclar, key=lambda m: m["_tarih"])
+                son_hafta = son_mac["hafta"]
+                maclar = [m for m in maclar if m["hafta"] == son_hafta]
             maclar.sort(key=lambda x: x["_tarih"], reverse=True)
 
         sonuc = []
