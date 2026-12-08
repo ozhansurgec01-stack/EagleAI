@@ -13135,6 +13135,17 @@ def _eagle_yer_gorsellerini_getir(soru, cevap="", limit=8, partial=None, kaynakl
         "rusya": {"russia"}, "ukrayna": {"ukraine"},
         "iran": {"iran"}, "irak": {"iraq"}, "turkiye": {"turkey", "türkiye"},
     }
+    # Build a complete alias only when every topic token has a known equivalent.
+    # Never use a partial translation as an entity match.
+    if not ingilizce_ad:
+        parcalar = konu_norm.split()
+        if parcalar and all(k in konu_es_anlamlari for k in parcalar):
+            ingilizce_ad = " ".join(
+                sorted(konu_es_anlamlari[k], key=lambda v: (-len(v), v))[0]
+                for k in parcalar
+            )
+            etiketler = list(dict.fromkeys(etiketler + [ingilizce_ad]))
+
     konu_ankorlari = kokler({t for et in etiketler for t in tokens(et) if len(t) > 2 and t not in durak})
     for kelime in konu_sozcukleri:
         konu_ankorlari.update(konu_es_anlamlari.get(kelime, set()))
