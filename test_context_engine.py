@@ -22,6 +22,14 @@ class ContextTests(unittest.TestCase):
             c = {"date":datetime.now(timezone.utc).isoformat(),
                  "status":{"type":{"state":state},"displayClock":"67'"}}
             self.assertIn(expected, match_status({"header":{"competitions":[c]}},m))
+    def test_stoppage_clock(self):
+        for clock in ("90'+10'", "45'+3'", "90+5", "67'", "67"):
+            c = {"date":datetime.now(timezone.utc).isoformat(),
+                 "status":{"type":{"state":"in"},"displayClock":clock}}
+            result = match_status({"header":{"competitions":[c]}},
+                                  {"ev":"A","deplasman":"B"})
+            self.assertIn("Maç dakikası: " + clock, result)
+            self.assertEqual(len(result.splitlines()), 3)
     def test_stale(self):
         c = {"date":(datetime.now(timezone.utc)-timedelta(days=1)).isoformat(),
              "status":{"type":{"state":"in"},"displayClock":"67'"}}
