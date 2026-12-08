@@ -67,10 +67,10 @@ def match_status(payload, match):
             result = "Canlı maç durumu güncel olarak doğrulanamadı."
         elif "HALFTIME" in str(kind.get("name", "")).upper():
             result = "Devre arası."
-        elif re.fullmatch(r"[0-9]{1,3}(?:\\+[0-9]{1,2})?['′]?", clock):
+        elif re.fullmatch(r"[0-9]{1,3}['′]?(?:\s*\+\s*[0-9]{1,2}['′]?)?", clock):
             result = "Maç dakikası: " + clock
         else:
             result = "Maç devam ediyor; dakika doğrulanamadı."
     else:
         result = "Maç durumu doğrulanamadı."
-    return f"{match['ev']} - {match['deplasman']}\\n{result}\\nKaynak: ESPN"
+    return f"{match['ev']} - {match['deplasman']}\n{result}\nKaynak: ESPN"
