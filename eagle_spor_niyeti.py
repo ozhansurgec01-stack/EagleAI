@@ -102,7 +102,7 @@ def spor_niyeti_coz(mesaj, takim_dogrulayici=None):
     kalan = re.sub(
         r"\b(?:mac\w*|nedir|ne|nasil|mi|mu|"
         r"verir|misin|bana|ile|ve|sonucu|sonuc|"
-        r"skoru|skor|sonuclari)\b",
+        r"skoru|skor|sonuclari|devam|ediyor|oynaniyor|su anda)\b",
         " ", kalan
     )
 
@@ -207,6 +207,9 @@ def spor_baglam_coz(mesaj, gecmis):
     )
 
     devamlar = (
+        (r"(?:mac )?kacinci dakika(?: su anda)?(?: oynaniyor)?", "maç kaçıncı dakika"),
+        (r"(?:mac )?bitti mi", "maç bitti mi"),
+        (r"(?:mac )?devam ediyor mu", "maç devam ediyor mu"),
         (r"(?:ilk|birinci) yari(?: sonucu| skoru)?",
          "ilk yarı sonucu"),
         (r"ikinci yari(?: sonucu| skoru)?",
@@ -260,7 +263,7 @@ def spor_baglam_coz(mesaj, gecmis):
 
         n = spor_niyeti_coz(eski)
 
-        if n.sorgu != "skor":
+        if n.sorgu not in ("skor", "sure", "durum"):
             return None
 
         if n.spor not in ("belirsiz", "futbol"):
