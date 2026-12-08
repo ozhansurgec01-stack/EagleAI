@@ -10535,7 +10535,7 @@ def spor_bolum_direkt_cevapla(mesaj):
 
     if niyet.bolum not in (
         "ilk_yari", "ikinci_yari", "tam_mac"
-    ) or niyet.sorgu != "skor":
+    ) or niyet.sorgu not in ("skor", "sure", "durum"):
         return None
 
     if niyet.spor not in ("belirsiz", "futbol"):
@@ -10573,7 +10573,7 @@ def spor_bolum_direkt_cevapla(mesaj):
                 if m.get("tarih") == tarih
             ]
 
-        if niyet.zaman == "canli":
+        if niyet.zaman == "canli" and niyet.sorgu == "skor":
             maclar = [
                 m for m in maclar if m.get("canli")
             ]
@@ -10587,6 +10587,14 @@ def spor_bolum_direkt_cevapla(mesaj):
                 "Bu takimlarin desteklenen liglerdeki "
                 "macini dogrulayamadim."
             )
+
+        if niyet.sorgu in ("sure", "durum"):
+            from eagle_context_engine import match_status
+            url = ("https://site.api.espn.com/apis/site/v2/sports/"
+                   + mac["lig_url"] + "/summary")
+            response = requests.get(url, params={"event": mac["etkinlik_id"]}, timeout=10)
+            response.raise_for_status()
+            return match_status(response.json(), mac)
 
         if niyet.bolum == "tam_mac":
             ev = mac.get("ev_skor")
