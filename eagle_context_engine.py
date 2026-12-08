@@ -1,0 +1,76 @@
+"""Request-scoped conversation context, without shared mutable state."""
+import re
+from dataclasses import dataclass
+from eagle_spor_niyeti import normalize, spor_baglam_coz
+
+@dataclass(frozen=True)
+class ContextResult:
+    original: str
+    resolved: str
+    topic: str = ""
+    domain: str = ""
+    inherited: bool = False
+
+_ACK = re.compile(r"(?:evet|hayir|tamam|olur|peki|tesekkurler|devam(?: et| edelim)?)")
+_FOLLOW = re.compile(r"(?:(?:peki|bir de) )?(?:nufusu|baskenti|yuzolcumu|tarihi|iklimi|ekonomisi|dili|para birimi)(?: nedir| ne kadar| neresi| kac)?")
+_TOPIC = re.compile(r"(.+?)\s+(?:hakkinda(?: bilgi(?: ver(?:ir misin)?)?)?|ile ilgili bilgi(?: ver)?|anlat|tanit|nedir|kimdir)")
+
+def resolve(message, history=None):
+    original = str(message or "").strip()
+    unchanged = ContextResult(original, original)
+    if not original or not isinstance(history, list):
+        return unchanged
+    sport = spor_baglam_coz(original, history)
+    if sport:
+        return ContextResult(original, sport, domain="sports", inherited=True)
+    query = normalize(original).strip(" ?!.")
+    if not _FOLLOW.fullmatch(query):
+        return unchanged
+    for item in reversed(history[-20:]):
+        if not isinstance(item, dict) or item.get("role") != "user":
+            continue
+        prior = str(item.get("text", item.get("content", "")) or "").strip()
+        norm = normalize(prior).strip(" ?!.")
+        if not norm or norm == query or _ACK.fullmatch(norm) or _FOLLOW.fullmatch(norm):
+            continue
+        match = _TOPIC.fullmatch(norm)
+        if not match:
+            return unchanged
+        topic = prior[:len(match.group(1))].strip()
+        if not topic or len(topic) > 90:
+            return unchanged
+        return ContextResult(original, f"{topic} {original}", topic, "research", True)
+    return unchanged
+
+
+def match_status(payload, match):
+    from datetime import datetime, timezone
+    header = payload.get("header") or {}
+    competitions = header.get("competitions") or []
+    competition = competitions[0] if competitions else {}
+    status = competition.get("status") or {}
+    kind = status.get("type") or {}
+    state = kind.get("state")
+    clock = str(status.get("displayClock") or "").strip()
+    if kind.get("completed") or state == "post":
+        result = "Maç sona erdi."
+    elif state == "pre":
+        result = "Maç henüz başlamadı."
+    elif state == "in":
+        try:
+            start = datetime.fromisoformat(str(competition.get("date")).replace("Z", "+00:00"))
+            age = (datetime.now(timezone.utc) - start).total_seconds()
+            fresh = 0 <= age <= 4 * 3600
+        except (ValueError, TypeError):
+            fresh = False
+        if not fresh:
+            result = "Canlı maç durumu güncel olarak doğrulanamadı."
+        elif "HALFTIME" in str(kind.get("name", "")).upper():
+            result = "Devre arası."
+        elif re.fullmatch(r"[0-9]{1,3}['′]?(?:\s*\+\s*[0-9]{1,2}['′]?)?", clock):
+            result = "Maç dakikası: " + clock
+        else:
+            result = "Maç devam ediyor; dakika doğrulanamadı."
+    else:
+        result = "Maç durumu doğrulanamadı."
+    return f"{match['ev']} - {match['deplasman']}\n{result}\nKaynak: ESPN"

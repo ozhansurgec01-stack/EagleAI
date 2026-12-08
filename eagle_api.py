@@ -10535,7 +10535,7 @@ def spor_bolum_direkt_cevapla(mesaj):
 
     if niyet.bolum not in (
         "ilk_yari", "ikinci_yari", "tam_mac"
-    ) or niyet.sorgu != "skor":
+    ) or niyet.sorgu not in ("skor", "sure", "durum"):
         return None
 
     if niyet.spor not in ("belirsiz", "futbol"):
@@ -10573,7 +10573,7 @@ def spor_bolum_direkt_cevapla(mesaj):
                 if m.get("tarih") == tarih
             ]
 
-        if niyet.zaman == "canli":
+        if niyet.zaman == "canli" and niyet.sorgu == "skor":
             maclar = [
                 m for m in maclar if m.get("canli")
             ]
@@ -10587,6 +10587,14 @@ def spor_bolum_direkt_cevapla(mesaj):
                 "Bu takimlarin desteklenen liglerdeki "
                 "macini dogrulayamadim."
             )
+
+        if niyet.sorgu in ("sure", "durum"):
+            from eagle_context_engine import match_status
+            url = ("https://site.api.espn.com/apis/site/v2/sports/"
+                   + mac["lig_url"] + "/summary")
+            response = requests.get(url, params={"event": mac["etkinlik_id"]}, timeout=10)
+            response.raise_for_status()
+            return match_status(response.json(), mac)
 
         if niyet.bolum == "tam_mac":
             ev = mac.get("ev_skor")
@@ -12680,9 +12688,10 @@ def eagle_genel_baglam_coz(mesaj, gecmis=None):
         spor_baglam_coz, spor_niyeti_coz
     )
 
-    spor_devam = spor_baglam_coz(metin, gecmis)
-    if spor_devam:
-        return spor_devam
+    from eagle_context_engine import resolve
+    context = resolve(metin, gecmis)
+    if context.inherited:
+        return context.resolved
 
     spor_istek = spor_niyeti_coz(metin)
 
@@ -15436,6 +15445,16 @@ def sohbet():
         if lig_kapsami:
             lig_ok, lig_cevap = eagle_lig_fikstur_cevabi(lig_kapsami, lig_simdi)
             return jsonify({"ok": lig_ok, "answer": lig_cevap,
+                            "eagle_direct": True, "web_search": True,
+                            "memory_count": len(hafiza_yukle())})
+
+    if karar.get("intent") == "spor":
+        from eagle_spor_niyeti import spor_niyeti_coz
+        if spor_niyeti_coz(mesaj).sorgu in ("sure", "durum"):
+            cevap = spor_bolum_direkt_cevapla(mesaj)
+            if cevap is None:
+                cevap = "Maçın durumunu desteklenen kaynaklardan doğrulayamadım."
+            return jsonify({"ok": True, "answer": cevap,
                             "eagle_direct": True, "web_search": True,
                             "memory_count": len(hafiza_yukle())})
 
