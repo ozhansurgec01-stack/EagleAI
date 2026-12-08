@@ -42,28 +42,33 @@ def arastir(konu, tur, ingilizce_ad="", etiketler=()):
     if not kavramlar:
         return []
 
-    ana = kavramlar[0]
+    # Try distinct topic aliases, then the unqualified topic.
+    sorgular = []
+    for ad in kavramlar[:3]:
+        if tur == "country":
+            sorgular.append(f"{ad} landmarks landscape")
+        sorgular.append(ad)
 
-    if tur == "country":
-        sorgu = f"{ana} landmarks landscape"
-    elif tur == "science":
-        sorgu = ana
-    else:
-        sorgu = ana
+    gorulen = set()
+    for sorgu in dict.fromkeys(sorgular):
+        adaylar = [
+            a for a in ara(sorgu, kavramlar, tur)
+            if a["url"] not in gorulen
+        ][:8]
+        if not adaylar:
+            continue
 
-    adaylar = ara(sorgu, kavramlar, tur)[:8]
+        gorulen.update(a["url"] for a in adaylar)
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            durumlar = list(pool.map(
+                dogrula, [a["url"] for a in adaylar]
+            ))
 
-    if not adaylar:
-        return []
+        sonuc = [
+            dict(a) for a, ok in zip(adaylar, durumlar)
+            if ok
+        ]
+        if sonuc:
+            return sonuc
 
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        durumlar = list(pool.map(
-            dogrula,
-            [a["url"] for a in adaylar]
-        ))
-
-    return [
-        dict(a)
-        for a, ok in zip(adaylar, durumlar)
-        if ok
-    ]
+    return []

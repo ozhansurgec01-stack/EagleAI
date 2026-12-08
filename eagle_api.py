@@ -4132,6 +4132,36 @@ def eagle_karar_motoru(mesaj, gecmis=None):
         })
         return karar
 
+    # SPORTS INTENT ENGINE V3
+    from eagle_spor_niyeti import (
+        spor_niyeti_coz, takimlari_coz
+    )
+
+    spor_niyeti = spor_niyeti_coz(metin)
+
+    if (
+        spor_niyeti.bolum != "tam_mac"
+        and spor_niyeti.sorgu == "skor"
+        and spor_niyeti.spor in ("belirsiz", "futbol")
+        and spor_niyeti.varlik_sorgusu
+    ):
+        takimlar = takimlari_coz(
+            spor_niyeti.varlik_sorgusu,
+            fotmob_takim_bul,
+            spor_takim_alias
+        )
+
+        if len(takimlar) == 2:
+            karar.update({
+                "intent": "spor",
+                "guven": "yuksek",
+                "neden": "V3: Takimlar ve mac bolumu dogrulandi.",
+                "arac": "spor_kaynaklari",
+                "islem": "veri_getir",
+                "dogrulama": True
+            })
+            return karar
+
     # 🧠 SEMANTİK SPOR FALLBACK
     # Açık "maç/fikstür" kelimesi kullanılmadan yapılan doğal
     # A Milli/Türkiye maç sorularını mevcut spor motoruna yönlendirir.
@@ -5459,7 +5489,7 @@ def eagle_lig_fikstur_cevabi(kapsam, simdi):
     return True, baslik + "\n\n" + "\n".join(dict.fromkeys(x[1] for x in sorted(satirlar))) + f"\n\nKaynak: {kaynak}"
 
 
-def genel_spor_fiksturu_getir(mesaj=""):
+def genel_spor_fiksturu_getir(mesaj="", canli_dahil=False):
     """ESPN skorboard API'sinden fikstür ve tamamlanmış maç sonuçlarını getirir."""
     try:
         from datetime import datetime, timedelta
@@ -5564,7 +5594,7 @@ def genel_spor_fiksturu_getir(mesaj=""):
                             event.get("status", {}).get("type", {}) or {}
                         )
                         tamamlandi = bool(durum_tipi.get("completed"))
-                        if sonuc_sorgusu and not tamamlandi:
+                        if sonuc_sorgusu and not tamamlandi and not canli_dahil:
                             continue
 
                         ev_skor = ev_takim.get("score")
@@ -5600,6 +5630,9 @@ def genel_spor_fiksturu_getir(mesaj=""):
                             else ""
                         )
                         secilen.append({
+                            "etkinlik_id": event.get("id"),
+                            "lig_url": lig_url,
+                            "baslangic": event.get("date"),
                             "spor": spor,
                             "ikon": ikon,
                             "lig": lig_adi,
@@ -10462,7 +10495,184 @@ def fotmob_iki_takim_skoru_getir(mesaj, takimlar):
     return ""
 
 
+def spor_v3_paralel_fikstur():
+    from concurrent.futures import ThreadPoolExecutor
+
+    ligler = (
+        "Şampiyonlar Ligi",
+        "Premier League",
+        "La Liga",
+        "Bundesliga",
+        "Serie A",
+        "Ligue 1",
+    )
+
+    def getir(lig):
+        return genel_spor_fiksturu_getir(
+            lig + " sonuc",
+            canli_dahil=True
+        )
+
+    maclar = []
+
+    with ThreadPoolExecutor(max_workers=4) as havuz:
+        for sonuc in havuz.map(getir, ligler):
+            maclar.extend(sonuc)
+
+    return maclar
+
+
+def spor_bolum_direkt_cevapla(mesaj):
+    from eagle_spor_niyeti import (
+        spor_niyeti_coz, takimlari_coz
+    )
+    from eagle_spor_bolum import (
+        mac_eslestir, espn_bolum_coz
+    )
+    import requests
+
+    niyet = spor_niyeti_coz(mesaj)
+
+    if niyet.bolum not in (
+        "ilk_yari", "ikinci_yari", "tam_mac"
+    ) or niyet.sorgu != "skor":
+        return None
+
+    if niyet.spor not in ("belirsiz", "futbol"):
+        return None
+
+    try:
+        takimlar = takimlari_coz(
+            niyet.varlik_sorgusu,
+            fotmob_takim_bul,
+            spor_takim_alias
+        )
+
+        if len(takimlar) != 2:
+            if niyet.bolum == "tam_mac":
+                return None
+            return "Iki takimi kesin olarak belirleyemedim."
+
+        maclar = spor_v3_paralel_fikstur()
+
+        if niyet.zaman in ("bugun", "dun", "yarin"):
+            from datetime import datetime, timedelta
+            from zoneinfo import ZoneInfo
+
+            gun = datetime.now(
+                ZoneInfo("Europe/Istanbul")
+            ).date()
+
+            fark = {"bugun": 0, "dun": -1, "yarin": 1}
+            tarih = (
+                gun + timedelta(days=fark[niyet.zaman])
+            ).strftime("%d.%m.%Y")
+
+            maclar = [
+                m for m in maclar
+                if m.get("tarih") == tarih
+            ]
+
+        if niyet.zaman == "canli":
+            maclar = [
+                m for m in maclar if m.get("canli")
+            ]
+
+        mac = mac_eslestir(maclar, takimlar)
+
+        if not mac:
+            if niyet.bolum == "tam_mac":
+                return None
+            return (
+                "Bu takimlarin desteklenen liglerdeki "
+                "macini dogrulayamadim."
+            )
+
+        if niyet.bolum == "tam_mac":
+            ev = mac.get("ev_skor")
+            dep = mac.get("deplasman_skor")
+
+            if ev is None or dep is None:
+                return "Mac skoru dogrulanamadi."
+
+            if not (
+                str(ev).isdigit() and str(dep).isdigit()
+            ):
+                return "Mac skoru dogrulanamadi."
+
+            durum = (
+                "Maç sonucu"
+                if mac.get("oynandi")
+                else "Canlı skor"
+            )
+
+            return (
+                f"⚽ {durum}: {mac['ev']} "
+                f"{ev}-{dep} {mac['deplasman']}\n"
+                f"Tarih: {mac.get('tarih', '')}\n"
+                f"Organizasyon: {mac.get('lig', '')}\n"
+                "Kaynak: ESPN"
+            )
+
+        url = (
+            "https://site.api.espn.com/apis/site/v2/"
+            "sports/" + mac["lig_url"] + "/summary"
+        )
+
+        r = requests.get(
+            url,
+            params={"event": mac["etkinlik_id"]},
+            timeout=10
+        )
+        r.raise_for_status()
+
+        sonuc = espn_bolum_coz(
+            r.json(), niyet.bolum
+        )
+
+        if not sonuc:
+            return (
+                "Istenen mac bolumunun skoru "
+                "henuz dogrulanamadi."
+            )
+
+        a, b = sonuc["takimlar"]
+
+        baslik = (
+            "İlk yarı"
+            if niyet.bolum == "ilk_yari"
+            else "İkinci yarı"
+        )
+
+        durum = (
+            "Kesin sonuç"
+            if sonuc["kesin"]
+            else "Geçici skor - bölüm devam ediyor"
+        )
+
+        return (
+            f"⚽ {baslik}: "
+            f"{a['takim']} {a['skor']}-"
+            f"{b['skor']} {b['takim']}\n"
+            f"Durum: {durum}\n"
+            f"Tarih: {mac.get('tarih', '')}\n"
+            f"Organizasyon: {mac.get('lig', '')}\n"
+            "Kaynak: ESPN"
+        )
+
+    except Exception as e:
+        print("SPOR V3 HATA:", e, flush=True)
+        return (
+            "Mac bolumu verisi su anda "
+            "dogrulanamiyor."
+        )
+
+
 def spor_skoru_direkt_cevapla(mesaj, metin="", web_verisi=None):
+    bolum_cevabi = spor_bolum_direkt_cevapla(mesaj)
+    if bolum_cevabi is not None:
+        return bolum_cevabi
+
     import re
     import re
     # İki takım arasındaki doğal sonuç sorgusu → doğrudan SofaScore.
@@ -12465,6 +12675,24 @@ def eagle_genel_baglam_coz(mesaj, gecmis=None):
 
     m = metin.casefold().replace("\u0307", "")
 
+    # SPORTS CONTEXT V3
+    from eagle_spor_niyeti import (
+        spor_baglam_coz, spor_niyeti_coz
+    )
+
+    spor_devam = spor_baglam_coz(metin, gecmis)
+    if spor_devam:
+        return spor_devam
+
+    spor_istek = spor_niyeti_coz(metin)
+
+    if (
+        spor_istek.aktif
+        and spor_istek.sorgu == "skor"
+        and spor_istek.varlik_sorgusu
+    ):
+        return metin
+
     # Açık yeni konu olduğunu düşündüren ifadeler.
     acik_yeni_konu = [
         "hava", "hava durumu",
@@ -12907,6 +13135,17 @@ def _eagle_yer_gorsellerini_getir(soru, cevap="", limit=8, partial=None, kaynakl
         "rusya": {"russia"}, "ukrayna": {"ukraine"},
         "iran": {"iran"}, "irak": {"iraq"}, "turkiye": {"turkey", "türkiye"},
     }
+    # Build a complete alias only when every topic token has a known equivalent.
+    # Never use a partial translation as an entity match.
+    if not ingilizce_ad:
+        parcalar = konu_norm.split()
+        if parcalar and all(k in konu_es_anlamlari for k in parcalar):
+            ingilizce_ad = " ".join(
+                sorted(konu_es_anlamlari[k], key=lambda v: (-len(v), v))[0]
+                for k in parcalar
+            )
+            etiketler = list(dict.fromkeys(etiketler + [ingilizce_ad]))
+
     konu_ankorlari = kokler({t for et in etiketler for t in tokens(et) if len(t) > 2 and t not in durak})
     for kelime in konu_sozcukleri:
         konu_ankorlari.update(konu_es_anlamlari.get(kelime, set()))
