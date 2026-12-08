@@ -41,3 +41,36 @@ def resolve(message, history=None):
             return unchanged
         return ContextResult(original, f"{topic} {original}", topic, "research", True)
     return unchanged
+
+
+def match_status(payload, match):
+    from datetime import datetime, timezone
+    header = payload.get("header") or {}
+    competitions = header.get("competitions") or []
+    competition = competitions[0] if competitions else {}
+    status = competition.get("status") or {}
+    kind = status.get("type") or {}
+    state = kind.get("state")
+    clock = str(status.get("displayClock") or "").strip()
+    if kind.get("completed") or state == "post":
+        result = "Maç sona erdi."
+    elif state == "pre":
+        result = "Maç henüz başlamadı."
+    elif state == "in":
+        try:
+            start = datetime.fromisoformat(str(competition.get("date")).replace("Z", "+00:00"))
+            age = (datetime.now(timezone.utc) - start).total_seconds()
+            fresh = 0 <= age <= 4 * 3600
+        except (ValueError, TypeError):
+            fresh = False
+        if not fresh:
+            result = "Canlı maç durumu güncel olarak doğrulanamadı."
+        elif "HALFTIME" in str(kind.get("name", "")).upper():
+            result = "Devre arası."
+        elif re.fullmatch(r"[0-9]{1,3}(?:\\+[0-9]{1,2})?['′]?", clock):
+            result = "Maç dakikası: " + clock
+        else:
+            result = "Maç devam ediyor; dakika doğrulanamadı."
+    else:
+        result = "Maç durumu doğrulanamadı."
+    return f"{match['ev']} - {match['deplasman']}\\n{result}\\nKaynak: ESPN"
