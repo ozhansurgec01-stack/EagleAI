@@ -5300,16 +5300,17 @@ def eagle_lig_fikstur_kapsami(mesaj, simdi):
         ("Ligue 1", "fra.1", r"ligue 1"),
     )
     secim = [x for x in ligler if re.search(r"\b(?:" + x[2] + r")\b", m)]
-    if len(secim) != 1 or not re.search(r"\b(?:mac\w*|fikstur\w*|karsilasma\w*|skor\w*|sonuc\w*)\b", m):
+    if len(secim) != 1 or not re.search(r"\b(?:mac\w*|program\w*|fikstur\w*|karsilasma\w*|skor\w*|sonuc\w*)\b", m):
         return None
-    if re.search(r"\b(?:puan durumu|canli|kac kac)\b", m):
+    if re.search(r"\b(?:puan durumu|kac kac)\b", m):
         return None
     # Takım özelindeki soruları genel lig listesiyle değiştirme.
     kalan = re.sub(secim[0][2], "", m)
-    kalan = re.sub(r"\b(?:mac\w*|fikstur\w*|karsilasma\w*|skor\w*|sonuc\w*|bugun\w*|yarin\w*|dun\w*|bu|gelecek|hafta\w*|hangi|ne|zaman|var|mi|oynanan|oynanacak|goster|listele|nedir|nelerdir|son)\b", "", kalan)
+    kalan = re.sub(r"\b(?:mac\w*|program\w*|fikstur\w*|karsilasma\w*|skor\w*|sonuc\w*|bugun\w*|yarin\w*|dun\w*|bu|gelecek|hafta\w*|hangi|ne|zaman|var|mi|oynanan|oynanacak|goster|listele|nedir|nelerdir|son|canli|devam eden)\b", "", kalan)
     if re.search(r"\w", kalan):
         return None
     sonuc = bool(re.search(r"\b(?:skor\w*|sonuc\w*|oynanan)\b", m))
+    canli = bool(re.search(r"\b(?:canli|devam eden)\b", m))
     gun = simdi.date()
     if re.search(r"\bdun\w*\b", m):
         bas = bit = gun - timedelta(days=1)
@@ -5324,6 +5325,10 @@ def eagle_lig_fikstur_kapsami(mesaj, simdi):
         bas, bit = gun - timedelta(days=6), gun
     else:
         bas, bit = gun, gun + timedelta(days=13)
+    if canli:
+        bas = bit = gun
+        sonuc = "canli"
+
     return secim[0][0], secim[0][1], bas, bit, sonuc
 
 
@@ -5337,7 +5342,13 @@ def eagle_lig_fikstur_cevabi(kapsam, simdi):
     kaynak = "ESPN"
     try:
         url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{kod}/scoreboard"
-        params = {"dates": f"{bas:%Y%m%d}-{bit:%Y%m%d}"}
+        params = {
+            "dates": (
+                f"{bas:%Y%m%d}"
+                if bas == bit
+                else f"{bas:%Y%m%d}-{bit:%Y%m%d}"
+            )
+        }
         r = requests.get(url, params={**params, "limit": 500}, timeout=5)
         if r.status_code in (400, 422):
             print("ESPN parametre reddi:", r.status_code, url, flush=True)
@@ -5379,15 +5390,15 @@ def eagle_lig_fikstur_cevabi(kapsam, simdi):
                         if e["tournament"]["uniqueTournament"]["id"] != ids[kod]:
                             continue
                         state = e["status"]["type"]
-                        if state not in ("notstarted", "finished"):
+                        if state not in ("notstarted", "finished", "inprogress"):
                             continue
                         teams = []
                         for side in ("home", "away"):
                             t = {"homeAway": side, "team": {"displayName": e[side+"Team"]["name"]}}
-                            if state == "finished":
+                            if state in ("finished", "inprogress"):
                                 t["score"] = e[side+"Score"]["current"]
                             teams.append(t)
-                        out.append({"date": datetime.fromtimestamp(e["startTimestamp"], timezone.utc).isoformat(), "status": {"type": {"state": "pre" if state == "notstarted" else "post", "completed": state == "finished"}}, "competitions": [{"competitors": teams}]})
+                        out.append({"date": datetime.fromtimestamp(e["startTimestamp"], timezone.utc).isoformat(), "status": {"type": {"state": "pre" if state == "notstarted" else ("in" if state == "inprogress" else "post"), "completed": state == "finished"}}, "competitions": [{"competitors": teams}]})
                     except (KeyError, TypeError, ValueError, OverflowError, OSError):
                         continue
                 return out
@@ -5406,14 +5417,40 @@ def eagle_lig_fikstur_cevabi(kapsam, simdi):
                 continue
             dt = dt.astimezone(ZoneInfo("Europe/Istanbul"))
             durum = e["status"]["type"]
-            if not bas <= dt.date() <= bit or (sonuc and not durum.get("completed")) or (not sonuc and (durum.get("state") != "pre" or dt < simdi)):
+            if not bas <= dt.date() <= bit:
+                continue
+
+            state = durum.get("state")
+
+            if sonuc == "canli":
+                if state != "in":
+                    continue
+            elif sonuc:
+                if not durum.get("completed"):
+                    continue
+            elif bas == bit:
+                if state not in ("pre", "in", "post"):
+                    continue
+            elif state != "pre" or dt < simdi:
                 continue
             takimlar = {t["homeAway"]: t for t in e["competitions"][0]["competitors"]}
             ev, dep = takimlar["home"], takimlar["away"]
             ad1, ad2 = ev["team"]["displayName"], dep["team"]["displayName"]
             if not ad1 or not ad2:
                 continue
-            skor = f" — {ev['score']}-{dep['score']}" if sonuc else ""
+            skor = ""
+
+            if state in ("in", "post"):
+                if ev.get("score") is not None and dep.get("score") is not None:
+                    skor = f" — {ev['score']}-{dep['score']}"
+
+                if state == "in":
+                    dakika = durum.get("shortDetail") or durum.get("detail") or ""
+                    skor += f" | CANLI {dakika}".rstrip()
+                elif durum.get("completed"):
+                    skor += " | MS"
+            else:
+                skor = " | Başlamadı"
             satirlar.append((dt, f"{dt:%d.%m.%Y %H:%M} — {ad1} - {ad2}{skor}"))
         except (KeyError, ValueError, TypeError, IndexError, AttributeError):
             continue

@@ -69,5 +69,74 @@ class LigTest(unittest.TestCase):
         ok, _ = ns['eagle_lig_fikstur_cevabi'](self.scope('Bugün Şampiyonlar Ligi maçları'), self.now)
         self.assertFalse(ok)
 
+
+    def test_program_today(self):
+        a = self.scope("Bugünkü Şampiyonlar Ligi maçları programı")
+        self.assertEqual(a[1], "uefa.champions")
+        self.assertEqual(a[2], self.now.date())
+        self.assertEqual(a[2], a[3])
+
+    def test_program_default(self):
+        a = self.scope("Şampiyonlar Ligi maç programı")
+        self.assertEqual((a[3]-a[2]).days, 13)
+
+    def test_live_scope(self):
+        a = self.scope("Şampiyonlar Ligi canlı maçları")
+        self.assertEqual(a[4], "canli")
+        self.assertEqual(a[2], a[3])
+
+    def test_team_live_preserved(self):
+        self.assertIsNone(self.scope(
+            "Galatasaray Şampiyonlar Ligi canlı maç"
+        ))
+
+    @patch("requests.get")
+    def test_daily_states(self, get):
+        events = []
+
+        for state, name in [
+            ("pre", "Bekleyen"),
+            ("in", "DevamEden"),
+            ("post", "Bitmis")
+        ]:
+            events.append({
+                "date": "2026-11-27T15:00:00Z",
+                "status": {"type": {
+                    "state": state,
+                    "completed": state == "post"
+                }},
+                "competitions": [{"competitors": [
+                    {"homeAway": "home",
+                     "team": {"displayName": name},
+                     "score": "2"},
+                    {"homeAway": "away",
+                     "team": {"displayName": "Rakip"},
+                     "score": "1"}
+                ]}]
+            })
+
+        get.return_value.json.return_value = {
+            "events": events
+        }
+
+        for soru, dahil, haric in [
+            ("Bugünkü Şampiyonlar Ligi maç programı",
+             ["Bekleyen", "DevamEden", "Bitmis"], []),
+            ("Şampiyonlar Ligi canlı maçları",
+             ["DevamEden", "CANLI"], ["Bekleyen", "Bitmis"]),
+            ("Bugünkü Şampiyonlar Ligi maç sonuçları",
+             ["Bitmis", "MS"], ["Bekleyen", "DevamEden"])
+        ]:
+            with self.subTest(soru=soru):
+                ok, cevap = ns["eagle_lig_fikstur_cevabi"](
+                    self.scope(soru), self.now
+                )
+                self.assertTrue(ok)
+                for ad in dahil:
+                    self.assertIn(ad, cevap)
+                for ad in haric:
+                    self.assertNotIn(ad, cevap)
+
+
 if __name__ == '__main__':
     unittest.main()
