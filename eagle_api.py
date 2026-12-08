@@ -12680,9 +12680,10 @@ def eagle_genel_baglam_coz(mesaj, gecmis=None):
         spor_baglam_coz, spor_niyeti_coz
     )
 
-    spor_devam = spor_baglam_coz(metin, gecmis)
-    if spor_devam:
-        return spor_devam
+    from eagle_context_engine import resolve
+    context = resolve(metin, gecmis)
+    if context.inherited:
+        return context.resolved
 
     spor_istek = spor_niyeti_coz(metin)
 
