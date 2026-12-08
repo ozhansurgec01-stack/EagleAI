@@ -5553,6 +5553,7 @@ def genel_spor_fiksturu_getir(mesaj=""):
                                 if dt.utcoffset() is not None:
                                     dt = dt.astimezone(ZoneInfo("Europe/Istanbul")).replace(tzinfo=None)
                                 saat = dt.strftime("%H:%M")
+                                tarih_goster = dt.strftime("%d.%m.%Y")
                             except Exception:
                                 pass
 
@@ -5572,6 +5573,7 @@ def genel_spor_fiksturu_getir(mesaj=""):
                             "ev_skor": ev_skor,
                             "deplasman_skor": dep_skor,
                             "oynandi": tamamlandi,
+                            "canli": durum_tipi.get("state") == "in",
                             "durum": durum_tipi.get("detail", ""),
                             "title": f"{ev} {skor_metni} {deplasman}".strip(),
                             "url": url,
@@ -9601,9 +9603,107 @@ def _sofascore_takim_adi_norm(x):
     )
 
 
+def espn_ortak_mac_getir(takim1, takim2, gelecek=False):
+    """ESPN fiksturunde iki takimin ortak macini bulur."""
+    import re
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    def norm(ad):
+        return _sofascore_takim_adi_norm(
+            spor_takim_alias(str(ad or "").strip())
+        )
+
+    def esles(ad, hedef):
+        a, b = norm(ad), norm(hedef)
+        if not a or not b:
+            return False
+        a = " ".join(re.findall(r"\w+", a))
+        b = " ".join(re.findall(r"\w+", b))
+        return (
+            a == b
+            or f" {b} " in f" {a} "
+            or f" {a} " in f" {b} "
+        )
+
+    adaylar = []
+    simdi = datetime.now(ZoneInfo("Europe/Istanbul"))
+
+    for mac in genel_spor_fiksturu_getir(
+        "Şampiyonlar Ligi"
+    ):
+        ev = mac.get("ev", "")
+        dep = mac.get("deplasman", "")
+
+        if not (
+            (esles(ev, takim1) and esles(dep, takim2))
+            or
+            (esles(ev, takim2) and esles(dep, takim1))
+        ):
+            continue
+
+        try:
+            tarih = datetime.strptime(
+                mac["tarih"] + " " + mac["saat"],
+                "%d.%m.%Y %H:%M"
+            ).replace(tzinfo=ZoneInfo("Europe/Istanbul"))
+        except (KeyError, ValueError):
+            continue
+
+        if gelecek and tarih.date() != simdi.date():
+            if mac.get("oynandi") or tarih < simdi:
+                continue
+
+        adaylar.append((tarih, mac))
+
+    if not adaylar:
+        return None
+
+    tarih, mac = min(
+        adaylar,
+        key=lambda x: abs((x[0] - simdi).total_seconds())
+    )
+
+    cevap = (
+        f"{mac['ev']} - {mac['deplasman']} | "
+        f"{mac['lig']} | "
+        f"{tarih.strftime('%d.%m.%Y %H:%M')} "
+        "(Türkiye saati)"
+    )
+
+    if mac.get("canli"):
+        cevap += (
+            f" | CANLI: {mac.get('ev_skor')} - "
+            f"{mac.get('deplasman_skor')}"
+            f" | {mac.get('durum', '')}"
+        )
+    elif mac.get("oynandi"):
+        cevap += (
+            f" | Maç sonucu: {mac.get('ev_skor')} - "
+            f"{mac.get('deplasman_skor')}"
+        )
+    else:
+        cevap += " | Maç henüz başlamadı"
+
+    return cevap
+
+
+def spor_takim_alias(sorgu):
+    aliases = {
+        "gs": "Galatasaray",
+        "fb": "Fenerbahçe",
+        "bjk": "Beşiktaş",
+        "ts": "Trabzonspor",
+    }
+    return aliases.get(
+        _sofascore_takim_adi_norm(sorgu),
+        sorgu
+    )
+
+
 def sofascore_takim_bul(sorgu):
     """SofaScore'dan futbol için uygun kıdemli takım adayını dinamik bulur."""
-    sorgu = str(sorgu or "").strip()
+    sorgu = spor_takim_alias(str(sorgu or "").strip())
     if not sorgu:
         return None
 
@@ -9756,7 +9856,7 @@ def sofascore_takim_bul(sorgu):
         print(f"[SofaScore] Takım arama hatası: {e}", flush=True)
         return None
 
-def sofascore_takimlar_arasi_mac_getir(takim1, takim2):
+def sofascore_takimlar_arasi_mac_getir(takim1, takim2, gelecek=False):
     """İki futbol takımının SofaScore'daki ortak güncel/son maçını bulur."""
     if not takim1 or not takim2:
         return None
@@ -9814,7 +9914,20 @@ def sofascore_takimlar_arasi_mac_getir(takim1, takim2):
             if (x.get("status") or {}).get("type") in ("inprogress", "live")
         ]
 
-        if canli:
+        yaklasan = [
+            x for x in ortak_maclar
+            if (x.get("status") or {}).get("type") == "notstarted"
+            and (x.get("startTimestamp") or 0) > simdi
+        ]
+
+        if gelecek and yaklasan:
+            secilen = min(
+                yaklasan,
+                key=lambda x: x.get("startTimestamp") or 0,
+            )
+        elif gelecek and not canli:
+            return None
+        elif canli:
             secilen = max(
                 canli,
                 key=lambda x: x.get("startTimestamp") or 0,
@@ -9961,7 +10074,7 @@ def fotmob_takim_bul(sorgu):
     """FotMob arama API'sinden takım adını ve ID'sini bulur."""
     import requests
 
-    sorgu = str(sorgu or "").strip()
+    sorgu = spor_takim_alias(str(sorgu or "").strip())
     if not sorgu:
         return None
 
@@ -15276,9 +15389,39 @@ def sohbet():
                     flush=True
                 )
             if len(secilen) == 2:
+                espn_saat = any(k in mesaj_kf for k in (
+                    "saat", "kaçta", "kacta",
+                    "ne zaman", "oynayacak"
+                ))
+
+                if espn_saat or skor_istegi:
+                    espn_cevap = espn_ortak_mac_getir(
+                        secilen[0].get("name"),
+                        secilen[1].get("name"),
+                        gelecek=espn_saat
+                    )
+
+                    if espn_cevap:
+                        print("ESPN ORTAK MAC:", espn_cevap, flush=True)
+                        return jsonify({
+                            "ok": True,
+                            "answer": espn_cevap,
+                            "web_search": True,
+                            "eagle_direct": True,
+                            "merkez_motor": False,
+                            "memory_count": len(hafiza_yukle())
+                        })
+
+                sofa1 = sofascore_takim_bul(secilen[0].get("name"))
+                sofa2 = sofascore_takim_bul(secilen[1].get("name"))
+
+                saat_istegi = any(k in mesaj_kf for k in (
+                    "saat", "kaçta", "kacta", "ne zaman",
+                    "oynayacak"
+                ))
+
                 mac = sofascore_takimlar_arasi_mac_getir(
-                    secilen[0],
-                    secilen[1]
+                    sofa1, sofa2, gelecek=saat_istegi
                 )
 
                 if mac:
@@ -15297,6 +15440,17 @@ def sohbet():
                     else:
                         cevap = f"{ev} - {dep}"
 
+                    if mac.get("timestamp"):
+                        from datetime import datetime
+                        from zoneinfo import ZoneInfo
+                        tarih = datetime.fromtimestamp(
+                            mac["timestamp"],
+                            ZoneInfo("Europe/Istanbul")
+                        )
+                        cevap += tarih.strftime(
+                            " | %d.%m.%Y - %H:%M"
+                        ) + " (Türkiye saati)"
+
                     print(
                         f"⚽ SOFASCORE DOĞRUDAN CEVAP: {cevap}",
                         flush=True
@@ -15312,20 +15466,10 @@ def sohbet():
                     })
 
                 else:
-                    cevap = (
-                        f"{secilen[0].get('name')} ile "
-                        f"{secilen[1].get('name')} arasında "
-                        "SofaScore'da güncel veya son maç bulunamadı."
+                    print(
+                        "[Spor] Ortak maç bulunamadı; alternatif kaynaklara geçiliyor.",
+                        flush=True
                     )
-
-                    return jsonify({
-                        "ok": True,
-                        "answer": cevap,
-                        "web_search": True,
-                        "eagle_direct": True,
-                        "merkez_motor": False,
-                        "memory_count": len(hafiza_yukle())
-                    })
 
     if karar.get("arac") == "spor_kaynaklari":
         if karar.get("intent") == "spor":
