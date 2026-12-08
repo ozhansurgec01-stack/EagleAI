@@ -15448,6 +15448,16 @@ def sohbet():
                             "eagle_direct": True, "web_search": True,
                             "memory_count": len(hafiza_yukle())})
 
+    if karar.get("intent") == "spor":
+        from eagle_spor_niyeti import spor_niyeti_coz
+        if spor_niyeti_coz(mesaj).sorgu in ("sure", "durum"):
+            cevap = spor_bolum_direkt_cevapla(mesaj)
+            if cevap is None:
+                cevap = "Maçın durumunu desteklenen kaynaklardan doğrulayamadım."
+            return jsonify({"ok": True, "answer": cevap,
+                            "eagle_direct": True, "web_search": True,
+                            "memory_count": len(hafiza_yukle())})
+
     if karar.get("intent") == "spor" and not super_lig_oncesi:
         live_sports_debug = True
         print(
