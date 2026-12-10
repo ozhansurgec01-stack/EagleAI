@@ -50,8 +50,18 @@ class MultilingualTests(unittest.TestCase):
         self.assertTrue(result["needs_clarification"])
         self.assertEqual(result["research_sources"], [])
 
+    def test_untranslated_plural_lookup(self):
+        get = Mock()
+        get.return_value.json.return_value = {"query":{"pages":{"1":{
+            "title":"Orb", "pageprops":{"disambiguation":""}
+        }}}}
+        result = multilingual_answer("Orblar nedir", get=get,
+                                     translate=Mock(return_value=("",False)))
+        self.assertTrue(result["needs_clarification"])
+        self.assertEqual(get.call_args.kwargs["params"]["gsrsearch"].lower(), "orb")
+
     def test_translation_failure(self):
-        self.assertIsNone(multilingual_answer("Fotosentez nedir",get=Mock(),translate=Mock(return_value=("",False))))
+        self.assertIsNone(multilingual_answer("Işık küreleri nedir",get=Mock(),translate=Mock(return_value=("",False))))
 
 if __name__ == "__main__":
     unittest.main()
