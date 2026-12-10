@@ -29,6 +29,13 @@ class MultilingualTests(unittest.TestCase):
                   "extract":"Light scattering in photographs."}]
         self.assertIsNone(_select_page("Light scattering in photographs",pages))
 
+    def test_explicit_name_with_context(self):
+        page = {"title":"Backscatter (photography)",
+                "extract":"In photography, backscatter is an optical phenomenon. Caused by the backscatter of light by unfocused particles, these artifacts are also sometimes called orbs."}
+        self.assertEqual(_select_page("Orbs of light in photos",[page]),page)
+        self.assertIsNone(_select_page("Orbs of light in medicine",[page]))
+        self.assertIsNone(_select_page("Orbs of light in photos",[page,dict(page,title="Other photography")]))
+
     def test_translation(self):
         result = self.run_case()
         self.assertTrue(result["ok"])
