@@ -225,7 +225,7 @@ def translate_local(text, deadline=None):
     return text, False
 
 
-def translate_online(text, deadline=None, source_lang=None):
+def translate_online(text, deadline=None, source_lang=None, target_lang='tr'):
     """Public-source excerpts only; conservative local daily quota and cache."""
     import json
     import sqlite3
@@ -238,8 +238,9 @@ def translate_online(text, deadline=None, source_lang=None):
         if lang is None:
             langs = _detect_languages(text)
             lang = langs[0].lang if langs and langs[0].prob >= .90 else None
-        if lang not in {'en','es','de','fr','ru'}:
+        if (target_lang == 'tr' and lang not in {'en','es','de','fr','ru'}) or (target_lang == 'en' and lang != 'tr') or target_lang not in {'tr','en'}:
             return text, False
+        cache_lang = lang if target_lang == 'tr' else lang + '|' + target_lang
         cost = len(text.encode('utf-8'))
         if not 0 < cost <= 500:
             return text, False
@@ -251,7 +252,7 @@ def translate_online(text, deadline=None, source_lang=None):
             db.execute('CREATE TABLE IF NOT EXISTS translations (lang TEXT, source TEXT, target TEXT, PRIMARY KEY(lang,source))')
             db.execute('CREATE TABLE IF NOT EXISTS quota (day TEXT PRIMARY KEY, used INTEGER)')
             db.execute('BEGIN IMMEDIATE')
-            row = db.execute('SELECT target FROM translations WHERE lang=? AND source=?',(lang,text)).fetchone()
+            row = db.execute('SELECT target FROM translations WHERE lang=? AND source=?',(cache_lang,text)).fetchone()
             if row:
                 return row[0], True
             row = db.execute('SELECT used FROM quota WHERE day=?',(day,)).fetchone()
@@ -263,7 +264,7 @@ def translate_online(text, deadline=None, source_lang=None):
             def redirect_request(self,*args,**kwargs):
                 return None
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
-        url = 'https://api.mymemory.translated.net/get?' + urllib.parse.urlencode({'q':text,'langpair':lang+'|tr'})
+        url = 'https://api.mymemory.translated.net/get?' + urllib.parse.urlencode({'q':text,'langpair':lang+'|'+target_lang})
         remaining = deadline-time.monotonic()
         if remaining <= 0:
             return text, False
@@ -288,10 +289,10 @@ def translate_online(text, deadline=None, source_lang=None):
         if not .25 <= len(out)/len(text) <= 4 or re.search(r'MYMEMORY WARNING|QUOTA EXCEEDED|INVALID LANGUAGE',out,re.I):
             return text, False
         target = _detect_languages(out)
-        if not target or target[0].lang != 'tr' or target[0].prob < .80:
+        if not target or target[0].lang != target_lang or target[0].prob < .80:
             return text, False
         with closing(sqlite3.connect(path, timeout=1)) as db, db:
-            db.execute('INSERT OR REPLACE INTO translations VALUES (?,?,?)',(lang,text,out))
+            db.execute('INSERT OR REPLACE INTO translations VALUES (?,?,?)',(cache_lang,text,out))
         return out, True
     except Exception as exc:
         print(f'ANLATI ONLINE CEVIRI YOK: {type(exc).__name__}',flush=True)
