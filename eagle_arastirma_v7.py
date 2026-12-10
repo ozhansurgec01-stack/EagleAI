@@ -69,6 +69,16 @@ def multilingual_answer(question, get=None, translate=None):
         pages = list(response.json().get("query", {}).get("pages", {}).values())
         page = _select_page(query, pages)
         if page is None:
+            # A disambiguation page is evidence of ambiguity, not a definition.
+            terms = _terms(query)
+            ambiguous = any("disambiguation" in p.get("pageprops", {})
+                and _terms(re.sub(r"\s*\(disambiguation\)$", "", p.get("title",""), flags=re.I)) == terms
+                for p in pages)
+            if ambiguous:
+                return {"ok":True, "needs_clarification":True,
+                        "answer":f"'{name}' birden fazla anlama gelebiliyor. Hangi anlamını araştırmamı istersin?",
+                        "research_status":"clarification_required",
+                        "research_sources":[], "research_engine":"v7"}
             return None
         excerpt = next((s.strip() for s in re.split(r"(?<=[.!?])\s+", page.get("extract",""))
                         if 40 <= len(s.strip()) <= 450), "")
