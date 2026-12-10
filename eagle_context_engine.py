@@ -33,7 +33,7 @@ def resolve(message, history=None):
     if len(turns) >= 2 and turns[-1].get("role") == "assistant" and turns[-2].get("role") == "user":
         reply = normalize(content(turns[-1]))
         prior = content(turns[-2])
-        if ("hangi anlamini arastirmami istersin" in reply
+        if ((turns[-1].get("needs_clarification") is True or "hangi anlamini arastirmami istersin" in reply)
                 and len(original) <= 180 and not _ACK.fullmatch(query)
                 and not _TOPIC.fullmatch(query) and "?" not in original):
             from eagle_arastirma_v2 import konu_ayir
