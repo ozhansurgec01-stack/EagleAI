@@ -1,0 +1,40 @@
+import unittest
+from eagle_arastirma_v2 import konu_ayir, kaynakli_tanim
+
+class NaturalResearchTests(unittest.TestCase):
+    def test_question_forms(self):
+        rows = [{"url":"https://example.org/topic", "content_loaded":True,
+                 "snippet":"Fotosentez, bitkilerin ışık enerjisini kimyasal enerjiye dönüştürdüğü bir süreçtir."}]
+        for question in ("Fotosentez nedir?", "Fotosentez hakkında bilgi verir misin?",
+                         "Fotosentez ne demek?", "Fotosentez nasıl gerçekleşir?",
+                         "Fotosentez anlat"):
+            with self.subTest(question=question):
+                self.assertTrue(kaynakli_tanim(question, rows)[0])
+
+    def test_weak_concept(self):
+        from eagle_arastirma_motoru_v6 import build_answer
+        rows = [{"url":"https://www.quanteidos.com/tr/wiki/orbs",
+                 "title":"Orblar", "content_loaded":True,
+                 "snippet":"Orblar ödül kapsülleridir."}]
+        result = build_answer("Orblar hakkında bilgi ver", rows)
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["research_status"], "clarification_required")
+
+    def test_alternative_search(self):
+        from eagle_arastirma_motoru_v6 import research_answer
+        queries = []
+        def search(query):
+            queries.append(query)
+            return []
+        result, rows = research_answer("Orblar hakkında bilgi ver", [], search)
+        self.assertIn("Orb hakkında bilgi", queries)
+        self.assertFalse(result["ok"])
+
+    def test_plural_spacing(self):
+        self.assertEqual(konu_ayir("Orb lar hakkında bilgi ver"), "Orblar")
+
+    def test_no_unverified_source(self):
+        self.assertEqual(kaynakli_tanim("Fotosentez hakkında bilgi ver", []), ("", []))
+
+if __name__ == "__main__":
+    unittest.main()

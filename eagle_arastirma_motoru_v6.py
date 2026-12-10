@@ -622,6 +622,14 @@ def build_answer(question, rows):
         alias_definition = bool(re.search(r"\b(?:veya|ya da) (?:kisaca )?" + "(?:" + "|".join(re.escape(a) for a in sorted(names)) + r")\b", n))
         return (not (subject or alias_definition), not explicit, -c["authority"], c["position"], -information_score(c["text"]))
 
+    # A lone weak definition cannot resolve an ambiguous general concept.
+    if not trusted and len({c["host"] for c in definitions}) < 2:
+        return {
+            **empty,
+            "research_status": "clarification_required",
+            "answer": f"'{name}' ile hangi anlamı kastediyorsun? Konuyu hangi alanda araştırmamı istediğini belirtir misin?"
+        }
+
     chosen = [min(definitions, key=definition_rank)]
     # Without an established source, return only a provisional definition.
     if not trusted:
@@ -824,10 +832,28 @@ def research_answer(question, rows, searcher):
         seen.add(url)
         combined.append(row)
 
-    if not combined:
-        return first, initial
+    result = build_answer(question, combined) if combined else first
 
-    result = build_answer(question, combined)
+    # Search a singular candidate only after the original query fails.
+    # Do not silently substitute a different entity in the answer.
+    if result.get("research_status") in {"insufficient", "clarification_required"}:
+        root = re.sub(r"(?:lar|ler)$", "", name, flags=re.I)
+        if root != name and len(root) >= 3 and " " not in root:
+            try:
+                alternatives = list(searcher(root + " hakkında bilgi") or [])
+            except Exception:
+                alternatives = []
+            if alternatives:
+                alternative = build_answer(root + " nedir", alternatives)
+                if alternative.get("ok"):
+                    result["research_alternative_topic"] = root
+                    result["answer"] = (
+                        f"'{name}' ile '{root}' kavramını mı kastediyorsun? "
+                        "Hangi anlamını araştırmamı istersin?"
+                    )
+                    result["ok"] = False
+                    result["research_status"] = "clarification_required"
+                combined.extend(row for row in alternatives if isinstance(row, dict) and row.get("content_loaded") is True)
 
     result["research_extra_search"] = True
     result["research_candidate_count"] = len(combined)

@@ -17541,6 +17541,13 @@ def sohbet():
             research_engine="v6"
         )
 
+        if sonuc.get("research_status") == "insufficient":
+            from eagle_arastirma_v7 import multilingual_answer
+            foreign = multilingual_answer(mesaj)
+            if foreign:
+                foreign.update(web_search=True, gemini_fallback=False, eagle_direct=True)
+                return jsonify(foreign)
+
         if sonuc.get("ok"):
             from eagle_kavram_onbellek import kaynaklari_sakla
 
