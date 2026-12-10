@@ -30,6 +30,16 @@ class NaturalResearchTests(unittest.TestCase):
         self.assertEqual(result["research_status"], "clarification_required")
         self.assertEqual(queries, [])
 
+    def test_single_pass_skips_all_extra_searches(self):
+        from eagle_arastirma_motoru_v6 import research_answer
+        queries = []
+        result, rows = research_answer("Orblar hakkında bilgi ver", [],
+                                       lambda q: queries.append(q) or [],
+                                       allow_extra=False)
+        self.assertEqual(queries, [])
+        self.assertFalse(result["ok"])
+        self.assertEqual(rows, [])
+
     def test_alternative_search(self):
         from eagle_arastirma_motoru_v6 import research_answer
         queries = []
