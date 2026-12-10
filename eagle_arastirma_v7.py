@@ -56,8 +56,16 @@ def multilingual_answer(question, get=None, translate=None):
         return None
     deadline = time.monotonic() + 18
     try:
-        query, ok = translate(name, deadline, "tr", "en")
+        # Preserve the original concept; a suffix-stripped form is only a lookup candidate.
+        root = re.sub(r"(?:lar|ler)$", "", name, flags=re.I)
+        lookup = root if root != name and len(root) >= 3 and " " not in root else name
+        query, ok = translate(lookup, deadline, "tr", "en")
         if not ok:
+            # Unknown international names can be searched verbatim.
+            if not re.fullmatch(r"[A-Za-z][A-Za-z0-9-]{2,60}", lookup):
+                return None
+            query = lookup
+        if time.monotonic() >= deadline:
             return None
         response = get("https://en.wikipedia.org/w/api.php", params={
             "action":"query", "format":"json", "generator":"search",
@@ -68,7 +76,17 @@ def multilingual_answer(question, get=None, translate=None):
         response.raise_for_status()
         pages = list(response.json().get("query", {}).get("pages", {}).values())
         page = _select_page(query, pages)
-        if page is None:
+        if page is None or lookup != name:
+            # A disambiguation page is evidence of ambiguity, not a definition.
+            terms = _terms(query)
+            ambiguous = any("disambiguation" in p.get("pageprops", {})
+                and _terms(re.sub(r"\s*\(disambiguation\)$", "", p.get("title",""), flags=re.I)) == terms
+                for p in pages)
+            if ambiguous or (lookup != name and page is not None):
+                return {"ok":True, "needs_clarification":True,
+                        "answer":f"'{name}' birden fazla anlama gelebiliyor. Hangi anlamını araştırmamı istersin?",
+                        "research_status":"clarification_required",
+                        "research_sources":[], "research_engine":"v7"}
             return None
         excerpt = next((s.strip() for s in re.split(r"(?<=[.!?])\s+", page.get("extract",""))
                         if 40 <= len(s.strip()) <= 450), "")
