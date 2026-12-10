@@ -1,0 +1,31 @@
+import unittest
+from eagle_conversation_engine import build_state
+from eagle_akil_motoru import EagleAkilMotoru
+
+class ConversationTests(unittest.TestCase):
+    def test_isolation(self):
+        motor = EagleAkilMotoru(lambda message, history: {
+            "intent": "spor" if message == "Maç" else "sohbet",
+            "arac": "spor_kaynaklari" if message == "Maç" else "eagle_sohbet"})
+        motor.planla("Maç", [])
+        result = motor.planla("Peki", [])
+        self.assertEqual(result["karar"]["intent"], "sohbet")
+        self.assertFalse(result["karar"]["baglam_kullanildi"])
+
+    def test_clarification(self):
+        history = [{"role":"user","text":"Orb lar hakkında bilgi ver"},
+                   {"role":"assistant","text":"Hangi anlamını araştırmamı istersin?"}]
+        state = build_state("Bilinmeyen cisimler", history)
+        self.assertTrue(state.inherited)
+        self.assertTrue(state.pending_clarification)
+        self.assertIn("Bilinmeyen cisimler", state.resolved)
+        self.assertFalse(build_state("Fotosentez nedir?", history).inherited)
+
+    def test_no_history(self):
+        state = build_state("Araştırma", [])
+        self.assertFalse(state.inherited)
+        self.assertEqual(state.previous_user, "")
+        self.assertFalse(state.pending_clarification)
+
+if __name__ == "__main__":
+    unittest.main()

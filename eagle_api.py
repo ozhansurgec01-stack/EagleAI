@@ -12693,8 +12693,8 @@ def eagle_genel_baglam_coz(mesaj, gecmis=None):
         spor_baglam_coz, spor_niyeti_coz
     )
 
-    from eagle_context_engine import resolve
-    context = resolve(metin, gecmis)
+    from eagle_conversation_engine import build_state
+    context = build_state(metin, gecmis)
     if context.inherited:
         return context.resolved
 

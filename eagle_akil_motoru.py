@@ -71,12 +71,6 @@ class EagleAkilMotoru:
         self.karar_motoru = karar_motoru
         self.hafiza_yukle = hafiza_yukle
 
-        # Geçici konuşma durumu.
-        # Kalıcı hafızanın yerine geçmez.
-        self.son_konu = ""
-        self.son_intent = ""
-        self.son_arac = ""
-        self.son_mesaj = ""
 
     @staticmethod
     def normalize(mesaj: Any) -> str:
@@ -92,29 +86,6 @@ class EagleAkilMotoru:
             re.search(r"(?<!\w)" + re.escape(ifade) + r"(?!\w)", metin)
             for ifade in cls.DEVAM_IFADELERI
         )
-
-    def _baglam_uygula(
-        self,
-        mesaj: str,
-        karar: EagleAkilKarari
-    ) -> EagleAkilKarari:
-        if not self.son_mesaj:
-            return karar
-
-        # Bağlam yalnızca açık bir devam ifadesi varsa taşınır.
-        if not self.devam_sorusu_mu(mesaj):
-            return karar
-
-        if self.son_intent and self.son_arac:
-            karar.intent = self.son_intent
-            karar.arac = self.son_arac
-            karar.baglam_kullanildi = True
-            karar.neden = (
-                "Konuşma bağlamı önceki sohbet akışıyla "
-                "ilişkilendirildi."
-            )
-
-        return karar
 
     def anla(self, mesaj: Any, gecmis=None) -> EagleAkilKarari:
         metin = self.normalize(mesaj)
@@ -207,16 +178,6 @@ class EagleAkilMotoru:
                         )
                     )
 
-                    karar = self._baglam_uygula(
-                        metin,
-                        karar
-                    )
-
-                    self._durumu_guncelle(
-                        metin,
-                        karar
-                    )
-
                     return karar
 
             except Exception as exc:
@@ -237,38 +198,7 @@ class EagleAkilMotoru:
             neden="Varsayılan doğal sohbet yolu."
         )
 
-        karar = self._baglam_uygula(
-            metin,
-            karar
-        )
-
-        self._durumu_guncelle(
-            metin,
-            karar
-        )
-
         return karar
-
-    def _durumu_guncelle(
-        self,
-        mesaj: str,
-        karar: EagleAkilKarari
-    ):
-        """
-        Sadece aktif konuşmanın çalışma durumunu tutar.
-        Kalıcı hafızaya otomatik yazmaz.
-        """
-
-        self.son_mesaj = mesaj
-        self.son_intent = karar.intent
-        self.son_arac = karar.arac
-
-        if karar.intent not in (
-            "sohbet",
-            "basit_sohbet",
-            "bos"
-        ):
-            self.son_konu = karar.intent
 
     def planla(
         self,
@@ -276,10 +206,10 @@ class EagleAkilMotoru:
         gecmis=None
     ) -> Dict[str, Any]:
 
-        karar = self.anla(
-            mesaj,
-            gecmis
-        )
+        from eagle_conversation_engine import build_state
+        state = build_state(mesaj, gecmis)
+        karar = self.anla(state.resolved, gecmis)
+        karar.baglam_kullanildi = karar.baglam_kullanildi or state.inherited
 
         return {
             "motor": "EAGLE AKIL MOTORU",
@@ -287,10 +217,10 @@ class EagleAkilMotoru:
             "mesaj": self.normalize(mesaj),
             "karar": asdict(karar),
             "baglam": {
-                "son_konu": self.son_konu,
-                "son_intent": self.son_intent,
-                "son_arac": self.son_arac,
-                "son_mesaj": self.son_mesaj
+                "son_konu": state.topic,
+                "son_intent": karar.intent,
+                "son_arac": karar.arac,
+                "son_mesaj": state.resolved
             },
             "asama": "arac_secimi"
         }

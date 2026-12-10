@@ -46,6 +46,9 @@ jobs:
           python eagle_hafiza_test.py
           python eagle_arastirma_test.py
 
+      - name: Run conversation and research contract tests
+        run: python -m unittest -v test_conversation_engine_v3 test_research_natural_questions test_research_v7
+
   live-research:
     name: Live research diagnostics
     runs-on: ubuntu-latest
