@@ -622,6 +622,14 @@ def build_answer(question, rows):
         alias_definition = bool(re.search(r"\b(?:veya|ya da) (?:kisaca )?" + "(?:" + "|".join(re.escape(a) for a in sorted(names)) + r")\b", n))
         return (not (subject or alias_definition), not explicit, -c["authority"], c["position"], -information_score(c["text"]))
 
+    # A lone weak definition cannot resolve an ambiguous general concept.
+    if not trusted and len({c["host"] for c in definitions}) < 2:
+        return {
+            **empty,
+            "research_status": "clarification_required",
+            "answer": f"'{name}' ile hangi anlamı kastediyorsun? Konuyu hangi alanda araştırmamı istediğini belirtir misin?"
+        }
+
     chosen = [min(definitions, key=definition_rank)]
     # Without an established source, return only a provisional definition.
     if not trusted:
