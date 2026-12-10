@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import Mock
-from eagle_arastirma_v7 import multilingual_answer
+from eagle_arastirma_v7 import multilingual_answer, _select_page
 
 class MultilingualTests(unittest.TestCase):
     def run_case(self, title="Photosynthesis", props=None):
@@ -13,6 +13,21 @@ class MultilingualTests(unittest.TestCase):
         translate = Mock(side_effect=[("Photosynthesis",True),
             ("Fotosentez, bitkilerin ışık enerjisini kimyasal enerjiye dönüştürdüğü bir süreçtir.",True)])
         return multilingual_answer("Fotosentez nedir",get=get,translate=translate)
+
+    def test_redirect_alias(self):
+        page = {"title":"Myocardial infarction","redirects":[{"title":"Heart attack"}]}
+        self.assertEqual(_select_page("Heart attack",[page]),page)
+
+    def test_contextual_match(self):
+        page = {"title":"Light scattering","extract":"Light scattering occurs in photographs."}
+        self.assertEqual(_select_page("Light scattering in photographs",[page]),page)
+        self.assertIsNone(_select_page("Light scattering in medicine",[page]))
+
+    def test_multiple_candidates(self):
+        pages = [{"title":"Light scattering","extract":"Light scattering in photographs."},
+                 {"title":"Light scattering (optics)","redirects":[{"title":"Light scattering"}],
+                  "extract":"Light scattering in photographs."}]
+        self.assertIsNone(_select_page("Light scattering in photographs",pages))
 
     def test_translation(self):
         result = self.run_case()
