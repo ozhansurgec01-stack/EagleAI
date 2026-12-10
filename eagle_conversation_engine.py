@@ -21,7 +21,8 @@ def build_state(message, history=None):
             continue
         value = item.get("text", item.get("content", ""))
         if isinstance(value, str) and value.strip():
-            turns.append({"role": item["role"], "text": value.strip()})
+            turns.append({"role": item["role"], "text": value.strip(),
+                          "needs_clarification": item.get("needs_clarification") is True})
     if turns and turns[-1]["role"] == "user" and turns[-1]["text"] == original:
         turns.pop()
     prior_user = next((t["text"] for t in reversed(turns) if t["role"] == "user"), "")
@@ -30,6 +31,7 @@ def build_state(message, history=None):
     from eagle_arastirma_v2 import konu_ayir
     from eagle_spor_niyeti import normalize
     topic = result.topic or konu_ayir(original) or ""
-    pending = "hangi anlamini arastirmami istersin" in normalize(prior_assistant)
+    last = turns[-1] if turns and turns[-1]["role"] == "assistant" else {}
+    pending = bool(last.get("needs_clarification")) or "hangi anlamini arastirmami istersin" in normalize(prior_assistant)
     return ConversationState(original, result.resolved, topic, result.domain,
                              result.inherited, prior_user, prior_assistant, pending)
