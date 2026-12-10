@@ -1,1 +1,1 @@
-web: gunicorn eagle_api:app
+web: gunicorn --timeout 90 eagle_api:app
