@@ -46,7 +46,9 @@ class MultilingualTests(unittest.TestCase):
         self.assertIsNone(self.run_case("Unrelated"))
 
     def test_disambiguation(self):
-        self.assertIsNone(self.run_case(props={"disambiguation":""}))
+        result = self.run_case(props={"disambiguation":""})
+        self.assertTrue(result["needs_clarification"])
+        self.assertEqual(result["research_sources"], [])
 
     def test_translation_failure(self):
         self.assertIsNone(multilingual_answer("Fotosentez nedir",get=Mock(),translate=Mock(return_value=("",False))))
