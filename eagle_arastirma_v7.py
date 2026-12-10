@@ -61,6 +61,11 @@ def multilingual_answer(question, get=None, translate=None):
         lookup = root if root != name and len(root) >= 3 and " " not in root else name
         query, ok = translate(lookup, deadline, "tr", "en")
         if not ok:
+            # Unknown international names can be searched verbatim.
+            if not re.fullmatch(r"[A-Za-z][A-Za-z0-9-]{2,60}", lookup):
+                return None
+            query = lookup
+        if time.monotonic() >= deadline:
             return None
         response = get("https://en.wikipedia.org/w/api.php", params={
             "action":"query", "format":"json", "generator":"search",
