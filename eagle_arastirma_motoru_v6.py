@@ -773,7 +773,8 @@ def research_answer(question, rows, searcher):
 
     if first.get("research_status") in {
         "entity_type_uncertain",
-        "unresolved_conflicts"
+        "unresolved_conflicts",
+        "clarification_required"
     }:
         return first, initial
 
