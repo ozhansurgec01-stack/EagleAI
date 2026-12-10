@@ -8,7 +8,7 @@ from eagle_anlati_sentez import translate_online
 
 def _terms(value):
     words = re.findall(r"[a-z0-9]+", value.casefold())
-    return {w[:-1] if len(w)>4 and w.endswith("s") and not w.endswith("ss") else w
+    return {w[:-1] if len(w)>3 and w.endswith("s") and not w.endswith("ss") else w
             for w in words if w not in {"the","a","an","of","in","on","and","for","with","to"}}
 
 def _select_page(query, pages):
@@ -28,7 +28,23 @@ def _select_page(query, pages):
         if any(_terms(a) and _terms(a) <= terms and len(_terms(a))>=2
                for a in aliases(p)) and terms <= intro | _terms(p.get("title","")):
             matches.append(p)
-    return matches[0] if len(matches)==1 else None
+    if matches:
+        return matches[0] if len(matches)==1 else None
+    # Require an explicit naming relation, not merely search rank or word overlap.
+    named = []
+    for p in eligible:
+        intro = p.get("extract","")[:1200]
+        for m in re.finditer(r"\b(?:also\s+)?(?:sometimes\s+)?(?:called|known as|referred to as)\s+([a-z][a-z -]{0,60})", intro, re.I):
+            alias = _terms(m.group(1))
+            # First word is the minimum explicit alias; require independent context.
+            first = _terms(m.group(1).split()[0])
+            context = terms - first
+            body = _terms(intro + " " + p.get("title",""))
+            body |= {"photo"} if body & {"photography","photograph","photographic"} else set()
+            if first and first <= terms and len(context)>=2 and context <= body:
+                named.append(p)
+                break
+    return named[0] if len(named)==1 else None
 
 def multilingual_answer(question, get=None, translate=None):
     if os.getenv("EAGLE_ONLINE_TRANSLATION", "1") != "1":
