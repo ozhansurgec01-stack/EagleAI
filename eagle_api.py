@@ -66,6 +66,11 @@ def eagle_sohbet_hata_sozlesmesi(response):
     if request.path == "/api/sohbet" and response.is_json:
         data = response.get_json(silent=True)
         if isinstance(data, dict):
+            if data.get("needs_clarification") or data.get("research_status") == "clarification_required":
+                data.update(place_gallery=True, media_images={"images": []})
+                data.pop("images_pending", None)
+                response.set_data(app.json.dumps(data))
+                return response
             # Old APK starts a generic Commons search unless the server owns the gallery.
             if data.get("ok") is False or data.get("research_status") == "headlines":
                 data["place_gallery"] = True
