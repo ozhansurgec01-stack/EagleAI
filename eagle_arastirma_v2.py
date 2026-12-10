@@ -39,6 +39,7 @@ def konu_ayir(soru):
             )
 
             konu = re.sub(r"\s+[ıiuü]$", "", konu, flags=re.I)
+            konu = re.sub(r"\s+(lar|ler)$", r"\1", konu, flags=re.I)
             return konu
 
     return ""
@@ -179,7 +180,7 @@ def ansiklopedi_tanimi(soru, kaynaklar):
     Kaynak eşleşmesi, olgusal doğrulama anlamına gelmez.
     """
     konu = konu_ayir(soru)
-    if not konu or not re.search(r'\bnedir\s*[?!. ]*$', soru, re.I):
+    if not konu:
         return ''
     for k in kaynaklar or []:
         if not isinstance(k, dict) or not k.get('content_loaded'):
@@ -213,7 +214,7 @@ def kaynakli_tanim(soru, kaynaklar):
     """Conservative extractive answer; provenance is not factual verification."""
     from urllib.parse import urlsplit
     konu = konu_ayir(soru)
-    if not konu or not re.search(r'\bnedir\s*[?!. ]*$', soru, re.I):
+    if not konu:
         return '', []
     adaylar = []
     for k in kaynaklar or []:
