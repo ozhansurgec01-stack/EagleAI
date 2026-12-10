@@ -1,9 +1,34 @@
 """Multilingual fallback; original evidence retained, translations provisional."""
 import os
+import re
 import time
 import requests
 from eagle_arastirma_motoru_v5 import topic
 from eagle_anlati_sentez import translate_online
+
+def _terms(value):
+    words = re.findall(r"[a-z0-9]+", value.casefold())
+    return {w[:-1] if len(w)>4 and w.endswith("s") and not w.endswith("ss") else w
+            for w in words if w not in {"the","a","an","of","in","on","and","for","with","to"}}
+
+def _select_page(query, pages):
+    eligible = [p for p in pages if "disambiguation" not in p.get("pageprops", {})
+                and p.get("ns",0)==0]
+    def aliases(p):
+        return [p.get("title","")] + [r.get("title","") for r in p.get("redirects",[]) if not r.get("fragment")]
+    exact = [p for p in eligible if any(a.casefold()==query.casefold() for a in aliases(p))]
+    if exact:
+        return exact[0] if len(exact)==1 else None
+    terms = _terms(query)
+    if len(terms)<2:
+        return None
+    matches = []
+    for p in eligible:
+        intro = _terms(p.get("extract","")[:1200])
+        if any(_terms(a) and _terms(a) <= terms and len(_terms(a))>=2
+               for a in aliases(p)) and terms <= intro | _terms(p.get("title","")):
+            matches.append(p)
+    return matches[0] if len(matches)==1 else None
 
 def multilingual_answer(question, get=None, translate=None):
     if os.getenv("EAGLE_ONLINE_TRANSLATION", "1") != "1":
@@ -20,18 +45,15 @@ def multilingual_answer(question, get=None, translate=None):
             return None
         response = get("https://en.wikipedia.org/w/api.php", params={
             "action":"query", "format":"json", "generator":"search",
-            "gsrsearch":query, "gsrlimit":3, "prop":"extracts|info|pageprops",
+            "gsrsearch":query, "gsrlimit":5, "gsrnamespace":0, "prop":"extracts|info|pageprops|redirects",
+            "rdlimit":30, "rdnamespace":0, "rdshow":"!fragment",
             "exintro":1, "explaintext":1, "inprop":"url",
         }, headers={"User-Agent":"EagleAI/7 research"}, timeout=5)
         response.raise_for_status()
         pages = list(response.json().get("query", {}).get("pages", {}).values())
-        # Search ranking alone cannot establish entity identity.
-        exact = [p for p in pages if p.get("title","").casefold() == query.casefold()
-                 and "disambiguation" not in p.get("pageprops", {})]
-        if len(exact) != 1:
+        page = _select_page(query, pages)
+        if page is None:
             return None
-        page = exact[0]
-        import re
         excerpt = next((s.strip() for s in re.split(r"(?<=[.!?])\s+", page.get("extract",""))
                         if 40 <= len(s.strip()) <= 450), "")
         if not excerpt or not page.get("fullurl","").startswith("https://en.wikipedia.org/wiki/"):
