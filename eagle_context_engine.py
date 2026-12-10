@@ -24,6 +24,25 @@ def resolve(message, history=None):
     if sport:
         return ContextResult(original, sport, domain="sports", inherited=True)
     query = normalize(original).strip(" ?!.")
+    # Only inherit a clarification from the immediately preceding exchange.
+    turns = [x for x in history[-20:] if isinstance(x, dict)]
+    def content(item):
+        return str(item.get("text", item.get("content", "")) or "").strip()
+    if turns and turns[-1].get("role") == "user" and normalize(content(turns[-1])).strip(" ?!.") == query:
+        turns.pop()
+    if len(turns) >= 2 and turns[-1].get("role") == "assistant" and turns[-2].get("role") == "user":
+        reply = normalize(content(turns[-1]))
+        prior = content(turns[-2])
+        if ("hangi anlamini arastirmami istersin" in reply
+                and len(original) <= 180 and not _ACK.fullmatch(query)
+                and not _TOPIC.fullmatch(query) and "?" not in original):
+            from eagle_arastirma_v2 import konu_ayir
+            subject = konu_ayir(prior)
+            if subject:
+                detail = "" if query in {"arastirma", "arastir", "aciklama", "acikla"} else original
+                if detail:
+                    return ContextResult(original, f"{subject} {detail} hakkında bilgi ver", subject, "research", True)
+                return ContextResult(original, f"{subject} hakkında bilgi ver", subject, "research", True)
     if not _FOLLOW.fullmatch(query):
         return unchanged
     for item in reversed(history[-20:]):
