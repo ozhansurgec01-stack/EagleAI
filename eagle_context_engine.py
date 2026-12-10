@@ -25,7 +25,8 @@ def resolve(message, history=None):
         return ContextResult(original, sport, domain="sports", inherited=True)
     query = normalize(original).strip(" ?!.")
     # Only inherit a clarification from the immediately preceding exchange.
-    turns = [x for x in history[-20:] if isinstance(x, dict)]
+    turns = [dict(x, role="assistant") if x.get("role") == "model" else x
+             for x in history[-20:] if isinstance(x, dict)]
     def content(item):
         return str(item.get("text", item.get("content", "")) or "").strip()
     if turns and turns[-1].get("role") == "user" and normalize(content(turns[-1])).strip(" ?!.") == query:
@@ -36,6 +37,20 @@ def resolve(message, history=None):
         if ((turns[-1].get("needs_clarification") is True or "hangi anlamini arastirmami istersin" in reply)
                 and len(original) <= 180 and not _ACK.fullmatch(query)
                 and not _TOPIC.fullmatch(query) and "?" not in original):
+            # Resolve a reference against the actual preceding option list.
+            options = [m.group(1).strip() for line in content(turns[-1]).splitlines()
+                       if (m := re.match(r"^\s*(?:[•*-]|\d+[.)])\s+(.+)$", line))]
+            ordinal = {"birincisi":0, "ikincisi":1, "ucuncusu":2, "dorduncusu":3,
+                       "besincisi":4, "altincisi":5}
+            index = ordinal.get(query)
+            selected = options[index] if index is not None and index < len(options) else ""
+            if not selected and options:
+                key = re.sub(r"\s+olani$", "", query)
+                matches = [x for x in options if key and re.search(r"(?<!\w)"+re.escape(key)+r"(?!\w)", normalize(x))]
+                if len(matches) == 1:
+                    selected = matches[0]
+            if selected:
+                return ContextResult(original, f"{selected} hakkında bilgi ver", selected, "research", True)
             from eagle_arastirma_v2 import konu_ayir
             subject = konu_ayir(prior)
             if subject:
