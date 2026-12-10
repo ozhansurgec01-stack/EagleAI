@@ -17531,7 +17531,8 @@ def sohbet():
         sonuc, web_verisi = research_answer(
             mesaj,
             web_verisi,
-            _eagle_web_arastir_bir_kere
+            _eagle_web_arastir_bir_kere,
+            allow_extra=False
         )
 
         sonuc.update(
