@@ -832,10 +832,7 @@ def research_answer(question, rows, searcher):
         seen.add(url)
         combined.append(row)
 
-    if not combined:
-        return first, initial
-
-    result = build_answer(question, combined)
+    result = build_answer(question, combined) if combined else first
 
     # Search a singular candidate only after the original query fails.
     # Do not silently substitute a different entity in the answer.
