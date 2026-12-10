@@ -20,6 +20,16 @@ class NaturalResearchTests(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.assertEqual(result["research_status"], "clarification_required")
 
+    def test_clarification_skips_extra_search(self):
+        from eagle_arastirma_motoru_v6 import research_answer
+        rows = [{"url":"https://example.org/orbs", "title":"Orblar",
+                 "content_loaded":True, "snippet":"Orblar ödül kapsülleridir."}]
+        queries = []
+        result, _ = research_answer("Orblar hakkında bilgi ver", rows,
+                                    lambda q: queries.append(q) or [])
+        self.assertEqual(result["research_status"], "clarification_required")
+        self.assertEqual(queries, [])
+
     def test_alternative_search(self):
         from eagle_arastirma_motoru_v6 import research_answer
         queries = []
