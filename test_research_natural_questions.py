@@ -20,6 +20,16 @@ class NaturalResearchTests(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.assertEqual(result["research_status"], "clarification_required")
 
+    def test_alternative_search(self):
+        from eagle_arastirma_motoru_v6 import research_answer
+        queries = []
+        def search(query):
+            queries.append(query)
+            return []
+        result, rows = research_answer("Orblar hakkında bilgi ver", [], search)
+        self.assertIn("Orb hakkında bilgi", queries)
+        self.assertFalse(result["ok"])
+
     def test_plural_spacing(self):
         self.assertEqual(konu_ayir("Orb lar hakkında bilgi ver"), "Orblar")
 
