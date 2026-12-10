@@ -17541,6 +17541,11 @@ def sohbet():
             research_engine="v6"
         )
 
+        if sonuc.get("research_status") == "clarification_required":
+            sonuc.update(ok=True, needs_clarification=True, place_gallery=False)
+            sonuc.pop("error", None)
+            return jsonify(sonuc)
+
         if sonuc.get("research_status") == "insufficient":
             from eagle_arastirma_v7 import multilingual_answer
             foreign = multilingual_answer(mesaj)
