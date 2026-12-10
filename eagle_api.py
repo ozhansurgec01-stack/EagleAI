@@ -66,6 +66,11 @@ def eagle_sohbet_hata_sozlesmesi(response):
     if request.path == "/api/sohbet" and response.is_json:
         data = response.get_json(silent=True)
         if isinstance(data, dict):
+            if data.get("needs_clarification") or data.get("research_status") == "clarification_required":
+                data.update(place_gallery=True, media_images={"images": []})
+                data.pop("images_pending", None)
+                response.set_data(app.json.dumps(data))
+                return response
             # Old APK starts a generic Commons search unless the server owns the gallery.
             if data.get("ok") is False or data.get("research_status") == "headlines":
                 data["place_gallery"] = True
@@ -17531,7 +17536,8 @@ def sohbet():
         sonuc, web_verisi = research_answer(
             mesaj,
             web_verisi,
-            _eagle_web_arastir_bir_kere
+            _eagle_web_arastir_bir_kere,
+            allow_extra=False
         )
 
         sonuc.update(
@@ -17540,6 +17546,11 @@ def sohbet():
             eagle_direct=True,
             research_engine="v6"
         )
+
+        if sonuc.get("research_status") == "clarification_required":
+            sonuc.update(ok=True, needs_clarification=True, place_gallery=False)
+            sonuc.pop("error", None)
+            return jsonify(sonuc)
 
         if sonuc.get("research_status") == "insufficient":
             from eagle_arastirma_v7 import multilingual_answer

@@ -767,14 +767,18 @@ def build_answer(question, rows):
     return sonuc
 
 
-def research_answer(question, rows, searcher):
+def research_answer(question, rows, searcher, *, allow_extra=True):
     initial = list(rows or [])
     first = build_answer(question, initial)
 
     if first.get("research_status") in {
         "entity_type_uncertain",
-        "unresolved_conflicts"
+        "unresolved_conflicts",
+        "clarification_required"
     }:
+        return first, initial
+
+    if not allow_extra:
         return first, initial
 
     hosts = {

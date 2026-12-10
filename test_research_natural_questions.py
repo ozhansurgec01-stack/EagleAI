@@ -20,6 +20,46 @@ class NaturalResearchTests(unittest.TestCase):
         self.assertFalse(result["ok"])
         self.assertEqual(result["research_status"], "clarification_required")
 
+    def test_clarification_skips_extra_search(self):
+        from eagle_arastirma_motoru_v6 import research_answer
+        rows = [{"url":"https://example.org/orbs", "title":"Orblar",
+                 "content_loaded":True, "snippet":"Orblar ödül kapsülleridir."}]
+        queries = []
+        result, _ = research_answer("Orblar hakkında bilgi ver", rows,
+                                    lambda q: queries.append(q) or [])
+        self.assertEqual(result["research_status"], "clarification_required")
+        self.assertEqual(queries, [])
+
+    def test_single_pass_skips_all_extra_searches(self):
+        from eagle_arastirma_motoru_v6 import research_answer
+        queries = []
+        result, rows = research_answer("Orblar hakkında bilgi ver", [],
+                                       lambda q: queries.append(q) or [],
+                                       allow_extra=False)
+        self.assertEqual(queries, [])
+        self.assertFalse(result["ok"])
+        self.assertEqual(rows, [])
+
+    def test_research_clarification_context(self):
+        from eagle_context_engine import resolve
+        history = [{"role":"user","text":"Orb lar hakkında bilgi verirmisin"},
+                   {"role":"assistant","text":"'Orblar' ile 'Orb' kavramını mı kastediyorsun? Hangi anlamını araştırmamı istersin?"}]
+        result = resolve("Bilinmeyen tanımlanmayan cisimler", history)
+        self.assertTrue(result.inherited)
+        self.assertIn("Bilinmeyen tanımlanmayan cisimler", result.resolved)
+        self.assertIn("Orblar", result.resolved)
+        self.assertFalse(resolve("Fotosentez nedir?", history).inherited)
+
+    def test_clarification_gallery_contract(self):
+        from eagle_api import app, eagle_sohbet_hata_sozlesmesi
+        with app.test_request_context("/api/sohbet", method="POST",
+                                      json={"message":"Orb nedir?", "defer_images":True}):
+            response = app.json.response({"ok":True, "web_search":True,
+                "needs_clarification":True, "images_pending":True})
+            result = eagle_sohbet_hata_sozlesmesi(response).get_json()
+            self.assertNotIn("images_pending", result)
+            self.assertEqual(result["media_images"], {"images":[]})
+
     def test_alternative_search(self):
         from eagle_arastirma_motoru_v6 import research_answer
         queries = []
