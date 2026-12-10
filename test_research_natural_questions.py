@@ -11,6 +11,15 @@ class NaturalResearchTests(unittest.TestCase):
             with self.subTest(question=question):
                 self.assertTrue(kaynakli_tanim(question, rows)[0])
 
+    def test_weak_concept(self):
+        from eagle_arastirma_motoru_v6 import build_answer
+        rows = [{"url":"https://www.quanteidos.com/tr/wiki/orbs",
+                 "title":"Orblar", "content_loaded":True,
+                 "snippet":"Orblar ödül kapsülleridir."}]
+        result = build_answer("Orblar hakkında bilgi ver", rows)
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["research_status"], "clarification_required")
+
     def test_plural_spacing(self):
         self.assertEqual(konu_ayir("Orb lar hakkında bilgi ver"), "Orblar")
 
