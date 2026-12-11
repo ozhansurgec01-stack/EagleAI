@@ -31,6 +31,16 @@ class ConversationTests(unittest.TestCase):
                 self.assertEqual(state.resolved, expected + " hakkında bilgi ver")
         self.assertFalse(build_state("Fotosentez nedir?", history).inherited)
 
+    def test_independent_requests_after_clarification(self):
+        for role in ("model", "assistant"):
+            history = [{"role":"user","text":"Orb hakkında bilgi ver"},
+                       {"role":role,"text":"Hangi anlamını araştırmamı istersin?"}]
+            for message in ("bugün tarih ne", "100 dolar kaç TL", "yarın hangi gün", "Fotosentez nedir"):
+                with self.subTest(role=role, message=message):
+                    state = build_state(message, history)
+                    self.assertFalse(state.inherited)
+                    self.assertEqual(state.resolved, message)
+
     def test_no_history(self):
         state = build_state("Araştırma", [])
         self.assertFalse(state.inherited)
