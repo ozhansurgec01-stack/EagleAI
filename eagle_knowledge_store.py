@@ -22,7 +22,7 @@ class KnowledgeStore:
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("""INSERT INTO knowledge(id,title,body,source,verified)
                 VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET
-                title=excluded.title, verified=excluded.verified,
+                title=excluded.title, verified=MAX(knowledge.verified,excluded.verified),
                 updated=CURRENT_TIMESTAMP""", (key,title,body,source,int(verified is True)))
         return key
 
@@ -35,3 +35,17 @@ class KnowledgeStore:
             db.row_factory = sqlite3.Row
             return [dict(row) for row in db.execute(
                 "SELECT id,title,body,source,verified FROM knowledge WHERE verified=1 ORDER BY id")]
+
+    def candidates(self):
+        with closing(sqlite3.connect(self.path)) as db:
+            db.row_factory = sqlite3.Row
+            return [dict(row) for row in db.execute(
+                "SELECT id,title,body,source FROM knowledge WHERE verified=0 ORDER BY title")]
+
+    def review(self, record_id, *, approved):
+        if not isinstance(approved, bool):
+            raise ValueError("Explicit review decision required")
+        with closing(sqlite3.connect(self.path)) as db, db:
+            result = db.execute("UPDATE knowledge SET verified=?, updated=CURRENT_TIMESTAMP WHERE id=?",
+                                (int(approved), record_id))
+            return result.rowcount == 1
