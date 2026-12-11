@@ -59,6 +59,9 @@ app = Flask(__name__)
 from eagle_eva_voice import eva_voice
 app.register_blueprint(eva_voice)
 
+from eagle_brain_api import brain_api
+app.register_blueprint(brain_api)
+
 
 @app.after_request
 def eagle_sohbet_hata_sozlesmesi(response):
