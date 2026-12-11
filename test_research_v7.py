@@ -74,6 +74,20 @@ class MultilingualTests(unittest.TestCase):
                 self.assertEqual(get.call_args.kwargs["params"]["gsrsearch"],title)
                 self.assertEqual(translate.call_count,1)
 
+    def test_ambiguity_options(self):
+        get = Mock()
+        get.return_value.json.return_value = {"query":{"pages":{
+            "1":{"title":"Mercury","pageprops":{"disambiguation":""}},
+            "2":{"title":"Mercury (planet)","index":1},
+            "3":{"title":"Mercury (element)","index":2},
+            "4":{"title":"Unrelated","index":3}
+        }}}
+        result = multilingual_answer("Mercury nedir",get=get,translate=Mock())
+        self.assertTrue(result["needs_clarification"])
+        self.assertIn("• Mercury (planet)",result["answer"])
+        self.assertIn("• Mercury (element)",result["answer"])
+        self.assertNotIn("Unrelated",result["answer"])
+
     def test_translation_failure(self):
         self.assertIsNone(multilingual_answer("Işık küreleri nedir",get=Mock(),translate=Mock(return_value=("",False))))
 
