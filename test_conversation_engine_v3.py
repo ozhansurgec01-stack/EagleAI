@@ -21,6 +21,16 @@ class ConversationTests(unittest.TestCase):
         self.assertIn("Bilinmeyen cisimler", state.resolved)
         self.assertFalse(build_state("Fotosentez nedir?", history).inherited)
 
+    def test_option_resolution(self):
+        history = [{"role":"user","text":"Orb hakkında bilgi ver"},
+                   {"role":"model","text":"Hangi anlamını araştırmamı istersin?\n• Globus cruciger\n• Orb-weaver spider\n• The Orb\n• Ultraman Orb"}]
+        for message, expected in [("ikincisi","Orb-weaver spider"), ("ultraman olanı","Ultraman Orb")]:
+            with self.subTest(message=message):
+                state = build_state(message, history)
+                self.assertTrue(state.inherited)
+                self.assertEqual(state.resolved, expected + " hakkında bilgi ver")
+        self.assertFalse(build_state("Fotosentez nedir?", history).inherited)
+
     def test_no_history(self):
         state = build_state("Araştırma", [])
         self.assertFalse(state.inherited)

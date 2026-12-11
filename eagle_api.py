@@ -12697,6 +12697,10 @@ def eagle_genel_baglam_coz(mesaj, gecmis=None):
 
     from eagle_conversation_engine import build_state
     context = build_state(metin, gecmis)
+    if context.inherited and context.pending_clarification:
+        # Belirsizlik sorusundan sonra kendi niyeti olan mesaj yeni soru sayılır.
+        if eagle_karar_motoru(metin).get("intent") != "sohbet":
+            return metin
     if context.inherited:
         return context.resolved
 

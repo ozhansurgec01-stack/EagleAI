@@ -3350,6 +3350,17 @@ def bugun_tarih_cumleleri_testi():
 
 test("Bugünün tarihi doğal cümlelerle sorulabilir", bugun_tarih_cumleleri_testi)
 
+def belirsizlik_sonrasi_yeni_soru_testi():
+    import eagle_api
+    metin = "Orblar birden fazla anlama gelebiliyor. Hangi anlamını araştırmamı istersin?\n• Globus cruciger\n• Orb-weaver spider\n• The Orb\n• Ultraman Orb"
+    h = [{"role": "user", "text": "Orb lar hakkında bilgi verirmisin"}, {"role": "model", "text": metin}]
+    assert eagle_api.eagle_genel_baglam_coz("ikincisi", h) == "Orb-weaver spider hakkında bilgi ver"
+    assert eagle_api.eagle_genel_baglam_coz("ultraman olanı", h) == "Ultraman Orb hakkında bilgi ver"
+    for soru in ("Jules Verne", "bugün tarih ne", "100 dolar kaç TL", "merhaba"):
+        assert eagle_api.eagle_genel_baglam_coz(soru, h) == soru, soru
+
+test("Belirsizlik sonrası yeni soru eski konuya yapışmaz", belirsizlik_sonrasi_yeni_soru_testi)
+
 print()
 print("===== SONUÇ =====")
 print(f"TOPLAM: {BASARILI + HATALI}")
