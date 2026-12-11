@@ -3,6 +3,7 @@ import argparse
 import json
 import urllib.parse
 import urllib.request
+from eagle_wiki_http import open_wiki
 from eagle_knowledge_store import KnowledgeStore
 
 def fetch_pages(titles):
@@ -15,7 +16,7 @@ def fetch_pages(titles):
     req = urllib.request.Request(
         "https://tr.wikipedia.org/w/api.php?" + urllib.parse.urlencode(params),
         headers={"User-Agent":"EagleBrainResearch/1.0 (manual knowledge import)"})
-    with urllib.request.urlopen(req, timeout=20) as response:
+    with open_wiki(req, timeout=20) as response:
         return json.loads(response.read(2000000))["query"]["pages"]
 
 def ingest(store, titles, fetch=fetch_pages):
