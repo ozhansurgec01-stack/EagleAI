@@ -36,6 +36,19 @@ def run(source):
                 correct+=bool(titles and titles[0]==expected)
                 print(query, "|",titles,"|",round(time.monotonic()-start,3),"s",flush=True)
             print("Cycle",cycle+1,"Top1",correct,"/",len(CASES),flush=True)
+        print("=== Individual retrieval diagnostics ===",flush=True)
+        for query,expected in CASES:
+            print("\nQuery:",query,"Expected:",expected,flush=True)
+            for score,doc in brain.search(query,limit=5):
+                print("E5",round(score,5),doc["title"],doc.get("text","")[:160],flush=True)
+            seen=set()
+            for doc in index.search(query,limit=100):
+                if doc["record_id"] in seen:
+                    continue
+                seen.add(doc["record_id"])
+                print("FTS",round(doc["score"],5),doc["title"],doc["text"][:160],flush=True)
+                if len(seen)==5:
+                    break
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()
