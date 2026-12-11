@@ -24,6 +24,12 @@ def resolve(message, history=None):
     if sport:
         return ContextResult(original, sport, domain="sports", inherited=True)
     query = normalize(original).strip(" ?!.")
+    # Independent requests must not be consumed by a pending clarification.
+    if (re.search(r"\b(?:bugun|yarin|dun|saat|tarih|takvim)\b", query)
+            or re.search(r"\b(?:kac|ne kadar|hesapla|donustur)\b", query)
+            or re.search(r"\b(?:nedir|kimdir|nerede|nasil|neden|nicin)\b", query)):
+        if not _FOLLOW.fullmatch(query):
+            return unchanged
     # Only inherit a clarification from the immediately preceding exchange.
     turns = [dict(x, role="assistant") if x.get("role") == "model" else x
              for x in history[-20:] if isinstance(x, dict)]
