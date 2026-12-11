@@ -35,5 +35,13 @@ def brain_chat():
         return jsonify(ok=False, error="Onaylanmış bilgi bulunamadı.", evidence=[])
     evidence = [dict(title=d["title"], text=d["text"], source=d["source"], score=s)
                 for s,d in rows]
+    if os.environ.get("EAGLE_BRAIN_GENERATE") == "1":
+        try:
+            from eagle_brain_generator import generate
+            answer = generate(question.strip(), evidence)
+        except Exception:
+            current_app.logger.warning("Brain generation unavailable")
+            return jsonify(ok=False, error="Doğal cevap üretilemedi.", evidence=evidence), 503
+        return jsonify(ok=True, mode="generated", answer=answer, evidence=evidence)
     return jsonify(ok=True, mode="retrieval_only", evidence=evidence,
                    answer="İlgili bilgi parçaları bulundu; doğal cevap üretimi henüz bağlı değil.")
