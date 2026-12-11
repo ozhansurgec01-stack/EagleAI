@@ -12,7 +12,7 @@ class BulkTests(unittest.TestCase):
                             ingest_fn=ingest,sleep=delays.append)
         self.assertEqual(count,45)
         self.assertEqual([len(b) for b in batches],[20,20,5])
-        self.assertEqual(delays,[2,2])
+        self.assertEqual(delays,[5,5])
 
     def test_limit(self):
         with self.assertRaises(ValueError):
