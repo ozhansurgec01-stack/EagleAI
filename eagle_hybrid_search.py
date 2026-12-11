@@ -1,10 +1,13 @@
 """Reciprocal rank fusion of semantic and lexical retrieval."""
 class HybridSearch:
-    def __init__(self, brain, index, *, lexical_weight=1.0):
+    def __init__(self, brain, index, *, lexical_weight=1.0, rank_decay=60):
         self.brain, self.index = brain, index
         if not 0 < lexical_weight <= 4:
             raise ValueError('Invalid lexical weight')
         self.lexical_weight = lexical_weight
+        if not 0 <= rank_decay <= 100:
+            raise ValueError('Invalid rank decay')
+        self.rank_decay = rank_decay
 
     def search(self, query, limit=5):
         if not 1 <= limit <= 20:
@@ -23,7 +26,7 @@ class HybridSearch:
                     continue
                 seen.add(key)
                 weight = self.lexical_weight if channel else 1.0
-                scores[key] = scores.get(key,0) + weight/(60+len(seen))
+                scores[key] = scores.get(key,0) + weight/(self.rank_decay+len(seen))
                 if channel and self.lexical_weight > 1 and doc.get("text"):
                     evidence[key] = doc["text"]
                 else:
