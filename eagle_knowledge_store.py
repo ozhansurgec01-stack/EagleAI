@@ -29,3 +29,9 @@ class KnowledgeStore:
     def count(self):
         with closing(sqlite3.connect(self.path)) as db:
             return db.execute("SELECT COUNT(*) FROM knowledge").fetchone()[0]
+
+    def documents(self):
+        with closing(sqlite3.connect(self.path)) as db:
+            db.row_factory = sqlite3.Row
+            return [dict(row) for row in db.execute(
+                "SELECT id,title,body,source,verified FROM knowledge WHERE verified=1 ORDER BY id")]
