@@ -2,6 +2,7 @@
 import json
 import time
 import urllib.request
+from eagle_wiki_http import open_wiki
 import urllib.parse
 from collections import deque
 
@@ -11,7 +12,7 @@ def request_members(category, continuation):
     params.update(continuation)
     req = urllib.request.Request("https://tr.wikipedia.org/w/api.php?"+urllib.parse.urlencode(params),
         headers={"User-Agent":"EagleBrainResearch/1.0 (manual knowledge import)"})
-    with urllib.request.urlopen(req,timeout=20) as response:
+    with open_wiki(req,timeout=20) as response:
         return json.loads(response.read(2000000))
 
 def crawl(category, limit=100, *, max_requests=20, max_depth=2, fetch=request_members, sleep=time.sleep):
@@ -25,7 +26,7 @@ def crawl(category, limit=100, *, max_requests=20, max_depth=2, fetch=request_me
     while queue and len(titles)<limit and requests<max_requests:
         name,depth,continuation = queue.popleft()
         if requests:
-            sleep(2)
+            sleep(5)
         result = fetch(name,continuation)
         requests += 1
         for item in result["query"]["categorymembers"]:
