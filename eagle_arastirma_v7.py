@@ -88,8 +88,23 @@ def multilingual_answer(question, get=None, translate=None):
                 and _terms(re.sub(r"\s*\(disambiguation\)$", "", p.get("title",""), flags=re.I)) == terms
                 for p in pages)
             if ambiguous or (lookup != name and page is not None):
+                answer = f"'{name}' birden fazla anlama gelebiliyor. Hangi anlamını araştırmamı istersin?"
+                options = []
+                if ambiguous:
+                    for candidate in sorted(pages, key=lambda p: p.get("index", 999)):
+                        title = str(candidate.get("title", "")).strip()
+                        if ("disambiguation" in candidate.get("pageprops", {})
+                                or candidate.get("ns", 0) != 0
+                                or not title or len(title) > 120 or "\n" in title
+                                or not terms <= _terms(title)
+                                or title in options):
+                            continue
+                        options.append(title)
+                    options = options[:5]
+                    if len(options) >= 2:
+                        answer += "\n" + "\n".join("• " + title for title in options)
                 return {"ok":True, "needs_clarification":True,
-                        "answer":f"'{name}' birden fazla anlama gelebiliyor. Hangi anlamını araştırmamı istersin?",
+                        "answer":answer,
                         "research_status":"clarification_required",
                         "research_sources":[], "research_engine":"v7"}
             return None
