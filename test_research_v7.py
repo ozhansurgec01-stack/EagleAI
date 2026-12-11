@@ -60,6 +60,20 @@ class MultilingualTests(unittest.TestCase):
         self.assertTrue(result["needs_clarification"])
         self.assertEqual(get.call_args.kwargs["params"]["gsrsearch"].lower(), "orb")
 
+    def test_original_multiword_title(self):
+        for title in ("Ultraman Orb", "Orb-weaver spider", "Marie Curie"):
+            with self.subTest(title=title):
+                get = Mock()
+                get.return_value.json.return_value = {"query":{"pages":{"1":{
+                    "title":title, "extract":title+" is the subject of this sufficiently long reference description.",
+                    "fullurl":"https://en.wikipedia.org/wiki/"+title.replace(" ","_")
+                }}}}
+                translate = Mock(return_value=("Kaynak metninin Türkçe çevirisi.",True))
+                result = multilingual_answer(title+" hakkında bilgi ver",get=get,translate=translate)
+                self.assertTrue(result["ok"])
+                self.assertEqual(get.call_args.kwargs["params"]["gsrsearch"],title)
+                self.assertEqual(translate.call_count,1)
+
     def test_translation_failure(self):
         self.assertIsNone(multilingual_answer("Işık küreleri nedir",get=Mock(),translate=Mock(return_value=("",False))))
 
