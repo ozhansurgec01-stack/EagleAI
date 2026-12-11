@@ -17553,17 +17553,19 @@ def sohbet():
             research_engine="v6"
         )
 
-        if sonuc.get("research_status") == "clarification_required":
-            sonuc.update(ok=True, needs_clarification=True, place_gallery=False)
-            sonuc.pop("error", None)
-            return jsonify(sonuc)
-
-        if sonuc.get("research_status") == "insufficient":
+        # A weak-source clarification is provisional until multilingual lookup.
+        # Preserve explicit conflicts and uncertain entity types.
+        if sonuc.get("research_status") in {"insufficient", "clarification_required"}:
             from eagle_arastirma_v7 import multilingual_answer
             foreign = multilingual_answer(mesaj)
             if foreign:
                 foreign.update(web_search=True, gemini_fallback=False, eagle_direct=True)
                 return jsonify(foreign)
+
+        if sonuc.get("research_status") == "clarification_required":
+            sonuc.update(ok=True, needs_clarification=True, place_gallery=False)
+            sonuc.pop("error", None)
+            return jsonify(sonuc)
 
         if sonuc.get("ok"):
             from eagle_kavram_onbellek import kaynaklari_sakla
