@@ -3,6 +3,7 @@ import argparse
 import json
 import time
 import urllib.request
+from eagle_wiki_http import open_wiki
 import urllib.parse
 from eagle_knowledge_import import ingest
 from eagle_knowledge_store import KnowledgeStore
@@ -16,7 +17,7 @@ def discover(category, limit):
     req = urllib.request.Request(
         "https://tr.wikipedia.org/w/api.php?"+urllib.parse.urlencode(params),
         headers={"User-Agent":"EagleBrainResearch/1.0 (manual knowledge import)"})
-    with urllib.request.urlopen(req,timeout=20) as response:
+    with open_wiki(req,timeout=20) as response:
         return [p["title"] for p in json.loads(response.read(2000000))["query"]["categorymembers"]][:limit]
 
 def bulk_import(store, category, limit=50, discover_fn=discover, ingest_fn=ingest, sleep=time.sleep):
@@ -26,7 +27,7 @@ def bulk_import(store, category, limit=50, discover_fn=discover, ingest_fn=inges
     total = 0
     for start in range(0,len(titles),20):
         if start:
-            sleep(2)
+            sleep(5)
         total += ingest_fn(store,titles[start:start+20])
     return total
 
