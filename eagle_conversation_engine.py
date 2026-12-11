@@ -17,11 +17,14 @@ def build_state(message, history=None):
     original = str(message or "").strip()
     turns = []
     for item in (history[-20:] if isinstance(history, list) else []):
-        if not isinstance(item, dict) or item.get("role") not in {"user", "assistant"}:
+        if not isinstance(item, dict):
+            continue
+        role = "assistant" if item.get("role") == "model" else item.get("role")
+        if role not in {"user", "assistant"}:
             continue
         value = item.get("text", item.get("content", ""))
         if isinstance(value, str) and value.strip():
-            turns.append({"role": item["role"], "text": value.strip(),
+            turns.append({"role": role, "text": value.strip(),
                           "needs_clarification": item.get("needs_clarification") is True})
     if turns and turns[-1]["role"] == "user" and turns[-1]["text"] == original:
         turns.pop()

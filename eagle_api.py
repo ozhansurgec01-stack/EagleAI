@@ -3277,7 +3277,9 @@ def eagle_takvim_tarihini_coz(mesaj, bugun=None):
     }))
 
     gun_sorusu = bool(re.search(
-        r"\b(hangi gun(?:e)?|haftanin hangi gunu|gunune denk geliyor)\b",
+        r"\b(?:hangi gun(?:e)?|haftanin hangi gunu|gunune denk geliyor)\b|"
+        r"\b(?:tarih ne|ne tarihi|tarih nedir|gunlerden ne|gunlerden hangisi|ayin kaci)"
+        r"(?:dir|ydi)?\s*[?!.]*\s*$",
         k
     ))
     if not gun_sorusu:

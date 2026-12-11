@@ -3327,6 +3327,29 @@ def genel_arastirma_yazim_varyantlari_test():
 
 test("Genel araştırma yazım varyantları ve kopuk cümle", genel_arastirma_yazim_varyantlari_test)
 
+def telefon_model_rolu_baglam_testi():
+    import eagle_api
+    metin = "Orblar birden fazla anlama gelebiliyor. Hangi anlamını araştırmamı istersin?"
+    kullanici = {"role": "user", "text": "Orb lar hakkında bilgi verirmisin"}
+    telefon = [kullanici, {"role": "model", "text": metin}]
+    web = [kullanici, {"role": "assistant", "text": metin}]
+    a = eagle_api.eagle_genel_baglam_coz("örümcek olanı", telefon)
+    b = eagle_api.eagle_genel_baglam_coz("örümcek olanı", web)
+    assert a == b, (a, b)
+    assert a != "örümcek olanı", a
+
+test("Telefon model rolü konuşma bağlamında korunur", telefon_model_rolu_baglam_testi)
+
+def bugun_tarih_cumleleri_testi():
+    import eagle_api
+    ref = eagle_api.datetime(2026, 12, 11).date()
+    for soru in ("Bugün tarih ne", "Bugün günlerden ne", "Bugün ne tarihi", "Bugün ayın kaçı", "Bugün tarih ne?"):
+        assert eagle_api.eagle_takvim_tarihini_coz(soru, ref) == ref, soru
+    for soru in ("Bugün Osmanlı tarihi ne anlatıyor", "Bugün tarih ne zaman başladı", "Bugün haberlerde ne var"):
+        assert eagle_api.eagle_takvim_tarihini_coz(soru, ref) is None, soru
+
+test("Bugünün tarihi doğal cümlelerle sorulabilir", bugun_tarih_cumleleri_testi)
+
 print()
 print("===== SONUÇ =====")
 print(f"TOPLAM: {BASARILI + HATALI}")
