@@ -12,7 +12,7 @@ class ContextResult:
     inherited: bool = False
 
 _ACK = re.compile(r"(?:evet|hayir|tamam|olur|peki|tesekkurler|devam(?: et| edelim)?)")
-_FOLLOW = re.compile(r"(?:(?:peki|bir de) )?(?:nufusu|baskenti|yuzolcumu|tarihi|iklimi|ekonomisi|dili|para birimi|uzakligi|mesafesi|yuksekligi|uzunlugu|agirligi|sicakligi|yasi|capı|capi)(?: nedir| ne kadardir| ne kadar| neresi| kactir| kac)?(?: mesela)?")
+_FOLLOW = re.compile(r"(?:(?:peki|bir de) )?(?:nufusu|baskenti|yuzolcumu|tarihi|iklimi|ekonomisi|dili|para birimi|uzakligi|mesafesi|yuksekligi|uzunlugu|agirligi|sicakligi|yasi|capı|capi)(?: nedir| ne kadardir| ne kadar| neresi| kactir| kac)?(?: mesela)?|(?:(?:peki|bir de) )?ne zaman dogdu")
 _TOPIC = re.compile(r"(.+?)\s+(?:hakkinda(?: bilgi(?: ver(?:ir ?misin)?)?)?|ile ilgili bilgi(?: ver)?|anlat|tanit|nedir|kimdir)")
 
 def resolve(message, history=None):
