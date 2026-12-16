@@ -14304,6 +14304,13 @@ def sohbet():
             flush=True
         )
 
+    if not yeni_python_mesaji and mesaj_karar != mesaj_orijinal:
+        from eagle_conversation_engine import build_state
+        from eagle_property_answer import property_answer
+        property_result = property_answer(build_state(mesaj_orijinal, gecmis))
+        if property_result:
+            return jsonify(property_result)
+
     mesaj = mesaj_karar
     akil_plani = akil_motor.planla(mesaj_karar, gecmis)
     karar = akil_plani.get("karar", {})
