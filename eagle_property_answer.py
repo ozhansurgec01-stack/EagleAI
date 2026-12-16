@@ -13,6 +13,17 @@ def property_answer(state, lookup=ansiklopedi_kaynaklari):
         kind = "birth"
     else:
         return None
+    # Reuse a clearly attributed sentence from the preceding answer.
+    # Conversation history is not independently authenticated evidence.
+    if kind == "birth":
+        for sentence in state.previous_assistant.splitlines():
+            n = normalize(sentence)
+            if not n.startswith(normalize(state.topic) + " "):
+                continue
+            if re.search(r"\b\d{1,2}\s+(?:ocak|subat|mart|nisan|mayis|haziran|temmuz|agustos|eylul|ekim|kasim|aralik)\s+\d{4}\b", n) and re.search(r"\b(?:dogdu|dogmus|dunyaya geldi)\b", n):
+                return {"ok": True, "answer": "Önceki cevaba göre: " + re.sub(r"\s*\[\d+\]", "", sentence).strip(),
+                        "eagle_direct": True, "web_search": False,
+                        "research_status": "history_unverified"}
     for row in lookup(state.topic + " hakkında bilgi ver"):
         if not row.get("content_loaded") or not row.get("url", "").startswith("https://tr.wikipedia.org/"):
             continue
