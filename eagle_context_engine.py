@@ -12,8 +12,8 @@ class ContextResult:
     inherited: bool = False
 
 _ACK = re.compile(r"(?:evet|hayir|tamam|olur|peki|tesekkurler|devam(?: et| edelim)?)")
-_FOLLOW = re.compile(r"(?:(?:peki|bir de) )?(?:nufusu|baskenti|yuzolcumu|tarihi|iklimi|ekonomisi|dili|para birimi)(?: nedir| ne kadar| neresi| kac)?")
-_TOPIC = re.compile(r"(.+?)\s+(?:hakkinda(?: bilgi(?: ver(?:ir misin)?)?)?|ile ilgili bilgi(?: ver)?|anlat|tanit|nedir|kimdir)")
+_FOLLOW = re.compile(r"(?:(?:peki|bir de) )?(?:nufusu|baskenti|yuzolcumu|tarihi|iklimi|ekonomisi|dili|para birimi|uzakligi|mesafesi|yuksekligi|uzunlugu|agirligi|sicakligi|yasi|capı|capi)(?: nedir| ne kadardir| ne kadar| neresi| kactir| kac)?(?: mesela)?")
+_TOPIC = re.compile(r"(.+?)\s+(?:hakkinda(?: bilgi(?: ver(?:ir ?misin)?)?)?|ile ilgili bilgi(?: ver)?|anlat|tanit|nedir|kimdir)")
 
 def resolve(message, history=None):
     original = str(message or "").strip()
@@ -33,7 +33,7 @@ def resolve(message, history=None):
     if len(turns) >= 2 and turns[-1].get("role") == "assistant" and turns[-2].get("role") == "user":
         reply = normalize(content(turns[-1]))
         prior = content(turns[-2])
-        if ((turns[-1].get("needs_clarification") is True or "hangi anlamini arastirmami istersin" in reply)
+        if (not _FOLLOW.fullmatch(query) and (turns[-1].get("needs_clarification") is True or "hangi anlamini arastirmami istersin" in reply)
                 and len(original) <= 180 and not _ACK.fullmatch(query)
                 and not _TOPIC.fullmatch(query) and "?" not in original):
             from eagle_arastirma_v2 import konu_ayir
