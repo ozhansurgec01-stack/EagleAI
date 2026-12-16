@@ -334,6 +334,24 @@ def ansiklopedi_kaynaklari(soru, get=None):
     if not konu:
         return []
 
+    # Try a qualified proper name against an exact shorter title, but
+    # retain the qualifier only when the returned lead supports it.
+    words = konu.split()
+    if len(words) >= 2 and words[0][0].isupper():
+        qualifier = kavram_norm(words[-1])
+        if qualifier.endswith(("i", "u")):
+            qualifier = qualifier[:-1]
+        if len(qualifier) >= 4:
+            shorter = " ".join(words[:-1])
+            candidates = _ansiklopedi_tek_sorgu(shorter + " nedir?", get=get)
+            matched = [row for row in candidates if re.search(
+                r"\b" + re.escape(qualifier) + r"\w*\b",
+                kavram_norm(row.get("snippet", "")[:500]))]
+            if len(matched) == 1:
+                row = matched[0]
+                row.setdefault("topic_aliases", []).append(konu)
+                return [row]
+
     if not re.search(
         r"\b(?:anlat(?:[ıi]r)?|tan[ıi]t(?:[ıi]r)?|aç[ıi]kla(?:r)?|acikla(?:r)?)\b",
         str(soru),
