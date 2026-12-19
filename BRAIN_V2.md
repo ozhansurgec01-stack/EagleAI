@@ -46,3 +46,13 @@ benchmarks are follow-up work.
 Tests exercise actual routing and V6 evidence with deterministic model/provider
 fixtures. They are not a measurement of real model intelligence, live provider
 accuracy, latency, or Android runtime behavior.
+
+## Behavior benchmark
+
+Run `python eagle_brain_v2_benchmark.py` for 16 context probes. One open-ended
+causal follow-up is intentionally included as a known gap. To separately
+observe real model plans and synthesis on synthetic questions, explicitly run
+`python eagle_brain_v2_benchmark.py --live-model` with a configured provider.
+This performs real model calls (external Gemini can incur charges) but uses
+fixed evidence for synthesis. Results require human review; the context score
+is not a general intelligence score.

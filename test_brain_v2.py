@@ -20,10 +20,25 @@ class BrainTests(unittest.TestCase):
         h = [{"role": "user", "text": "Orb nedir?"},
              {"role": "model", "text": "1. Gök cismi 2. Oyun nesnesi. Hangi anlamını araştırmamı istersin?",
               "needs_clarification": True}]
-        for q in ("2", "İkincisi", "Oyun nesnesi"):
-            self.assertEqual(resolve(q, h).resolved, "Oyun nesnesi hakkında bilgi ver")
+        for q in ("2", "2?", "2. seçenek", "2 numara", "İkincisi", "Oyun nesnesi"):
+            self.assertEqual(resolve(q, h).resolved, "Orb Oyun nesnesi hakkında bilgi ver")
         self.assertFalse(resolve("3", h).inherited)
         self.assertFalse(resolve("Fotosentez nedir?", h).inherited)
+
+    def test_context_choice_reaches_actual_research_api(self):
+        import eagle_api
+        h = [{"role":"user","text":"Orb nedir?"},
+             {"role":"model","text":"1. Gök cismi\n2. Oyun nesnesi\nHangi anlamını araştırmamı istersin?",
+              "needs_clarification":True}]
+        with patch.object(eagle_api,"hava_durumu_getir",return_value=None), \
+             patch.object(eagle_api,"web_arastir",return_value=[]) as search, \
+             patch("eagle_arastirma_v7.multilingual_answer",return_value=None), \
+             patch("eagle_brain_v2.configured_model",return_value=None):
+            result = eagle_api.app.test_client().post("/api/sohbet",json={
+                "message":"2?", "history":h, "defer_images":True}).get_json()
+        self.assertIn("Orb Oyun nesnesi", search.call_args.args[0])
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["research_status"], "insufficient")
 
     def test_history_not_shared_between_calls(self):
         model = Mock(return_value={"mode": "chat", "answer": "Kullanıcı önerisini değerlendirdim."})
