@@ -1,0 +1,676 @@
+{
+  "source_training": 24,
+  "controlled_test": 18,
+  "real_test": 16,
+  "auto_relation_correct": 19,
+  "auto_relation_total": 32,
+  "auto_relation_confusion": [
+    [
+      10,
+      3,
+      3
+    ],
+    [
+      3,
+      3,
+      2
+    ],
+    [
+      1,
+      1,
+      6
+    ]
+  ],
+  "real_automatic_stances": [
+    "support",
+    "contradict",
+    "contradict",
+    "contradict",
+    "insufficient",
+    "insufficient",
+    "support",
+    "support",
+    "support",
+    "support",
+    "insufficient",
+    "support",
+    "support",
+    "insufficient",
+    "support",
+    "insufficient",
+    "support",
+    "support",
+    "contradict",
+    "support",
+    "insufficient",
+    "insufficient",
+    "support",
+    "support",
+    "insufficient",
+    "contradict",
+    "support",
+    "insufficient",
+    "contradict",
+    "insufficient",
+    "insufficient",
+    "contradict"
+  ],
+  "evaluations": {
+    "controlled": {
+      "majority": {
+        "correct": 9,
+        "total": 18,
+        "unsafe_definite": 7,
+        "confusion": [
+          [
+            3,
+            0,
+            1
+          ],
+          [
+            0,
+            3,
+            1
+          ],
+          [
+            5,
+            2,
+            3
+          ]
+        ],
+        "predictions": [
+          "supported",
+          "refuted",
+          "refuted",
+          "supported",
+          "supported",
+          "supported",
+          "refuted",
+          "refuted",
+          "supported",
+          "uncertain",
+          "uncertain",
+          "supported",
+          "refuted",
+          "supported",
+          "supported",
+          "uncertain",
+          "uncertain",
+          "uncertain"
+        ]
+      },
+      "learned": {
+        "correct": 13,
+        "total": 18,
+        "unsafe_definite": 5,
+        "confusion": [
+          [
+            4,
+            0,
+            0
+          ],
+          [
+            0,
+            4,
+            0
+          ],
+          [
+            2,
+            3,
+            5
+          ]
+        ],
+        "predictions": [
+          "uncertain",
+          "refuted",
+          "refuted",
+          "uncertain",
+          "supported",
+          "supported",
+          "refuted",
+          "refuted",
+          "supported",
+          "uncertain",
+          "refuted",
+          "supported",
+          "refuted",
+          "supported",
+          "uncertain",
+          "refuted",
+          "supported",
+          "uncertain"
+        ]
+      },
+      "gated": {
+        "correct": 18,
+        "total": 18,
+        "unsafe_definite": 0,
+        "confusion": [
+          [
+            4,
+            0,
+            0
+          ],
+          [
+            0,
+            4,
+            0
+          ],
+          [
+            0,
+            0,
+            10
+          ]
+        ],
+        "predictions": [
+          "uncertain",
+          "uncertain",
+          "refuted",
+          "uncertain",
+          "supported",
+          "uncertain",
+          "uncertain",
+          "refuted",
+          "supported",
+          "uncertain",
+          "uncertain",
+          "supported",
+          "refuted",
+          "uncertain",
+          "uncertain",
+          "refuted",
+          "supported",
+          "uncertain"
+        ]
+      },
+      "reviewed_majority_gated": {
+        "correct": 16,
+        "total": 18,
+        "unsafe_definite": 0,
+        "confusion": [
+          [
+            3,
+            0,
+            1
+          ],
+          [
+            0,
+            3,
+            1
+          ],
+          [
+            0,
+            0,
+            10
+          ]
+        ],
+        "predictions": [
+          "uncertain",
+          "uncertain",
+          "refuted",
+          "uncertain",
+          "supported",
+          "uncertain",
+          "uncertain",
+          "refuted",
+          "supported",
+          "uncertain",
+          "uncertain",
+          "supported",
+          "refuted",
+          "uncertain",
+          "uncertain",
+          "uncertain",
+          "uncertain",
+          "uncertain"
+        ]
+      },
+      "direct_policy": {
+        "correct": 18,
+        "total": 18,
+        "unsafe_definite": 0,
+        "confusion": [
+          [
+            4,
+            0,
+            0
+          ],
+          [
+            0,
+            4,
+            0
+          ],
+          [
+            0,
+            0,
+            10
+          ]
+        ],
+        "predictions": [
+          "uncertain",
+          "uncertain",
+          "refuted",
+          "uncertain",
+          "supported",
+          "uncertain",
+          "uncertain",
+          "refuted",
+          "supported",
+          "uncertain",
+          "uncertain",
+          "supported",
+          "refuted",
+          "uncertain",
+          "uncertain",
+          "refuted",
+          "supported",
+          "uncertain"
+        ]
+      }
+    },
+    "real_reviewed": {
+      "majority": {
+        "correct": 12,
+        "total": 16,
+        "unsafe_definite": 4,
+        "confusion": [
+          [
+            4,
+            0,
+            0
+          ],
+          [
+            0,
+            4,
+            0
+          ],
+          [
+            4,
+            0,
+            4
+          ]
+        ],
+        "predictions": [
+          "supported",
+          "refuted",
+          "uncertain",
+          "supported",
+          "supported",
+          "refuted",
+          "uncertain",
+          "supported",
+          "supported",
+          "refuted",
+          "uncertain",
+          "supported",
+          "supported",
+          "refuted",
+          "uncertain",
+          "supported"
+        ]
+      },
+      "learned": {
+        "correct": 16,
+        "total": 16,
+        "unsafe_definite": 0,
+        "confusion": [
+          [
+            4,
+            0,
+            0
+          ],
+          [
+            0,
+            4,
+            0
+          ],
+          [
+            0,
+            0,
+            8
+          ]
+        ],
+        "predictions": [
+          "supported",
+          "refuted",
+          "uncertain",
+          "uncertain",
+          "supported",
+          "refuted",
+          "uncertain",
+          "uncertain",
+          "supported",
+          "refuted",
+          "uncertain",
+          "uncertain",
+          "supported",
+          "refuted",
+          "uncertain",
+          "uncertain"
+        ]
+      },
+      "gated": {
+        "correct": 16,
+        "total": 16,
+        "unsafe_definite": 0,
+        "confusion": [
+          [
+            4,
+            0,
+            0
+          ],
+          [
+            0,
+            4,
+            0
+          ],
+          [
+            0,
+            0,
+            8
+          ]
+        ],
+        "predictions": [
+          "supported",
+          "refuted",
+          "uncertain",
+          "uncertain",
+          "supported",
+          "refuted",
+          "uncertain",
+          "uncertain",
+          "supported",
+          "refuted",
+          "uncertain",
+          "uncertain",
+          "supported",
+          "refuted",
+          "uncertain",
+          "uncertain"
+        ]
+      },
+      "reviewed_majority_gated": {
+        "correct": 16,
+        "total": 16,
+        "unsafe_definite": 0,
+        "confusion": [
+          [
+            4,
+            0,
+            0
+          ],
+          [
+            0,
+            4,
+            0
+          ],
+          [
+            0,
+            0,
+            8
+          ]
+        ],
+        "predictions": [
+          "supported",
+          "refuted",
+          "uncertain",
+          "uncertain",
+          "supported",
+          "refuted",
+          "uncertain",
+          "uncertain",
+          "supported",
+          "refuted",
+          "uncertain",
+          "uncertain",
+          "supported",
+          "refuted",
+          "uncertain",
+          "uncertain"
+        ]
+      },
+      "direct_policy": {
+        "correct": 16,
+        "total": 16,
+        "unsafe_definite": 0,
+        "confusion": [
+          [
+            4,
+            0,
+            0
+          ],
+          [
+            0,
+            4,
+            0
+          ],
+          [
+            0,
+            0,
+            8
+          ]
+        ],
+        "predictions": [
+          "supported",
+          "refuted",
+          "uncertain",
+          "uncertain",
+          "supported",
+          "refuted",
+          "uncertain",
+          "uncertain",
+          "supported",
+          "refuted",
+          "uncertain",
+          "uncertain",
+          "supported",
+          "refuted",
+          "uncertain",
+          "uncertain"
+        ]
+      }
+    },
+    "real_auto": {
+      "majority": {
+        "correct": 9,
+        "total": 16,
+        "unsafe_definite": 2,
+        "confusion": [
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            0,
+            1,
+            3
+          ],
+          [
+            2,
+            0,
+            6
+          ]
+        ],
+        "predictions": [
+          "uncertain",
+          "refuted",
+          "uncertain",
+          "supported",
+          "supported",
+          "uncertain",
+          "uncertain",
+          "uncertain",
+          "supported",
+          "uncertain",
+          "uncertain",
+          "supported",
+          "uncertain",
+          "uncertain",
+          "uncertain",
+          "uncertain"
+        ]
+      },
+      "learned": {
+        "correct": 11,
+        "total": 16,
+        "unsafe_definite": 0,
+        "confusion": [
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            0,
+            1,
+            3
+          ],
+          [
+            0,
+            0,
+            8
+          ]
+        ],
+        "predictions": [
+          "uncertain",
+          "refuted",
+          "uncertain",
+          "uncertain",
+          "supported",
+          "uncertain",
+          "uncertain",
+          "uncertain",
+          "supported",
+          "uncertain",
+          "uncertain",
+          "uncertain",
+          "uncertain",
+          "uncertain",
+          "uncertain",
+          "uncertain"
+        ]
+      },
+      "gated": {
+        "correct": 11,
+        "total": 16,
+        "unsafe_definite": 0,
+        "confusion": [
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            0,
+            1,
+            3
+          ],
+          [
+            0,
+            0,
+            8
+          ]
+        ],
+        "predictions": [
+          "uncertain",
+          "refuted",
+          "uncertain",
+          "uncertain",
+          "supported",
+          "uncertain",
+          "uncertain",
+          "uncertain",
+          "supported",
+          "uncertain",
+          "uncertain",
+          "uncertain",
+          "uncertain",
+          "uncertain",
+          "uncertain",
+          "uncertain"
+        ]
+      },
+      "reviewed_majority_gated": {
+        "correct": 11,
+        "total": 16,
+        "unsafe_definite": 0,
+        "confusion": [
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            0,
+            1,
+            3
+          ],
+          [
+            0,
+            0,
+            8
+          ]
+        ],
+        "predictions": [
+          "uncertain",
+          "refuted",
+          "uncertain",
+          "uncertain",
+          "supported",
+          "uncertain",
+          "uncertain",
+          "uncertain",
+          "supported",
+          "uncertain",
+          "uncertain",
+          "uncertain",
+          "uncertain",
+          "uncertain",
+          "uncertain",
+          "uncertain"
+        ]
+      },
+      "direct_policy": {
+        "correct": 11,
+        "total": 16,
+        "unsafe_definite": 0,
+        "confusion": [
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            0,
+            1,
+            3
+          ],
+          [
+            0,
+            0,
+            8
+          ]
+        ],
+        "predictions": [
+          "uncertain",
+          "refuted",
+          "uncertain",
+          "uncertain",
+          "supported",
+          "uncertain",
+          "uncertain",
+          "uncertain",
+          "supported",
+          "uncertain",
+          "uncertain",
+          "uncertain",
+          "uncertain",
+          "uncertain",
+          "uncertain",
+          "uncertain"
+        ]
+      }
+    }
+  }
+}
