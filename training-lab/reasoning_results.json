@@ -1,0 +1,812 @@
+{
+  "training_questions": 72,
+  "correct": 23,
+  "total": 24,
+  "wrong_definite": 1,
+  "correct_definite": 18,
+  "uncertain_correct": 5,
+  "results": [
+    {
+      "fact_a": "Miras büfesinde 18 paket var.",
+      "fact_b": "Teras büfesinde 27 paket var.",
+      "question": "İki büfeyi toplarsak kaç paket eder?",
+      "expected": "45",
+      "prediction": "45",
+      "operation": "sum",
+      "extracted_a": {
+        "E": [
+          "miras",
+          "bufesinde"
+        ],
+        "R": [
+          "paket"
+        ],
+        "V": [
+          "18"
+        ],
+        "U": []
+      },
+      "extracted_b": {
+        "E": [
+          "teras",
+          "bufesinde"
+        ],
+        "R": [
+          "paket"
+        ],
+        "V": [
+          "27"
+        ],
+        "U": []
+      }
+    },
+    {
+      "fact_a": "Çınar kutusunda 14 pul var.",
+      "fact_b": "Ihlamur kutusunda 3 pul var.",
+      "question": "İkisinin arasında kaç pulluk fark bulunuyor?",
+      "expected": "11",
+      "prediction": "11",
+      "operation": "difference",
+      "extracted_a": {
+        "E": [
+          "cinar",
+          "kutusunda"
+        ],
+        "R": [
+          "pul"
+        ],
+        "V": [
+          "14"
+        ],
+        "U": []
+      },
+      "extracted_b": {
+        "E": [
+          "ihlamur",
+          "kutusunda"
+        ],
+        "R": [
+          "pul"
+        ],
+        "V": [
+          "3"
+        ],
+        "U": []
+      }
+    },
+    {
+      "fact_a": "Işıl rafında 21 fincan var.",
+      "fact_b": "Yosun rafında 12 fincan var.",
+      "question": "Fincanı daha fazla olan raf hangisi?",
+      "expected": "isil rafi",
+      "prediction": "isil rafi",
+      "operation": "max",
+      "extracted_a": {
+        "E": [
+          "isil",
+          "rafinda"
+        ],
+        "R": [
+          "fincan"
+        ],
+        "V": [
+          "21"
+        ],
+        "U": []
+      },
+      "extracted_b": {
+        "E": [
+          "yosun",
+          "rafinda"
+        ],
+        "R": [
+          "fincan"
+        ],
+        "V": [
+          "12"
+        ],
+        "U": []
+      }
+    },
+    {
+      "fact_a": "Doruk havuzunda 6 kano var.",
+      "fact_b": "Kanyon havuzunda 15 kano var.",
+      "question": "Daha az kanosu olanı seç.",
+      "expected": "doruk havuzu",
+      "prediction": "doruk havuzu",
+      "operation": "min",
+      "extracted_a": {
+        "E": [
+          "doruk",
+          "havuzunda"
+        ],
+        "R": [
+          "kano"
+        ],
+        "V": [
+          "6"
+        ],
+        "U": []
+      },
+      "extracted_b": {
+        "E": [
+          "kanyon",
+          "havuzunda"
+        ],
+        "R": [
+          "kano"
+        ],
+        "V": [
+          "15"
+        ],
+        "U": []
+      }
+    },
+    {
+      "fact_a": "Kırmızı masada 8 broşür var.",
+      "fact_b": "Turuncu masada 8 broşür var.",
+      "question": "Broşür miktarları aynı mı?",
+      "expected": "yes",
+      "prediction": "yes",
+      "operation": "equal",
+      "extracted_a": {
+        "E": [
+          "kirmizi",
+          "masada"
+        ],
+        "R": [
+          "brosur"
+        ],
+        "V": [
+          "8"
+        ],
+        "U": []
+      },
+      "extracted_b": {
+        "E": [
+          "turuncu",
+          "masada"
+        ],
+        "R": [
+          "brosur"
+        ],
+        "V": [
+          "8"
+        ],
+        "U": []
+      }
+    },
+    {
+      "fact_a": "Okyanus cebinde 29 bilye var.",
+      "fact_b": "Ada cebinde 16 bilye var.",
+      "question": "Bilyelerin toplam adedi ne?",
+      "expected": "45",
+      "prediction": "45",
+      "operation": "sum",
+      "extracted_a": {
+        "E": [
+          "okyanus",
+          "cebinde"
+        ],
+        "R": [
+          "bilye"
+        ],
+        "V": [
+          "29"
+        ],
+        "U": []
+      },
+      "extracted_b": {
+        "E": [
+          "ada",
+          "cebinde"
+        ],
+        "R": [
+          "bilye"
+        ],
+        "V": [
+          "16"
+        ],
+        "U": []
+      }
+    },
+    {
+      "fact_a": "Aslan antreposunda 31 varil var.",
+      "fact_b": "Kaplan antreposunda 13 varil var.",
+      "question": "Varil sayıları arasındaki fark kaç?",
+      "expected": "18",
+      "prediction": "18",
+      "operation": "difference",
+      "extracted_a": {
+        "E": [
+          "aslan",
+          "antreposunda"
+        ],
+        "R": [
+          "varil"
+        ],
+        "V": [
+          "31"
+        ],
+        "U": []
+      },
+      "extracted_b": {
+        "E": [
+          "kaplan",
+          "antreposunda"
+        ],
+        "R": [
+          "varil"
+        ],
+        "V": [
+          "13"
+        ],
+        "U": []
+      }
+    },
+    {
+      "fact_a": "Sis panosunda 12 düğme var.",
+      "fact_b": "Bulut panosunda 33 düğme var.",
+      "question": "Düğme sayısı en yüksek pano hangisi?",
+      "expected": "bulut panosu",
+      "prediction": "bulut panosu",
+      "operation": "max",
+      "extracted_a": {
+        "E": [
+          "sis",
+          "panosunda"
+        ],
+        "R": [
+          "dugme"
+        ],
+        "V": [
+          "12"
+        ],
+        "U": []
+      },
+      "extracted_b": {
+        "E": [
+          "bulut",
+          "panosunda"
+        ],
+        "R": [
+          "dugme"
+        ],
+        "V": [
+          "33"
+        ],
+        "U": []
+      }
+    },
+    {
+      "fact_a": "Gün kutusunda 44 civata var.",
+      "fact_b": "Ay kutusunda 4 civata var.",
+      "question": "Hangisinin civata sayısı daha düşük?",
+      "expected": "ay kutusu",
+      "prediction": "ay kutusu",
+      "operation": "min",
+      "extracted_a": {
+        "E": [
+          "gun",
+          "kutusunda"
+        ],
+        "R": [
+          "civata"
+        ],
+        "V": [
+          "44"
+        ],
+        "U": []
+      },
+      "extracted_b": {
+        "E": [
+          "ay",
+          "kutusunda"
+        ],
+        "R": [
+          "civata"
+        ],
+        "V": [
+          "4"
+        ],
+        "U": []
+      }
+    },
+    {
+      "fact_a": "Kum deposunda 17 kasa var.",
+      "fact_b": "Kaya deposunda 19 kasa var.",
+      "question": "Kasa miktarları birbirine eşit mi?",
+      "expected": "no",
+      "prediction": "no",
+      "operation": "equal",
+      "extracted_a": {
+        "E": [
+          "kum",
+          "deposunda"
+        ],
+        "R": [
+          "kasa"
+        ],
+        "V": [
+          "17"
+        ],
+        "U": []
+      },
+      "extracted_b": {
+        "E": [
+          "kaya",
+          "deposunda"
+        ],
+        "R": [
+          "kasa"
+        ],
+        "V": [
+          "19"
+        ],
+        "U": []
+      }
+    },
+    {
+      "fact_a": "Bora yüzeyinde 12 çizgi var.",
+      "fact_b": "Mora yüzeyinde 2 çizgi var.",
+      "question": "Çizgileri beraber sayarsak toplam kaç eder?",
+      "expected": "14",
+      "prediction": "14",
+      "operation": "sum",
+      "extracted_a": {
+        "E": [
+          "bora",
+          "yuzeyinde"
+        ],
+        "R": [
+          "cizgi"
+        ],
+        "V": [
+          "12"
+        ],
+        "U": []
+      },
+      "extracted_b": {
+        "E": [
+          "mora",
+          "yuzeyinde"
+        ],
+        "R": [
+          "cizgi"
+        ],
+        "V": [
+          "2"
+        ],
+        "U": []
+      }
+    },
+    {
+      "fact_a": "Mercan kümesinde 4 ördek var.",
+      "fact_b": "Sedef kümesinde 14 ördek var.",
+      "question": "Ördekler için fark kaç tane?",
+      "expected": "10",
+      "prediction": "10",
+      "operation": "difference",
+      "extracted_a": {
+        "E": [
+          "mercan",
+          "kumesinde"
+        ],
+        "R": [
+          "ordek"
+        ],
+        "V": [
+          "4"
+        ],
+        "U": []
+      },
+      "extracted_b": {
+        "E": [
+          "sedef",
+          "kumesinde"
+        ],
+        "R": [
+          "ordek"
+        ],
+        "V": [
+          "14"
+        ],
+        "U": []
+      }
+    },
+    {
+      "fact_a": "Kuzgun odasında 16 dergi var.",
+      "fact_b": "Martı odasında 7 dergi var.",
+      "question": "Daha çok dergi olan oda hangisi?",
+      "expected": "kuzgun odasi",
+      "prediction": "kuzgun odasi",
+      "operation": "max",
+      "extracted_a": {
+        "E": [
+          "kuzgun",
+          "odasinda"
+        ],
+        "R": [
+          "dergi"
+        ],
+        "V": [
+          "16"
+        ],
+        "U": []
+      },
+      "extracted_b": {
+        "E": [
+          "marti",
+          "odasinda"
+        ],
+        "R": [
+          "dergi"
+        ],
+        "V": [
+          "7"
+        ],
+        "U": []
+      }
+    },
+    {
+      "fact_a": "Kırat dolabında 3 tişört var.",
+      "fact_b": "Siyahat dolabında 8 tişört var.",
+      "question": "Tişört adedi minimum olan hangisi?",
+      "expected": "kirat dolabi",
+      "prediction": "kirat dolabi",
+      "operation": "min",
+      "extracted_a": {
+        "E": [
+          "kirat",
+          "dolabinda"
+        ],
+        "R": [
+          "tisort"
+        ],
+        "V": [
+          "3"
+        ],
+        "U": []
+      },
+      "extracted_b": {
+        "E": [
+          "siyahat",
+          "dolabinda"
+        ],
+        "R": [
+          "tisort"
+        ],
+        "V": [
+          "8"
+        ],
+        "U": []
+      }
+    },
+    {
+      "fact_a": "Renk sepetinde 13 elma var.",
+      "fact_b": "Ses sepetinde 13 elma var.",
+      "question": "Her iki sepette de aynı miktarda elma mı var?",
+      "expected": "yes",
+      "prediction": "yes",
+      "operation": "equal",
+      "extracted_a": {
+        "E": [
+          "renk",
+          "sepetinde"
+        ],
+        "R": [
+          "elma"
+        ],
+        "V": [
+          "13"
+        ],
+        "U": []
+      },
+      "extracted_b": {
+        "E": [
+          "ses",
+          "sepetinde"
+        ],
+        "R": [
+          "elma"
+        ],
+        "V": [
+          "13"
+        ],
+        "U": []
+      }
+    },
+    {
+      "fact_a": "Kaya sarnıcında 12 maşrapa var.",
+      "fact_b": "Mavi sarnıcında 5 maşrapa var.",
+      "question": "Birlikte kaç maşrapa eder, toplamı söyle.",
+      "expected": "17",
+      "prediction": "17",
+      "operation": "sum",
+      "extracted_a": {
+        "E": [
+          "kaya",
+          "sarnicinda"
+        ],
+        "R": [
+          "masrapa"
+        ],
+        "V": [
+          "12"
+        ],
+        "U": []
+      },
+      "extracted_b": {
+        "E": [
+          "mavi",
+          "sarnicinda"
+        ],
+        "R": [
+          "masrapa"
+        ],
+        "V": [
+          "5"
+        ],
+        "U": []
+      }
+    },
+    {
+      "fact_a": "Gölet alanında 22 koltuk var.",
+      "fact_b": "Pınar alanında 6 koltuk var.",
+      "question": "Aralarındaki miktar farkını bul.",
+      "expected": "16",
+      "prediction": "16",
+      "operation": "difference",
+      "extracted_a": {
+        "E": [
+          "golet",
+          "alaninda"
+        ],
+        "R": [
+          "koltuk"
+        ],
+        "V": [
+          "22"
+        ],
+        "U": []
+      },
+      "extracted_b": {
+        "E": [
+          "pinar",
+          "alaninda"
+        ],
+        "R": [
+          "koltuk"
+        ],
+        "V": [
+          "6"
+        ],
+        "U": []
+      }
+    },
+    {
+      "fact_a": "Pembe avluda 15 bisiklet var.",
+      "fact_b": "Mavi avluda 15 bisiklet var.",
+      "question": "Hangisinde daha fazla bisiklet var?",
+      "expected": "tie",
+      "prediction": "tie",
+      "operation": "max",
+      "extracted_a": {
+        "E": [
+          "pembe",
+          "avluda"
+        ],
+        "R": [
+          "bisiklet"
+        ],
+        "V": [
+          "15"
+        ],
+        "U": []
+      },
+      "extracted_b": {
+        "E": [
+          "mavi",
+          "avluda"
+        ],
+        "R": [
+          "bisiklet"
+        ],
+        "V": [
+          "15"
+        ],
+        "U": []
+      }
+    },
+    {
+      "fact_a": "Nergis sepetinde 7 armut var.",
+      "fact_b": "Süsen sepetinde 5 ceviz var.",
+      "question": "İkisinin toplamı kaç eder?",
+      "expected": "unknown",
+      "prediction": "unknown",
+      "operation": "sum",
+      "extracted_a": {
+        "E": [
+          "nergis",
+          "sepetinde"
+        ],
+        "R": [
+          "armut"
+        ],
+        "V": [
+          "7"
+        ],
+        "U": []
+      },
+      "extracted_b": {
+        "E": [
+          "susen",
+          "sepetinde"
+        ],
+        "R": [
+          "ceviz"
+        ],
+        "V": [
+          "5"
+        ],
+        "U": []
+      }
+    },
+    {
+      "fact_a": "Çayır havuzunun derinliği 3 metredir.",
+      "fact_b": "Koru havuzunun çevresi 15 metredir.",
+      "question": "Hangisi daha büyük?",
+      "expected": "unknown",
+      "prediction": "unknown",
+      "operation": "max",
+      "extracted_a": {
+        "E": [
+          "cayir",
+          "havuzunun"
+        ],
+        "R": [
+          "derinligi"
+        ],
+        "V": [
+          "3"
+        ],
+        "U": [
+          "metredir"
+        ]
+      },
+      "extracted_b": {
+        "E": [
+          "koru",
+          "havuzunun"
+        ],
+        "R": [
+          "cevresi"
+        ],
+        "V": [
+          "15"
+        ],
+        "U": [
+          "metredir"
+        ]
+      }
+    },
+    {
+      "fact_a": "Gök kabının hacmi 4 litredir.",
+      "fact_b": "Yer kabının hacmi 20 mililitredir.",
+      "question": "Aradaki fark ne kadar?",
+      "expected": "unknown",
+      "prediction": "unknown",
+      "operation": "difference",
+      "extracted_a": {
+        "E": [
+          "gok",
+          "kabinin"
+        ],
+        "R": [
+          "hacmi"
+        ],
+        "V": [
+          "4"
+        ],
+        "U": [
+          "litredir"
+        ]
+      },
+      "extracted_b": {
+        "E": [
+          "yer",
+          "kabinin"
+        ],
+        "R": [
+          "hacmi"
+        ],
+        "V": [
+          "20"
+        ],
+        "U": [
+          "mililitredir"
+        ]
+      }
+    },
+    {
+      "fact_a": "Papatya kutusunda 8 ataş var.",
+      "fact_b": "Karanfil kutusunda 9 ataş var.",
+      "question": "Neden farklı sayıda ataş var?",
+      "expected": "unknown",
+      "prediction": "1",
+      "operation": "difference",
+      "extracted_a": {
+        "E": [
+          "papatya",
+          "kutusunda"
+        ],
+        "R": [
+          "atas"
+        ],
+        "V": [
+          "8"
+        ],
+        "U": []
+      },
+      "extracted_b": {
+        "E": [
+          "karanfil",
+          "kutusunda"
+        ],
+        "R": [
+          "atas"
+        ],
+        "V": [
+          "9"
+        ],
+        "U": []
+      }
+    },
+    {
+      "fact_a": "Çakıl çantasında 18 toka var.",
+      "fact_b": "Toprak çantasında 12 toka olduğu iddia edildi.",
+      "question": "İkisini topla, kaç eder?",
+      "expected": "unknown",
+      "prediction": "unknown",
+      "operation": "sum",
+      "extracted_a": {
+        "E": [
+          "cakil",
+          "cantasinda"
+        ],
+        "R": [
+          "toka"
+        ],
+        "V": [
+          "18"
+        ],
+        "U": []
+      },
+      "extracted_b": null
+    },
+    {
+      "fact_a": "Kuş tarlasının alanı 31 metrekare.",
+      "fact_b": "Arı tarlasının alanı bilinmiyor.",
+      "question": "Hangisinin alanı daha yüksek?",
+      "expected": "unknown",
+      "prediction": "unknown",
+      "operation": "max",
+      "extracted_a": {
+        "E": [
+          "kus",
+          "tarlasinin"
+        ],
+        "R": [
+          "alani"
+        ],
+        "V": [
+          "31"
+        ],
+        "U": [
+          "metrekare"
+        ]
+      },
+      "extracted_b": null
+    }
+  ]
+}
