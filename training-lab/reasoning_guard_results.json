@@ -1,0 +1,106 @@
+{
+  "fresh": {
+    "previous": {
+      "correct": 10,
+      "total": 12,
+      "wrong_definite": 2,
+      "predictions": [
+        "unknown",
+        "6",
+        "unknown",
+        "koru kabi",
+        "11",
+        "19",
+        "unknown",
+        "yes",
+        "unknown",
+        "unknown",
+        "2",
+        "firat kutusu"
+      ]
+    },
+    "guarded": {
+      "correct": 12,
+      "total": 12,
+      "wrong_definite": 0,
+      "predictions": [
+        "unknown",
+        "6",
+        "unknown",
+        "koru kabi",
+        "unknown",
+        "19",
+        "unknown",
+        "yes",
+        "unknown",
+        "unknown",
+        "unknown",
+        "firat kutusu"
+      ]
+    }
+  },
+  "previous_regression": {
+    "previous": {
+      "correct": 23,
+      "total": 24,
+      "wrong_definite": 1,
+      "predictions": [
+        "45",
+        "11",
+        "isil rafi",
+        "doruk havuzu",
+        "yes",
+        "45",
+        "18",
+        "bulut panosu",
+        "ay kutusu",
+        "no",
+        "14",
+        "10",
+        "kuzgun odasi",
+        "kirat dolabi",
+        "yes",
+        "17",
+        "16",
+        "tie",
+        "unknown",
+        "unknown",
+        "unknown",
+        "1",
+        "unknown",
+        "unknown"
+      ]
+    },
+    "guarded": {
+      "correct": 24,
+      "total": 24,
+      "wrong_definite": 0,
+      "predictions": [
+        "45",
+        "11",
+        "isil rafi",
+        "doruk havuzu",
+        "yes",
+        "45",
+        "18",
+        "bulut panosu",
+        "ay kutusu",
+        "no",
+        "14",
+        "10",
+        "kuzgun odasi",
+        "kirat dolabi",
+        "yes",
+        "17",
+        "16",
+        "tie",
+        "unknown",
+        "unknown",
+        "unknown",
+        "unknown",
+        "unknown",
+        "unknown"
+      ]
+    }
+  }
+}

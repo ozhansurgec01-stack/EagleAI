@@ -1,0 +1,224 @@
+{
+  "train": 122,
+  "eval": 36,
+  "accuracy": 0.8055555555555556,
+  "baseline": 0.4444444444444444,
+  "cases": [
+    {
+      "message": "Denizanasının sinir sistemi hakkında ne biliniyor?",
+      "expected": "research",
+      "predicted": "research",
+      "baseline": "chat"
+    },
+    {
+      "message": "Bir tutulma ile bir örtülme olayını birbirinden ayıran özellikler nelerdir?",
+      "expected": "research",
+      "predicted": "chat",
+      "baseline": "chat"
+    },
+    {
+      "message": "Rönesans döneminde matbaanın toplumsal etkisini incele.",
+      "expected": "research",
+      "predicted": "research",
+      "baseline": "chat"
+    },
+    {
+      "message": "Kaktüsler susuzluğa hangi biyolojik mekanizmayla dayanabiliyor?",
+      "expected": "research",
+      "predicted": "research",
+      "baseline": "chat"
+    },
+    {
+      "message": "Levha tektoniğinin hangi kanıtlara dayandığını öğrenmek istiyorum.",
+      "expected": "research",
+      "predicted": "research",
+      "baseline": "chat"
+    },
+    {
+      "message": "Okapi ile zürafa akraba mıdır? Kaynaklı açıkla.",
+      "expected": "research",
+      "predicted": "research",
+      "baseline": "research"
+    },
+    {
+      "message": "Periskopun içindeki aynalar görüntüyü nasıl değiştiriyor?",
+      "expected": "research",
+      "predicted": "research",
+      "baseline": "chat"
+    },
+    {
+      "message": "İnsanların ilk takvimleri üzerine güvenilir bilgi bul.",
+      "expected": "research",
+      "predicted": "research",
+      "baseline": "research"
+    },
+    {
+      "message": "Bunları şekillendiren süreç ne?",
+      "expected": "research",
+      "predicted": "research",
+      "baseline": "chat"
+    },
+    {
+      "message": "Peki yönetim şekli?",
+      "expected": "research",
+      "predicted": "research",
+      "baseline": "research"
+    },
+    {
+      "message": "O zaman doğru akımdan avantajı ne?",
+      "expected": "research",
+      "predicted": "research",
+      "baseline": "chat"
+    },
+    {
+      "message": "Bunun sebebi nedir?",
+      "expected": "research",
+      "predicted": "clarify",
+      "baseline": "research"
+    },
+    {
+      "message": "Selam dostum, bugün keyifler nasıl?",
+      "expected": "chat",
+      "predicted": "chat",
+      "baseline": "chat"
+    },
+    {
+      "message": "Bir marka için akılda kalıcı slogan düşünüyorum, bana öner.",
+      "expected": "chat",
+      "predicted": "chat",
+      "baseline": "chat"
+    },
+    {
+      "message": "Bana bir yol arkadaşı gibi davran.",
+      "expected": "chat",
+      "predicted": "chat",
+      "baseline": "chat"
+    },
+    {
+      "message": "Şu ifadeyi daha nazik hale getir: artık konuşmak istemiyorum.",
+      "expected": "chat",
+      "predicted": "chat",
+      "baseline": "chat"
+    },
+    {
+      "message": "Fikrimi eleştir: uygulamanın ana ekranını boş bırakalım.",
+      "expected": "chat",
+      "predicted": "chat",
+      "baseline": "chat"
+    },
+    {
+      "message": "Bu akşam biraz olsun kafamı dağıtmak istiyorum.",
+      "expected": "chat",
+      "predicted": "chat",
+      "baseline": "chat"
+    },
+    {
+      "message": "İyi ki birlikte geliştiriyoruz.",
+      "expected": "chat",
+      "predicted": "chat",
+      "baseline": "chat"
+    },
+    {
+      "message": "Bir masalın girişini iki cümleyle oluştur.",
+      "expected": "chat",
+      "predicted": "chat",
+      "baseline": "chat"
+    },
+    {
+      "message": "Bence beyaz daha hoş.",
+      "expected": "chat",
+      "predicted": "chat",
+      "baseline": "chat"
+    },
+    {
+      "message": "Biraz daha umutlu yaz.",
+      "expected": "chat",
+      "predicted": "chat",
+      "baseline": "chat"
+    },
+    {
+      "message": "Sana güveniyorum.",
+      "expected": "chat",
+      "predicted": "clarify",
+      "baseline": "chat"
+    },
+    {
+      "message": "İsmi biraz daha eğlenceli yap.",
+      "expected": "chat",
+      "predicted": "chat",
+      "baseline": "chat"
+    },
+    {
+      "message": "Üçüncüsünü araştır",
+      "expected": "clarify",
+      "predicted": "clarify",
+      "baseline": "research"
+    },
+    {
+      "message": "Bunun kaç çeşidi var acaba?",
+      "expected": "clarify",
+      "predicted": "clarify",
+      "baseline": "chat"
+    },
+    {
+      "message": "Olayın aslı neydi?",
+      "expected": "clarify",
+      "predicted": "clarify",
+      "baseline": "chat"
+    },
+    {
+      "message": "Öteki olanı kastettim.",
+      "expected": "clarify",
+      "predicted": "clarify",
+      "baseline": "chat"
+    },
+    {
+      "message": "İkisi de aynı mı?",
+      "expected": "clarify",
+      "predicted": "clarify",
+      "baseline": "chat"
+    },
+    {
+      "message": "Peki ne zaman?",
+      "expected": "clarify",
+      "predicted": "clarify",
+      "baseline": "chat"
+    },
+    {
+      "message": "Onunla ilgili daha fazla bilgi lazım.",
+      "expected": "clarify",
+      "predicted": "clarify",
+      "baseline": "chat"
+    },
+    {
+      "message": "Hangisi doğru olan?",
+      "expected": "clarify",
+      "predicted": "clarify",
+      "baseline": "chat"
+    },
+    {
+      "message": "Bunun nasıl meydana geldiğini anlat.",
+      "expected": "clarify",
+      "predicted": "research",
+      "baseline": "chat"
+    },
+    {
+      "message": "Orada yaşayanlar kimler?",
+      "expected": "clarify",
+      "predicted": "research",
+      "baseline": "chat"
+    },
+    {
+      "message": "İlkini öğrenmek istiyorum.",
+      "expected": "clarify",
+      "predicted": "research",
+      "baseline": "chat"
+    },
+    {
+      "message": "O kişinin kim olduğunu söyler misin?",
+      "expected": "clarify",
+      "predicted": "research",
+      "baseline": "chat"
+    }
+  ]
+}
