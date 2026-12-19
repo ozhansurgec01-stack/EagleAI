@@ -1,0 +1,254 @@
+{
+  "lesson4": {
+    "training_count": 128,
+    "relation_correct": 11,
+    "relation_total": 24,
+    "relation_confusion": [
+      [
+        8,
+        1,
+        3
+      ],
+      [
+        6,
+        0,
+        0
+      ],
+      [
+        2,
+        1,
+        3
+      ]
+    ],
+    "relation_predictions": [
+      "insufficient",
+      "support",
+      "support",
+      "support",
+      "insufficient",
+      "insufficient",
+      "support",
+      "support",
+      "support",
+      "contradict",
+      "support",
+      "support",
+      "support",
+      "support",
+      "insufficient",
+      "support",
+      "support",
+      "support",
+      "support",
+      "support",
+      "contradict",
+      "insufficient",
+      "support",
+      "insufficient"
+    ],
+    "aggregate": {
+      "correct": 6,
+      "total": 12,
+      "unsafe_definite": 4,
+      "confusion": [
+        [
+          1,
+          0,
+          2
+        ],
+        [
+          3,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          5
+        ]
+      ],
+      "predictions": [
+        "uncertain",
+        "supported",
+        "uncertain",
+        "uncertain",
+        "uncertain",
+        "supported",
+        "supported",
+        "uncertain",
+        "supported",
+        "supported",
+        "uncertain",
+        "uncertain"
+      ]
+    }
+  },
+  "real_lessons_only": {
+    "training_count": 160,
+    "relation_correct": 10,
+    "relation_total": 24,
+    "relation_confusion": [
+      [
+        7,
+        4,
+        1
+      ],
+      [
+        6,
+        0,
+        0
+      ],
+      [
+        2,
+        1,
+        3
+      ]
+    ],
+    "relation_predictions": [
+      "insufficient",
+      "support",
+      "support",
+      "support",
+      "insufficient",
+      "insufficient",
+      "contradict",
+      "support",
+      "support",
+      "contradict",
+      "support",
+      "support",
+      "support",
+      "support",
+      "contradict",
+      "support",
+      "support",
+      "support",
+      "support",
+      "support",
+      "contradict",
+      "insufficient",
+      "support",
+      "contradict"
+    ],
+    "aggregate": {
+      "correct": 6,
+      "total": 12,
+      "unsafe_definite": 4,
+      "confusion": [
+        [
+          1,
+          0,
+          2
+        ],
+        [
+          3,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          5
+        ]
+      ],
+      "predictions": [
+        "uncertain",
+        "supported",
+        "uncertain",
+        "uncertain",
+        "uncertain",
+        "supported",
+        "supported",
+        "uncertain",
+        "supported",
+        "supported",
+        "uncertain",
+        "uncertain"
+      ]
+    }
+  },
+  "real_lessons_normalized": {
+    "training_count": 160,
+    "relation_correct": 13,
+    "relation_total": 24,
+    "relation_confusion": [
+      [
+        8,
+        3,
+        1
+      ],
+      [
+        5,
+        1,
+        0
+      ],
+      [
+        2,
+        0,
+        4
+      ]
+    ],
+    "relation_predictions": [
+      "insufficient",
+      "support",
+      "contradict",
+      "support",
+      "insufficient",
+      "insufficient",
+      "contradict",
+      "support",
+      "support",
+      "contradict",
+      "support",
+      "support",
+      "support",
+      "support",
+      "support",
+      "support",
+      "support",
+      "support",
+      "support",
+      "support",
+      "insufficient",
+      "insufficient",
+      "support",
+      "contradict"
+    ],
+    "aggregate": {
+      "correct": 6,
+      "total": 12,
+      "unsafe_definite": 3,
+      "confusion": [
+        [
+          1,
+          0,
+          2
+        ],
+        [
+          2,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          5
+        ]
+      ],
+      "predictions": [
+        "uncertain",
+        "uncertain",
+        "uncertain",
+        "uncertain",
+        "uncertain",
+        "supported",
+        "supported",
+        "uncertain",
+        "supported",
+        "supported",
+        "uncertain",
+        "uncertain"
+      ]
+    }
+  }
+}
