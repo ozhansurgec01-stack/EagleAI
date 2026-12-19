@@ -1,0 +1,55 @@
+{
+  "correct": 13,
+  "total": 32,
+  "confusion": [
+    [
+      2,
+      1,
+      5
+    ],
+    [
+      1,
+      6,
+      1
+    ],
+    [
+      5,
+      6,
+      5
+    ]
+  ],
+  "predictions": [
+    "insufficient",
+    "contradict",
+    "insufficient",
+    "contradict",
+    "support",
+    "contradict",
+    "support",
+    "insufficient",
+    "insufficient",
+    "contradict",
+    "insufficient",
+    "contradict",
+    "insufficient",
+    "contradict",
+    "insufficient",
+    "contradict",
+    "insufficient",
+    "contradict",
+    "support",
+    "insufficient",
+    "contradict",
+    "insufficient",
+    "contradict",
+    "support",
+    "insufficient",
+    "contradict",
+    "support",
+    "contradict",
+    "support",
+    "support",
+    "support",
+    "contradict"
+  ]
+}
