@@ -20,3 +20,7 @@ android/app/build/
 /android/keystore.properties
 /generated_apps/uyeleri_uyelik_durumunu_odeme_web/.sms_worker.env
 /generated_apps/uyeleri_uyelik_durumunu_odeme_web/.sms_worker_token
+
+# Borç işlemlerinin yerel kilit ve geçici dosyaları
+/borc_verileri.json.lock
+/.borc-*
