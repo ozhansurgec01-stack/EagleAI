@@ -1,28 +1,109 @@
 import json
 import re
+import math
+import os
+import tempfile
+import threading
+from contextlib import contextmanager
+from decimal import Decimal
+from functools import wraps
 from pathlib import Path
+from uuid import uuid4
+
+import fcntl
 
 BORC_DOSYASI = Path("borc_verileri.json")
+_kilit = threading.RLock()
+_derinlik = threading.local()
+
+
+class OdemeAnahtariCakismasi(ValueError):
+    pass
+
+
+@contextmanager
+def _islem_kilidi():
+    # Threads and Gunicorn workers share a stable lock file, not the JSON inode
+    # (which is replaced atomically on write). Nested calls reuse the lock.
+    with _kilit:
+        if getattr(_derinlik, "aktif", False):
+            yield
+            return
+        lock_path = BORC_DOSYASI.with_name(BORC_DOSYASI.name + ".lock")
+        fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            _derinlik.aktif = True
+            yield
+        finally:
+            _derinlik.aktif = False
+            os.close(fd)
+
+
+def _kilitli(func):
+    @wraps(func)
+    def calistir(*args, **kwargs):
+        with _islem_kilidi():
+            return func(*args, **kwargs)
+    return calistir
+
+
+def _veri_yukle():
+    try:
+        veri = json.loads(BORC_DOSYASI.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {"borclar": [], "odeme_islemleri": {}}
+    if not isinstance(veri, dict) or not isinstance(veri.get("borclar"), list):
+        raise ValueError("Borç dosyası geçersiz; kayıtlar değiştirilmedi.")
+    if not isinstance(veri.get("odeme_islemleri", {}), dict):
+        raise ValueError("Ödeme işlem kayıtları geçersiz.")
+    ids = [str(b["id"]) for b in veri["borclar"]]
+    if len(ids) != len(set(ids)):
+        raise ValueError("Borç dosyasında çakışan ID var; elle kontrol gerekiyor.")
+    return veri
+
+
+def _veri_kaydet(veri):
+    # Never report success after a failed write; preserve previous file.
+    tmp = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=BORC_DOSYASI.parent,
+            prefix=".borc-", delete=False
+        ) as f:
+            tmp = f.name
+            json.dump(veri, f, ensure_ascii=False, indent=2, allow_nan=False)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, BORC_DOSYASI)
+        tmp = None
+    finally:
+        if tmp is not None:
+            os.unlink(tmp)
+
 
 def borclari_yukle():
-    try:
-        if BORC_DOSYASI.exists():
-            veri = json.loads(BORC_DOSYASI.read_text(encoding="utf-8"))
-            if isinstance(veri, dict) and "borclar" in veri:
-                return veri["borclar"]
-    except Exception as e:
-        print("⚠️ Borç verileri okunamadı:", e)
-    return []
+    return _veri_yukle()["borclar"]
 
+
+@_kilitli
 def borclari_kaydet(borclar):
+    veri = _veri_yukle()
+    veri["borclar"] = borclar
+    _veri_kaydet(veri)
+
+
+def _tutar(deger, *, sifir_olabilir=False):
+    if isinstance(deger, bool):
+        raise ValueError("Geçersiz tutar.")
     try:
-        veri = {"borclar": borclar}
-        BORC_DOSYASI.write_text(
-            json.dumps(veri, ensure_ascii=False, indent=2),
-            encoding="utf-8"
-        )
-    except Exception as e:
-        print("⚠️ Borç verileri kaydedilemedi:", e)
+        tutar = float(deger)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("Geçersiz tutar.") from exc
+    if not math.isfinite(tutar) or tutar < 0 or (not sifir_olabilir and tutar == 0):
+        raise ValueError("Tutar sonlu ve geçerli bir pozitif sayı olmalı.")
+    return tutar
+
 
 def fatura_adi_bul(mesaj):
     """Mesajdaki fatura adını sabit kayda bağlar."""
@@ -56,9 +137,13 @@ def fatura_adi_bul(mesaj):
     return None
 
 
+@_kilitli
 def borc_ekle(ad, kategori, toplam_borc):
+    toplam_borc = _tutar(toplam_borc)
+    if not str(ad or "").strip():
+        raise ValueError("Borç adı gerekli.")
     borclar = borclari_yukle()
-    yeni_id = str(len(borclar) + 1)
+    yeni_id = uuid4().hex
     
     yeni_borc = {
         "id": yeni_id,
@@ -74,6 +159,7 @@ def borc_ekle(ad, kategori, toplam_borc):
     return yeni_borc
 
 
+@_kilitli
 def borc_guncelle(
     borc_id,
     ad=None,
@@ -94,9 +180,7 @@ def borc_guncelle(
             b["kategori"] = str(kategori).strip().capitalize()
 
         if toplam_borc is not None:
-            yeni_toplam = float(toplam_borc)
-            if yeni_toplam <= 0:
-                return False, None
+            yeni_toplam = _tutar(toplam_borc)
 
             b["toplam_borc"] = yeni_toplam
             b["kalan_borc"] = max(
@@ -105,9 +189,7 @@ def borc_guncelle(
             )
 
         if odenen_tutar is not None:
-            yeni_odenen = float(odenen_tutar)
-            if yeni_odenen < 0:
-                return False, None
+            yeni_odenen = _tutar(odenen_tutar, sifir_olabilir=True)
             b["odenen_tutar"] = yeni_odenen
             b["kalan_borc"] = max(
                 0.0,
@@ -120,6 +202,7 @@ def borc_guncelle(
     return False, None
 
 
+@_kilitli
 def borc_sil(borc_id):
     borclar = borclari_yukle()
 
@@ -132,27 +215,48 @@ def borc_sil(borc_id):
     return False, None
 
 
-def odeme_yap(borc_adi_veya_id, odenen_tutar):
-    borclar = borclari_yukle()
-    odenen_tutar = float(odenen_tutar)
-    
-    bulundu = False
-    guncel_borc = None
-    
-    for b in borclar:
-        if (str(b["id"]) == str(borc_adi_veya_id) or 
-            str(b["ad"]).lower() in str(borc_adi_veya_id).lower()):
-            
-            b["odenen_tutar"] += odenen_tutar
-            b["kalan_borc"] = max(0.0, b["toplam_borc"] - b["odenen_tutar"])
-            bulundu = True
-            guncel_borc = b
-            break
-            
-    if bulundu:
-        borclari_kaydet(borclar)
-        return True, guncel_borc
-    return False, None
+@_kilitli
+def odeme_yap(borc_adi_veya_id, odenen_tutar, islem_id=None):
+    odenen_tutar = _tutar(odenen_tutar)
+    hedef = str(borc_adi_veya_id or "").strip()
+    if not hedef:
+        raise ValueError("Borç adı veya ID gerekli.")
+    if islem_id is not None and (
+        not isinstance(islem_id, str) or not islem_id.strip()
+        or len(islem_id) > 128
+    ):
+        raise ValueError("İşlem ID 1-128 karakter olmalı.")
+    veri = _veri_yukle()
+    islemler = veri.setdefault("odeme_islemleri", {})
+    imza = [hedef.casefold(), odenen_tutar]
+    if islem_id is not None and islem_id in islemler:
+        onceki = islemler[islem_id]
+        if onceki["imza"] != imza:
+            raise OdemeAnahtariCakismasi("İşlem ID farklı bir ödeme için kullanıldı.")
+        return True, onceki["borc"]
+
+    borclar = veri["borclar"]
+    adaylar = [b for b in borclar if str(b["id"]) == hedef]
+    if not adaylar:
+        adaylar = [b for b in borclar if str(b["ad"]).casefold() == hedef.casefold()]
+    if not adaylar:
+        adaylar = [b for b in borclar if str(b["ad"]).strip()
+                   and str(b["ad"]).casefold() in hedef.casefold()]
+    if len(adaylar) != 1:
+        return False, None
+
+    borc = adaylar[0]
+    toplam = _tutar(borc["toplam_borc"], sifir_olabilir=True)
+    odenen = _tutar(borc["odenen_tutar"], sifir_olabilir=True)
+    yeni_odenen_decimal = Decimal(str(odenen)) + Decimal(str(odenen_tutar))
+    if yeni_odenen_decimal > Decimal(str(toplam)):
+        raise ValueError("Ödeme kalan borcu aşamaz.")
+    borc["odenen_tutar"] = float(yeni_odenen_decimal)
+    borc["kalan_borc"] = float(Decimal(str(toplam)) - yeni_odenen_decimal)
+    if islem_id is not None:
+        islemler[islem_id] = {"imza": imza, "borc": dict(borc)}
+    _veri_kaydet(veri)
+    return True, borc
 
 def borc_ozeti():
     """Borçların toplam, ödenen ve kalan tutarlarını hesaplar."""
@@ -175,8 +279,6 @@ def borc_ozeti():
         toplam_odenen += odenen
         toplam_kalan += kalan
 
-    borclari_kaydet(borclar)
-
     return {
         "toplam_borc": toplam_borc,
         "toplam_odenen": toplam_odenen,
@@ -185,7 +287,9 @@ def borc_ozeti():
     }
 
 def para_degerini_oku(metin):
-    s = str(metin).strip().replace(" ", "")
+    s = str(metin).strip().replace(" ", "").replace("−", "-")
+    if re.fullmatch(r"[+-]?\d{1,3}(?:\.\d{3})+", s):
+        s = s.replace(".", "")
 
     if "," in s and "." in s:
         if s.rfind(",") > s.rfind("."):
@@ -198,6 +302,7 @@ def para_degerini_oku(metin):
     return float(s)
 
 
+@_kilitli
 def borc_mesaji_isle(mesaj):
     """Doğal Türkçe borç ve fatura işlemlerini yönetir."""
     mesaj = str(mesaj or "").strip()
@@ -259,7 +364,7 @@ def borc_mesaji_isle(mesaj):
     fatura = fatura_adi_bul(mesaj)
 
     # Sayısal tutar
-    sayilar = re.findall(r'\d+(?:[.,]\d+)?', mesaj)
+    sayilar = re.findall(r'[+−-]?\s*\d+(?:[.,]\d+)*', mesaj)
 
     # Ödeme ifadeleri: "ödedim", "ödeme yaptım", "yatırdım" vb.
     odeme_ifadeleri = [
@@ -291,27 +396,25 @@ def borc_mesaji_isle(mesaj):
 
             if sayilar:
                 tutar = para_degerini_oku(sayilar[-1])
-                if tutar <= 0:
+                if not math.isfinite(tutar) or tutar <= 0:
                     return "Ödeme tutarı 0'dan büyük olmalı."
 
-                gercek_odeme = min(tutar, kalan)
-                b["odenen_tutar"] = float(b.get("odenen_tutar", 0) or 0) + gercek_odeme
-                b["kalan_borc"] = max(
-                    0.0,
-                    float(b.get("toplam_borc", 0) or 0) - b["odenen_tutar"]
-                )
-                borclari_kaydet(borclar)
+                if tutar > kalan:
+                    return "Ödeme kalan borcu aşamaz."
+                basarili, guncel = odeme_yap(b["id"], tutar)
+                if not basarili:
+                    return "Ödeme işlenemedi."
 
                 return (
-                    f"✅ **{fatura}** için {gercek_odeme:,.2f} TL ödeme işlendi.\n"
-                    f"Ödenen: **{b['odenen_tutar']:,.2f} TL**\n"
-                    f"Kalan: **{b['kalan_borc']:,.2f} TL**"
+                    f"✅ **{fatura}** için {tutar:,.2f} TL ödeme işlendi.\n"
+                    f"Ödenen: **{guncel['odenen_tutar']:,.2f} TL**\n"
+                    f"Kalan: **{guncel['kalan_borc']:,.2f} TL**"
                 )
 
-            # Tutar belirtilmediyse kalan borcun tamamını öde
-            b["odenen_tutar"] = float(b.get("toplam_borc", 0) or 0)
-            b["kalan_borc"] = 0.0
-            borclari_kaydet(borclar)
+            # Legacy full-payment command, with the same centralized checks.
+            basarili, _ = odeme_yap(b["id"], kalan)
+            if not basarili:
+                return "Ödeme işlenemedi."
 
             return f"✅ **{fatura}** faturası ödendi. Kalan: **0 TL**."
 
@@ -321,7 +424,7 @@ def borc_mesaji_isle(mesaj):
     if fatura and sayilar:
         tutar = para_degerini_oku(sayilar[-1])
 
-        if tutar <= 0:
+        if not math.isfinite(tutar) or tutar <= 0:
             return "Fatura tutarı 0'dan büyük olmalı."
 
         borclar = borclari_yukle()

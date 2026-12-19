@@ -136,15 +136,17 @@ def api_borc_ekle():
         kisi = data.get('kisi')
         tutar = data.get('tutar')
         kategori = data.get('kategori', 'Genel')
-        if kisi and tutar:
+        if kisi and tutar is not None:
             borc_modulu.borc_ekle(
                 kisi,
                 kategori,
-                float(tutar)
+                tutar
             )
             return jsonify({'success': True, 'message': 'Borç başarıyla eklendi.'})
 
         return jsonify({'success': False, 'error': 'Geçersiz parametreler.'}), 400
+    except ValueError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
@@ -169,8 +171,8 @@ def api_borc_guncelle():
             borc_id,
             ad=ad,
             kategori=kategori,
-            toplam_borc=float(tutar) if tutar is not None else None,
-            odenen_tutar=float(odenen) if odenen is not None else None
+            toplam_borc=tutar,
+            odenen_tutar=odenen
         )
 
         if not basari:
@@ -185,6 +187,8 @@ def api_borc_guncelle():
             'borc': guncel
         })
 
+    except ValueError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
     except Exception as e:
         return jsonify({
             'success': False,
@@ -255,8 +259,14 @@ def api_odeme_yap():
         data = request.get_json() or {}
         kisi = data.get('kisi')
         tutar = data.get('tutar')
-        if kisi and tutar:
-            basari, guncel = borc_modulu.odeme_yap(kisi, float(tutar))
+        if kisi and tutar is not None:
+            islem_id = request.headers.get("Idempotency-Key")
+            body_id = data.get("islem_id")
+            if islem_id is not None and body_id is not None and islem_id != body_id:
+                return jsonify({'success': False, 'error': 'İşlem ID uyuşmuyor.'}), 400
+            if islem_id is None:
+                islem_id = body_id
+            basari, guncel = borc_modulu.odeme_yap(kisi, tutar, islem_id=islem_id)
 
             if not basari:
                 return jsonify({
@@ -270,6 +280,10 @@ def api_odeme_yap():
                 'borc': guncel
             })
         return jsonify({'success': False, 'error': 'Kisi ve tutar gerekli.'}), 400
+    except borc_modulu.OdemeAnahtariCakismasi as e:
+        return jsonify({'success': False, 'error': str(e)}), 409
+    except ValueError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
