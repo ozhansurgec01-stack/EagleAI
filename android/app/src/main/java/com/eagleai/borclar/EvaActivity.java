@@ -16,6 +16,7 @@ import java.net.URL;
 import java.net.HttpURLConnection;
 import java.io.*;
 import org.json.JSONObject;
+import org.json.JSONArray;
 
 public class EvaActivity extends Activity {
 
@@ -26,6 +27,7 @@ public class EvaActivity extends Activity {
     private long sesSayaci = 0;
     private boolean sesHazir = false;
     private boolean mesgul = false;
+    private final ArrayList<JSONObject> gecmis = new ArrayList<>();
     private TextView durum, cevap;
     private EditText mesaj;
     private EvaRobotView avatar;
@@ -305,6 +307,10 @@ public class EvaActivity extends Activity {
         avatar.setState("thinking");
         cevap.setText("Sen: " + soru + "\n\nEVA düşünüyor...");
 
+        final JSONArray history = new JSONArray();
+        for (int i = Math.max(0, gecmis.size() - 20); i < gecmis.size(); i++) {
+            history.put(gecmis.get(i));
+        }
         new Thread(() -> {
             HttpURLConnection con = null;
             try {
@@ -320,6 +326,8 @@ public class EvaActivity extends Activity {
 
                 JSONObject veri = new JSONObject();
                 veri.put("message", soru);
+                veri.put("history", history);
+                veri.put("defer_images", true);
 
                 try (OutputStream os = con.getOutputStream()) {
                     os.write(veri.toString().getBytes("UTF-8"));
@@ -346,8 +354,19 @@ public class EvaActivity extends Activity {
                 if (!json.optBoolean("ok", true) || yanit.isEmpty())
                     throw new IOException("API yaniti gecersiz");
 
+                JSONObject userTurn = new JSONObject();
+                userTurn.put("role", "user");
+                userTurn.put("text", soru);
+                JSONObject assistantTurn = new JSONObject();
+                assistantTurn.put("role", "assistant");
+                assistantTurn.put("text", yanit);
+                assistantTurn.put("needs_clarification", json.optBoolean("needs_clarification", false));
+
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
+                    gecmis.add(userTurn);
+                    gecmis.add(assistantTurn);
+                    while (gecmis.size() > 20) gecmis.remove(0);
                     cevap.setText("Sen: " + soru + "\n\nEVA: " + cevapBicimle(yanit));
                     hazir();
 

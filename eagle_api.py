@@ -17026,6 +17026,21 @@ def sohbet():
 
     genel_konu_istegi = tanitim_istegi or tek_konu_istegi
 
+    # Brain V2 only takes ordinary chat after all preceding specialist branches.
+    # It receives the original question + bounded request history, never the
+    # global personal memory or a write-capable tool.
+    if (karar.get("arac") in ("eagle_sohbet", "genel_sohbet")
+            and not web_verisi and not anlati_istegi and not kimlik_sorusu
+            and not autofix_istegi and not file_base64
+            and not _eagle_guncel_olay_sorgusu(mesaj)):
+        from eagle_brain_v2 import configured_model, general_answer
+        brain_model = configured_model()
+        if brain_model:
+            brain_result = general_answer(mesaj_orijinal, gecmis, karar,
+                                          _eagle_web_arastir_bir_kere, brain_model)
+            if brain_result is not None:
+                return jsonify(brain_result)
+
     if (
         karar.get("intent") in ("basit_sohbet", "sohbet")
         and karar.get("arac") == "eagle_sohbet"
@@ -17567,8 +17582,19 @@ def sohbet():
             if foreign:
                 foreign.update(web_search=True, gemini_fallback=False, eagle_direct=True)
                 return jsonify(foreign)
+            from eagle_brain_v2 import configured_model, general_answer
+            brain_model = configured_model()
+            if brain_model:
+                brain_result = general_answer(mesaj_orijinal, gecmis, karar,
+                    _eagle_web_arastir_bir_kere, brain_model, force_research=True)
+                if brain_result is not None:
+                    return jsonify(brain_result)
 
         if sonuc.get("ok"):
+            from eagle_brain_v2 import configured_model, synthesize
+            brain_model = configured_model()
+            if brain_model:
+                sonuc = synthesize(mesaj_orijinal, sonuc, brain_model)
             from eagle_kavram_onbellek import kaynaklari_sakla
 
             kaynaklari_sakla(mesaj, web_verisi)
@@ -17591,6 +17617,22 @@ def sohbet():
                     }
 
         return jsonify(sonuc)
+
+    # Brain V2 may plan general comparisons/questions with no V6 topic.
+    # Keep specialized/narrative/current-event queries on their existing paths.
+    if (not arastirma_konusu and karar.get("arac") == "web_arastirma"
+            and karar.get("intent") in {"guncel_bilgi", "web_arastirma"}
+            and not anlati_istegi and not karar.get("komut")
+            and not autofix_istegi and not file_base64
+            and not _eagle_guncel_olay_sorgusu(mesaj)
+            and not finans_fiyat_sorgusu_mu(mesaj)):
+        from eagle_brain_v2 import configured_model, general_answer
+        brain_model = configured_model()
+        if brain_model:
+            brain_result = general_answer(mesaj_orijinal, gecmis, karar,
+                _eagle_web_arastir_bir_kere, brain_model, force_research=True)
+            if brain_result is not None:
+                return jsonify(brain_result)
 
     # 🧠 EAGLE MERKEZ AKILLI MOTORU
     # Web sonuçları kullanıcıya ham liste olarak verilmez.

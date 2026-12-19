@@ -25,7 +25,8 @@ def resolve(message, history=None):
         return ContextResult(original, sport, domain="sports", inherited=True)
     query = normalize(original).strip(" ?!.")
     # Only inherit a clarification from the immediately preceding exchange.
-    turns = [x for x in history[-20:] if isinstance(x, dict)]
+    turns = [dict(x, role="assistant") if x.get("role") == "model" else x
+             for x in history[-20:] if isinstance(x, dict)]
     def content(item):
         return str(item.get("text", item.get("content", "")) or "").strip()
     if turns and turns[-1].get("role") == "user" and normalize(content(turns[-1])).strip(" ?!.") == query:
@@ -36,6 +37,37 @@ def resolve(message, history=None):
         if (not _FOLLOW.fullmatch(query) and (turns[-1].get("needs_clarification") is True or "hangi anlamini arastirmami istersin" in reply)
                 and len(original) <= 180 and not _ACK.fullmatch(query)
                 and not _TOPIC.fullmatch(query) and "?" not in original):
+            # Resolve ordinal and literal references against the actual options.
+            # Numbered options can be on one line or separate lines.
+            option_text = content(turns[-1])
+            options = [m.group(1).strip(" ;,.") for m in re.finditer(
+                r"(?:^|\s)\d+[.)]\s+(.+?)(?=\s+\d+[.)]\s+|\n|$)",
+                option_text, re.M)]
+            if not options:
+                options = [m.group(1).strip() for line in option_text.splitlines()
+                           if (m := re.match(r"^\s*[•*-]\s+(.+)$", line))]
+            # Remove the trailing clarification prompt if inline.
+            options = [re.split(r"(?i)\s*hangi anlamını araştırmamı istersin", x)[0].strip(" ?!.")
+                       for x in options]
+            ordinal = {"birincisi": 0, "ikincisi": 1, "ucuncusu": 2,
+                       "dorduncusu": 3, "besincisi": 4, "altincisi": 5}
+            index = ordinal.get(query)
+            if re.fullmatch(r"[1-9]\d?", query):
+                index = int(query) - 1
+            if index is not None:
+                if index >= len(options) or not options[index]:
+                    return unchanged
+                selected = options[index]
+            else:
+                key = re.sub(r"\s+olani$", "", query)
+                matches = [x for x in options if key and re.search(
+                    r"(?<!\w)" + re.escape(key) + r"(?!\w)", normalize(x))]
+                selected = matches[0] if len(matches) == 1 else ""
+            if selected:
+                return ContextResult(original, f"{selected} hakkında bilgi ver",
+                                     selected, "research", True)
+            if options or re.search(r"\b(?:nedir|kimdir|nerede|nasil|neden|nicin|hesapla|bugun|yarin|saat)\b", query):
+                return unchanged
             from eagle_arastirma_v2 import konu_ayir
             subject = konu_ayir(prior)
             if subject:

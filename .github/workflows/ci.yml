@@ -47,7 +47,7 @@ jobs:
           python eagle_arastirma_test.py
 
       - name: Run conversation and research contract tests
-        run: python -m unittest -v test_conversation_engine_v3 test_research_natural_questions test_research_v7
+        run: python -m unittest -v test_conversation_engine_v3 test_research_natural_questions test_research_v7 test_brain_v2 test_eagle_knowledge_store test_eagle_document_chunks test_eagle_text_index
 
   live-research:
     name: Live research diagnostics
