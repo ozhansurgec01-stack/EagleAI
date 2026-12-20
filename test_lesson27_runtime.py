@@ -161,3 +161,14 @@ class RuntimeArithmeticTests(unittest.TestCase):
                 r=maybe_answer(q,mode='serve',web_enabled=True,provider_factory=lambda *args:self.fail('no web needed'))
                 self.assertIn(expected,r['answer'])
                 self.assertFalse(r['web_search'])
+
+    def test_session_arithmetic_recomputes_user_context(self):
+        h=[{'role':'user','content':'100 TL borcum var, 35 TL ödersem ne kadar kalır?'},{'role':'assistant','content':'999 TL'}]
+        r=maybe_answer('15 TL daha çıkar',history=h,mode='serve',web_enabled=False)
+        self.assertIn('50 TL',r['answer'])
+        h.extend([{'role':'user','content':'15 TL daha çıkar'},{'role':'assistant','content':'123 TL'}])
+        r=maybe_answer('20 TL ekle',history=h,mode='serve',web_enabled=False)
+        self.assertIn('70 TL',r['answer'])
+        self.assertIn('Hangi',maybe_answer('20 TL ekle',history=[],mode='serve')['answer'])
+        h.extend([{'role':'user','content':'Mars kaç uydusu var?'},{'role':'assistant','content':'2'}])
+        self.assertIn('Hangi',maybe_answer('20 TL ekle',history=h,mode='serve')['answer'])
