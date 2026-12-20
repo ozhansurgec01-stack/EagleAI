@@ -19,6 +19,7 @@ from .explanation import answer_why
 from .order_language import answer_order
 from .category_language import answer_category
 from .causal_language import answer_causal
+from .verify_language import answer_verify
 
 ROOT=Path(__file__).resolve().parent
 LABELS={'mars':'Mars','mercury':'Merkür','venus':'Venüs','solar system':'Güneş Sistemi','insect':'Tipik yetişkin böcek','spider':'Tipik örümcek','hexagon':'Altıgen','octagon':'Sekizgen','triangle':'Üçgen','adult human':'Tipik yetişkin insan'}
@@ -141,7 +142,7 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
     mode=os.getenv('EAGLE_TEACHER_MODE','off') if mode is None else mode
     if mode not in ('shadow','serve'):return None
     if not isinstance(message,str) or len(message)>240:return None
-    local=answer_arithmetic(message) or answer_order(message) or answer_category(message) or answer_causal(message)
+    local=answer_arithmetic(message) or answer_order(message) or answer_category(message) or answer_causal(message) or answer_verify(message)
     if local is None and not engine.slots(message):
         local=answer_geometry(message) or answer_fact(message)
     if local is not None:

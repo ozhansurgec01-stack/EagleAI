@@ -63,3 +63,10 @@ class RuntimeArithmeticTests(unittest.TestCase):
         records=[{'cause':'a','effect':'b','kind':k} for k in ('causal_support','causal_refutation')]
         self.assertEqual(assess_cause('a','b',records)['status'],'conflict')
         self.assertFalse(assess_cause('a','b',records)['exclusive'])
+
+    def test_arithmetic_claim_check(self):
+        for q,expected in [('19 + 24 = 43 doğru mu?','Evet'),('81 - 37 = 54 doğru mu?','44'),('123 + 456 = 580 doğru mu?','579')]:
+            with self.subTest(q=q):
+                r=maybe_answer(q,mode='serve',web_enabled=True,provider_factory=lambda *args:self.fail('no web needed'))
+                self.assertIn(expected,r['answer'])
+                self.assertFalse(r['web_search'])
