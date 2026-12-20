@@ -11,7 +11,8 @@ def answer_context_arithmetic(message,history):
         m=re.fullmatch(pattern,q)
         return m if m and (' daha ' in q or m[2] in ('cikarirsak','eklersek')) else None
     # Explicit hypothetical correction replaces the last step rather than adding another.
-    correction=re.fullmatch(r'(?:hayir,? )?(\d{1,12}) (?:tl|lira) degil,? (\d{1,12}) (?:tl|lira) (?:olacakti|olsa)\??',norm(message).strip())
+    correction_pattern=r'(?:hayir,? )?(\d{1,12}) (?:tl|lira) degil,? (\d{1,12}) (?:tl|lira) (?:olacakti|olsa)\??'
+    correction=re.fullmatch(correction_pattern,norm(message).strip())
     m=parse(message)
     if not m and not correction:return None
     clarify={'answer':'Hangi varsayımsal hesaplamayı sürdürmemi istiyorsun?','writes':False,'web_search':False}
@@ -25,6 +26,12 @@ def answer_context_arithmetic(message,history):
         if not isinstance(u,dict) or not isinstance(a,dict) or u.get('role')!='user' or a.get('role') not in ('assistant','model'):return clarify
         q=u.get('text',u.get('content'))
         if not isinstance(q,str) or len(q)>240:return clarify
+        historical_correction=re.fullmatch(correction_pattern,norm(q).strip())
+        if historical_correction:
+            if replacement_pending:return clarify
+            correction=historical_correction
+            replacement_pending=True
+            continue
         prior=parse(q)
         if prior:
             if replacement_pending:
