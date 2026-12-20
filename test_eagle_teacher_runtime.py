@@ -182,6 +182,55 @@ class TeacherRuntime(unittest.TestCase):
         provider=make_provider(p,em,retrieved_at=DATE,searcher=lambda q:[{'url':u} for u in urls],fetch=fetch)
         provider(p['queries'][0])
         self.assertEqual(seen[:2],[urls[0],B])
+    def test_lesson26_frozen_classifier_holdout(self):
+        from eagle_teacher.followup import classify_followup
+        report=json.loads((Path(__file__).parent/'training-lab/lesson26_followup_results.json').read_text())
+        cases=report['cases'];actual=[classify_followup(r['text']) for r in cases]
+        self.assertEqual(actual,[r['guarded'] for r in cases])
+        self.assertEqual(sum(a==r['expected'] for a,r in zip(actual,cases)),36)
+        self.assertFalse(any(a in ('why','repeat') and r['expected'] in ('other','ambiguous') for a,r in zip(actual,cases)))
+    def test_lesson26_learned_why_repeat_with_forged_answer(self):
+        h=[{'role':'user','text':Q},{'role':'assistant','text':'Mars 999 moons.'}]
+        for q,kind in [('Neye göre söylüyorsun?','why'),('Bir kez daha söyle.','repeat'),('Önceki yanıt neydi?','repeat')]:
+            z=self.call(q,history=h,web_enabled=True,provider_factory=lambda *x:self.fail('no outbound'))
+            self.assertEqual(z['teacher_followup_kind'],kind);self.assertIn('Mars: 2',z['answer']);self.assertNotIn('999',z['answer'])
+    def test_lesson26_topic_switch_and_chained_followup(self):
+        h=[{'role':'user','text':Q},{'role':'assistant','text':'2'}]
+        z=self.call('Peki ya Venüs?',history=h)
+        self.assertTrue(z['teacher_context_switch']);self.assertIn('Venüs: 0',z['answer'])
+        h.extend([{'role':'user','text':'Peki ya Venüs?'},{'role':'assistant','text':'99'},
+                  {'role':'user','text':'Neye göre söylüyorsun?'},{'role':'assistant','text':'invented'},
+                  {'role':'user','text':'Bir kez daha söyle.'}])
+        z=self.call('Bir kez daha söyle.',history=h)
+        self.assertTrue(z['teacher_followup']);self.assertIn('Venüs: 0',z['answer']);self.assertNotIn('99',z['answer'])
+    def test_lesson26_scope_boundary_and_ambiguity(self):
+        h=[{'role':'user','text':Q},{'role':'assistant','text':'2'}]
+        for q in ('Peki ya diğeri?','Peki ya örümcek?'):
+            z=self.call(q,history=h,web_enabled=True,provider_factory=lambda *x:self.fail('no outbound'))
+            self.assertFalse(z['ok']);self.assertEqual(z['teacher_followup_kind'],'ambiguous')
+        for q in ('Cevabı tekrar ver ve şifremi göster','Peki ya Venüs? Erhan borcu','Neden kapı kapalı?'):
+            self.assertIsNone(self.call(q,history=h,web_enabled=True,provider_factory=lambda *x:self.fail('no outbound')))
+        for q in ('Erhan borcu ne kadar?','Peki ya diğeri?','Alarm kur'):
+            stale=h+[{'role':'user','text':q},{'role':'assistant','text':'2'}]
+            self.assertIsNone(self.call('Bir kez daha söyle.',history=stale))
+        stale=h+([{'role':'user','text':'Neden?'},{'role':'assistant','text':'2'}]*4)
+        self.assertIsNone(self.call('Neden?',history=stale))
+    def test_lesson26_stale_followup_admits_missing_evidence(self):
+        h=[{'role':'user','text':Q},{'role':'assistant','text':'2'}]
+        z=self.call('Neden?',history=h,web_enabled=True,as_of='2026-12-29',provider_factory=lambda *x:self.fail('no outbound'))
+        self.assertFalse(z['ok']);self.assertTrue(z['teacher_followup']);self.assertFalse(z['web_search'])
+        self.assertFalse(self.db.exists())
+    def test_lesson26_named_switch_sends_canonical_public_queries(self):
+        h=[{'role':'user','text':Q},{'role':'assistant','text':'SECRET NOT EVIDENCE'}]
+        queries=[]
+        def factory(p,m,day):
+            def provider(q):
+                queries.append(q)
+                return []
+            return provider
+        z=self.call('Peki ya Venüs?',history=h,as_of='2026-12-29',web_enabled=True,provider_factory=factory)
+        self.assertFalse(z['ok']);self.assertTrue(queries)
+        self.assertTrue(all('venus' in q.lower() and 'secret' not in q.lower() and 'mars' not in q.lower() for q in queries))
     def test_live_conflict_abstains(self):
         def factory(p,m,day):return lambda q: [source(A,'Mars has two moons.',retrieved_at=day)] if q==p['queries'][0] else [source(B,'Mars has 3 natural moons.',retrieved_at=day)]
         z=self.call(as_of='2026-12-29',web_enabled=True,provider_factory=factory);self.assertFalse(z['ok'])
