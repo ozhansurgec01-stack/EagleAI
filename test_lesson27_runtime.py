@@ -37,3 +37,10 @@ class RuntimeArithmeticTests(unittest.TestCase):
         from eagle_teacher.geometry import answer_geometry
         self.assertIsNone(answer_geometry('3 üçgenin toplam kaç kenarı var? Borç kaydet'))
         self.assertIsNone(answer_geometry('3 dairenin toplam kaç kenarı var?'))
+
+    def test_order_inference(self):
+        for q,expected in [('A Bden büyük. B Cden büyük. A Cden büyük mü?','A > B > C'),('X Yden büyük. Y Zden büyük. Z Xden büyük mü?','Hayır'),('A Bden büyük. C Dden büyük. A Dden büyük mü?','kesin bir sonuç'),('A Bden büyük. B Aden büyük. A Bden büyük mü?','çelişiyor')]:
+            with self.subTest(q=q):
+                r=maybe_answer(q,mode='serve',web_enabled=True,provider_factory=lambda *args:self.fail('no web needed'))
+                self.assertIn(expected,r['answer'])
+                self.assertFalse(r['web_search'])
