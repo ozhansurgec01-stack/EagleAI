@@ -14047,6 +14047,16 @@ def sohbet():
         if local_reasoning is not None:
             return jsonify(local_reasoning)
 
+    # Mixed read-only questions are resolved independently before any
+    # legacy keyword/action routing. Reconstruct context from user text.
+    if not file_base64 and mesaj:
+        from eagle_teacher.batch import answer_batch, answer_batch_followup
+        multi = answer_batch(mesaj, data.get("history", []), math_answer=eagle_yerel_matematik)
+        if multi is None:
+            multi = answer_batch_followup(mesaj, data.get("history", []), math_answer=eagle_yerel_matematik)
+        if multi is not None:
+            return jsonify(multi)
+
     if not file_base64 and mesaj:
         from eagle_bilim_hesap import bilim_hesapla
         bilim_cevap = eagle_yerel_matematik(mesaj) or bilim_hesapla(mesaj) or eagle_yerel_kavram(mesaj)

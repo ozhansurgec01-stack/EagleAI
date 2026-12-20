@@ -494,4 +494,36 @@ class TeacherApi(unittest.TestCase):
             self.assertIn('TCMB',z);self.assertGreaterEqual(confidence,.95)
         self.assertIn('1 USD',doviz_arama_sorgusu('250 dolar kaç Türk lirası eder?'))
 
+    def test_lesson44_mixed_questions_real_apk_route(self):
+        from test_lesson44_mixed_questions import MIXED
+        from eagle_teacher import integration
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'1','EAGLE_TEACHER_DB':str(Path(d)/'public.sqlite'),'EAGLE_TEACHER_REVIEW_DB':str(Path(d)/'review.sqlite')}), patch.object(integration,'current_day',return_value='2026-12-20'), patch.object(integration,'make_provider',side_effect=AssertionError('cached batch')), patch('eagle_merkez_motoru.tcmb_doviz_kurlarini_getir',side_effect=AssertionError('no FX')), patch('eagle_api.borc_modulu.akilli_borc_isle',side_effect=AssertionError('no action')):
+            with self.app.test_client() as client:
+                z=client.post('/api/sohbet',json={'message':MIXED,'history':[],'defer_images':True}).get_json()
+                self.assertTrue(z['ok'],z);self.assertEqual(z['batch_version'],'lesson44')
+                self.assertEqual(z['batch_answered'],6);self.assertFalse(z['web_search'])
+                self.assertEqual([x['calculation_value'] for x in z['batch_items'][:3]],[222,888,1184])
+                self.assertEqual([x['teacher_count']['value'] for x in z['batch_items'][3:]],[2,0,0])
+                h=[{'role':'user','text':MIXED},{'role':'model','text':'9999'}]
+                z=client.post('/api/sohbet',json={'message':'Daha sade anlat','history':h,'defer_images':True}).get_json()
+                self.assertEqual(z['teacher_count']['value'],0);self.assertIn('doğal uydusu yok',z['answer'])
+                q='2 + 3 * 4 kaç eder?\nAlarm kur.\nBir örümcek kaç bacaklı?\nBorç kaydet.'
+                z=client.post('/api/sohbet',json={'message':q,'history':[],'defer_images':True}).get_json()
+                self.assertTrue(z['ok'],z);self.assertEqual(z['batch_count'],4)
+                self.assertIn('14',z['batch_items'][0]['answer'])
+                self.assertEqual(z['batch_items'][1]['status'],'unsupported')
+                self.assertEqual(z['batch_items'][2]['teacher_count']['value'],8)
+                self.assertEqual(z['batch_items'][3]['status'],'unsupported');self.assertFalse(z['web_search'])
+            self.assertFalse((Path(d)/'public.sqlite').exists());self.assertFalse((Path(d)/'review.sqlite').exists())
+
+    def test_lesson44_mixed_questions_local_modes(self):
+        from test_lesson43_batch_reasoning import FIRST
+        for mode in ('off','shadow','serve'):
+            with self.subTest(mode=mode), patch.dict(os.environ,{'EAGLE_TEACHER_MODE':mode,'EAGLE_TEACHER_WEB':'0'}), self.app.test_client() as client:
+                q=FIRST+' 13 × 9 kaç eder?'
+                z=client.post('/api/sohbet',json={'message':q,'history':[],'defer_images':True}).get_json()
+                self.assertEqual(z['batch_count'],2);self.assertEqual(z['batch_answered'],2)
+                self.assertEqual(z['batch_items'][0]['reasoning_status'],'derived')
+                self.assertEqual(z['batch_items'][1]['calculation_value'],117);self.assertFalse(z['web_search'])
+
 if __name__=='__main__':unittest.main()

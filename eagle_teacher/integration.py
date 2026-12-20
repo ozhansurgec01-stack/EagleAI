@@ -137,7 +137,7 @@ def _first_planet(message,history):
             return dict(ok=True,answer=f'Bana ulaşan sohbet geçmişindeki tanıdığım gezegen sorularının ilki {LABELS[slot[0]]} hakkındaydı.',eagle_direct=True,web_search=False,teacher_mode='serve',teacher_context=True,place_gallery=False,media_images={'images':[]})
     return dict(ok=False,answer='Bana ulaşan sohbet geçmişinde hangi gezegeni ilk sorduğunu belirleyemedim.',eagle_direct=True,web_search=False,teacher_mode='serve',teacher_context=True)
 
-def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db_path=None,provider_factory=None):
+def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db_path=None,provider_factory=None,allow_review=True):
     mode=os.getenv('EAGLE_TEACHER_MODE','off') if mode is None else mode
     if mode not in ('shadow','serve'):return None
     if not isinstance(message,str) or len(message)>240:return None
@@ -269,7 +269,7 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
     if (explicit_refresh or z.get('status') not in ('corroborated','remembered_verified')) and web_enabled:
         # Disabled unless the operator specifies a separate queue path.
         # Only the built-in publisher provider is allowed to stage evidence.
-        review_path=os.getenv('EAGLE_TEACHER_REVIEW_DB','') if provider_factory is None else ''
+        review_path=os.getenv('EAGLE_TEACHER_REVIEW_DB','') if provider_factory is None and allow_review else ''
         try:
             if provider_factory is not None:
                 provider=provider_factory(p,em,day)
