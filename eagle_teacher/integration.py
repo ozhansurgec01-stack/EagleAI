@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 from . import research as engine
 from .classifier import norm
 from .knowledge import PublicKnowledge
-from .provider import make_provider
+from .provider import make_provider,discovery_urls
 from .followup import classify_followup
 from .local_arithmetic import answer_arithmetic
 from .geometry import answer_geometry
@@ -152,6 +152,7 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
     context=_first_planet(message,history)
     if context is not None:return context if mode=='serve' else None
     original_message=message
+    _,explicit_sources=engine.public_question_parts(message)
     proposed=engine.claim_question(message)
     if proposed:message,claim=proposed
     else:claim=None
@@ -180,8 +181,8 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
     except (OSError,ValueError,KeyError,TypeError,sqlite3.Error):z,kind={'status':'review_required'},'ledger'
     # Stable anatomy is local knowledge, not a claim of publisher verification.
     # Only use it for an ordinary question with no reviewed evidence or conflict.
-    if mode=='serve' and kind=='seed' and not followup and claim is None and not context_switch and (p['entity'],p['property'])==('adult human','bone') and z.get('status')=='uncertain' and not z.get('records') and not z.get('conflict'):
-        local=answer_fact(message)
+    if mode=='serve' and kind=='seed' and not followup and not explicit_sources and claim is None and not context_switch and (p['entity'],p['property'])==('adult human','bone') and z.get('status')=='uncertain' and not z.get('records') and not z.get('conflict'):
+        local=answer_fact('Bir yetişkinin kaç kemiği var?')
         if local is not None:
             return dict(ok=True,answer=local['answer'],eagle_direct=True,web_search=False,teacher_mode='serve',research_status='local_answer',research_sources=[],verification_status='local_knowledge',event_verified=False,place_gallery=False,media_images={'images':[]})
     used_live=False
@@ -191,7 +192,7 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
         print('[EagleTeacher shadow] '+str(z.get('status','unknown')),flush=True)
         return None
     if followup=='why' and norm(original_message).strip().rstrip('?.!') in ('neden','niye') and z.get('status') in ('corroborated','remembered_verified'):
-        topic={('mars','moon'):'mars_moons',('octagon','side'):'octagon_sides'}.get((p['entity'],p['property']))
+        topic={('mars','moon',2):'mars_moons',('octagon','side',8):'octagon_sides'}.get((p['entity'],p['property'],z['value']))
         if topic:
             local=answer_why('Neden?',{'topic':topic,'ambiguous':False})
             answer=_answer(p,z,kind,False)
@@ -214,24 +215,56 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
         answer['teacher_followup']=True;answer['teacher_followup_kind']=followup
         return answer
     if z.get('status')=='review_required':return _uncertain('review_required')
+    stale_ledger=z if kind=='ledger' and z.get('status')=='stale' else None
     if z.get('status') not in ('corroborated','remembered_verified') and web_enabled:
+        # Disabled unless the operator specifies a separate queue path.
+        # Only the built-in publisher provider is allowed to stage evidence.
+        review_path=os.getenv('EAGLE_TEACHER_REVIEW_DB','') if provider_factory is None else ''
         try:
-            provider=(provider_factory or (lambda plan,model,day:make_provider(plan,model,retrieved_at=day)))(p,em,day)
-            z=engine.research(message,provider,permission=True,planner=pm,model=em,as_of=day)
+            if provider_factory is not None:
+                provider=provider_factory(p,em,day)
+            elif stale_ledger:
+                links=list(dict.fromkeys(stale_ledger['historical_urls']+discovery_urls(p)))
+                provider=make_provider(p,em,retrieved_at=day,known_urls=links)
+            else:
+                provider=make_provider(p,em,retrieved_at=day)
+            z=engine.research(message,provider,permission=True,planner=pm,model=em,as_of=day,capture_review=bool(review_path))
             used_live=bool(z.get('provider_calls'));kind='live'
         except Exception:return _uncertain('provider_error')
+        if review_path and z.get('review_rows'):
+            try:
+                from .review import stage_live_candidate
+                staged=stage_live_candidate(review_path,database,p,z['review_rows'],captured_at=day,model=em)
+                if staged and staged['status']=='queue_full':
+                    print('[EagleTeacher review queue] full',flush=True)
+            except (OSError,ValueError,TypeError,sqlite3.Error) as exc:
+                # Queue failures cannot erase an otherwise corroborated answer.
+                print('[EagleTeacher review queue]',type(exc).__name__,flush=True)
     if z.get('status') not in ('corroborated','remembered_verified'):
         # Only stable local knowledge, never override conflicting or stale evidence,
         # explicit verification requests, or a ledger decision.
-        if kind=='seed' and not used_live and claim is None and not context_switch and z.get('status') in ('unknown','insufficient','uncertain') and not z.get('conflict') and not z.get('records'):
+        if kind=='seed' and not used_live and not explicit_sources and claim is None and not context_switch and z.get('status') in ('unknown','insufficient','uncertain') and not z.get('conflict') and not z.get('records'):
             local=answer_geometry(message) or answer_fact(message)
             if local is not None:
                 return dict(ok=True,answer=local['answer'],eagle_direct=True,web_search=False,teacher_mode='serve',research_status='local_answer',research_sources=[],verification_status='local_knowledge',event_verified=False,place_gallery=False,media_images={'images':[]})
         return _uncertain(z.get('status'),used_live)
+    if stale_ledger and used_live and z['value']!=stale_ledger['historical_value']:
+        # Two current publishers may agree on a changed count, but the
+        # previous reviewed record must not be silently replaced or
+        # discarded. The optional queue already retained the new evidence.
+        answer=_uncertain('review_required',True)
+        answer['answer']='Yeni kaynaklar önceki incelenmiş bilgiyle uyuşmuyor. Bilginin yeniden incelenmesi gerekiyor; kesin sayı vermiyorum.'
+        answer['error']=answer['answer']
+        answer['teacher_recheck_status']='changed_requires_review'
+        return answer
     answer=_answer(p,z,kind,used_live)
+    if stale_ledger and used_live and answer.get('ok'):
+        answer['teacher_recheck_status']='agrees'
+        answer['answer']+=' Yeni kaynak kayıtları daha önce incelenmiş bilgiyle uyumlu.'
     if context_switch:answer['teacher_context_switch']=True
     if claim is not None and answer.get('ok'):
         matches=claim==z['value']
         answer['teacher_claim_verified']=matches
         answer['answer']=('Evet, verdiğin sayı doğrulandı. ' if matches else 'Hayır, verdiğin sayı doğrulanmış sonuçla uyuşmuyor. ')+answer['answer']
     return answer
+

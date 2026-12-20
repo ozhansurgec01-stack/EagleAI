@@ -672,10 +672,11 @@ public class MainActivity extends Activity {
                         sunucuGalerisiniGetir(
                                 cevapKarti, mesaj, cevapFinal,
                                 sohbetId, mesajId);
-                    } else if (yerGalerisi || arastirma != null) {
+                    } else if (yerGalerisi) {
                         gorselDurumunuGoster(cevapKarti,
                                 "Bu konu için uygun görsel bulunamadı.");
                     } else if (!bitcoinFiyati && finansVerisi == null && !medyaSorusu
+                            && arastirma == null
                             && gorselAramasiUygunMu(mesaj, cevapFinal)) {
                         commonsGorselleriEkle(
                                 cevapKarti, mesaj, cevapFinal, sohbetId, mesajId);
@@ -1004,8 +1005,12 @@ public class MainActivity extends Activity {
         } catch (org.json.JSONException e) { return null; }
     }
 
+    private boolean yerelYanitMi(JSONObject bilgi) {
+        return bilgi != null && "local_answer".equals(bilgi.optString("research_status", ""));
+    }
+
     private void arastirmaKartlariEkle(LinearLayout kart, JSONObject bilgi) {
-        if (bilgi == null) return;
+        if (bilgi == null || yerelYanitMi(bilgi)) return;
         String durum = bilgi.optString("research_status", "");
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
@@ -1014,6 +1019,8 @@ public class MainActivity extends Activity {
         TextView baslik = new TextView(this);
         baslik.setText("official_record".equals(durum) ? "Resmî katalog kaydı • Bağımsız teyit yok"
                 : "grounded".equals(durum) ? "Kaynak destekli iddia • Bağımsız teyit yok"
+                : "teacher_cached_corroboration".equals(durum) ? "Önceden incelenmiş iki yayıncı kaydı uyumlu"
+                : "teacher_publisher_corroboration".equals(durum) ? "İki yayıncı kaydı uyumlu"
                 : "unverified_source_extract".equals(durum) ? "Kaynak özeti • Bağımsız doğrulama yapılmadı"
                 : "Araştırma tamamlanamadı • Doğrulanmadı");
         baslik.setTextColor(Color.rgb(42, 58, 72));
@@ -2835,7 +2842,7 @@ private void sohbetYukle(String id) {
                 || alt.contains("hesap sonucu")
                 || alt.contains("indirim")
                 || alt.contains("yüzde")
-                || alt.contains("zam")
+                || alt.matches("(?s).*\\bzam\\b.*")
                 || alt.contains("işlem sonucu")
                 || (alt.contains("tl") && (alt.contains("=") || alt.contains("×")));
 

@@ -11,6 +11,9 @@ def load_model():
 # Explicit previous exact phrases remain compatible independent of ML.
 EXACT_REPEAT={'tekrar soyler misin','cevabin neydi','bir daha soyle','sonucu tekrar soyle'}
 EXACT_WHY={'neden','nicin','niye','gerekce neydi'}
+EXACT_SOURCE={'kaynaklarini goster','guvenilir kaynaklarini goster','kaynaklari goster',
+              'hangi kaynaklardan ogrendin','hangi kaynaklara dayaniyorsun','kaynaklarini belirt',
+              'bu bilgiyi nereden ogrendin','kaynaklarini verir misin'}
 
 # Not a general conversational AI. Only these context-only words can enter.
 SAFE=set("""tekrar soyle soyler misin musun musunuz misiniz cevabin neydi peki sonuc ne
@@ -35,6 +38,7 @@ def classify_followup(text,*,model=None):
     phrase=norm(text).strip()
     if not re.fullmatch(r'[a-z ]+[?.!]?',phrase):return 'other'
     phrase=phrase.rstrip('?.!').strip()
+    if phrase in EXACT_SOURCE:return 'why'
     words=phrase.split()
     if not words or len(words)>9 or not set(words)<=SAFE:return 'other'
     if phrase in EXACT_REPEAT:return 'repeat'
@@ -51,3 +55,4 @@ def classify_followup(text,*,model=None):
     if repeat and common>=.6:return 'repeat'
     if probs.get('ambiguous',0)>=.45:return 'ambiguous'
     return 'other'
+

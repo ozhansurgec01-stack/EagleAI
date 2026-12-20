@@ -1,54 +1,55 @@
-"""Session-only arithmetic followups; reconstruct from user questions, never assistant claims."""
+"""Bounded session-only arithmetic; replay user premises, not assistant claims."""
 import re
 from .classifier import norm
 from .local_arithmetic import answer_arithmetic
 
+def _phrase(q):
+    return norm(q).strip().rstrip('?.!').strip()
+
+def _step(q):
+    q=_phrase(q)
+    m=re.fullmatch(r'((?:peki,? )?(?:onceki (?:hesaplamadan|sonuctan|hesaba|sonuca) )?)(\d{1,12}) (?:tl|lira) (?:daha )?(cikar|cikarirsak|ekle|eklersek)(?: (?:kac tl|ne kadar) kalir)?',q)
+    if not m:return None
+    if ' daha ' not in q and 'onceki ' not in m[1] and m[3] not in ('cikarirsak','eklersek'):return None
+    return ('step', int(m[2]), -1 if m[3].startswith('cikar') else 1)
+
+def _correction(q):
+    m=re.fullmatch(r'(?:hayir,? )?(\d{1,12}) (?:tl|lira) degil,? (\d{1,12}) (?:tl|lira) (?:olacakti|olsa)',_phrase(q))
+    return ('correct',int(m[1]),int(m[2])) if m else None
+
 def answer_context_arithmetic(message,history):
-    pattern=r'(?:peki,? )?(\d{1,12}) (?:tl|lira) (?:daha )?(cikar|cikarirsak|ekle|eklersek)\??'
-    # A bare imperative may be a real ledger command; only hypothetical wording or 'daha' is eligible.
-    def parse(q):
-        q=norm(q).strip()
-        m=re.fullmatch(pattern,q)
-        return m if m and (' daha ' in q or m[2] in ('cikarirsak','eklersek')) else None
-    # Explicit hypothetical correction replaces the last step rather than adding another.
-    correction_pattern=r'(?:hayir,? )?(\d{1,12}) (?:tl|lira) degil,? (\d{1,12}) (?:tl|lira) (?:olacakti|olsa)\??'
-    correction=re.fullmatch(correction_pattern,norm(message).strip())
-    m=parse(message)
-    if not m and not correction:return None
+    if not isinstance(message,str) or len(message)>240:return None
+    current=_step(message) or _correction(message)
+    if not current:return None
     clarify={'answer':'Hangi varsayımsal hesaplamayı sürdürmemi istiyorsun?','writes':False,'web_search':False}
     if not isinstance(history,list):return clarify
-    rows=history[-9:]
+    rows=history[-17:]
     if rows and isinstance(rows[-1],dict) and rows[-1].get('role')=='user' and rows[-1].get('text',rows[-1].get('content'))==message:rows=rows[:-1]
-    pending=[m] if m else []
-    replacement_pending=bool(correction)
-    for i in range(0,min(len(rows)//2,4)):
+    pending=[current]
+    # Eight contiguous user/model pairs; never cross an unrelated question.
+    for i in range(0,min(len(rows)//2,8)):
         u,a=rows[-2-2*i],rows[-1-2*i]
         if not isinstance(u,dict) or not isinstance(a,dict) or u.get('role')!='user' or a.get('role') not in ('assistant','model'):return clarify
         q=u.get('text',u.get('content'))
         if not isinstance(q,str) or len(q)>240:return clarify
-        historical_correction=re.fullmatch(correction_pattern,norm(q).strip())
-        if historical_correction:
-            if replacement_pending:return clarify
-            correction=historical_correction
-            replacement_pending=True
-            continue
-        prior=parse(q)
+        prior=_step(q) or _correction(q)
         if prior:
-            if replacement_pending:
-                if int(prior[1])!=int(correction[1]):return clarify
-                pending.append((None,correction[2],prior[2]))
-                replacement_pending=False
-            else:pending.append(prior)
-            continue
-        if replacement_pending:return clarify
+            pending.append(prior);continue
         base=answer_arithmetic(q)
         if not base:return clarify
-        match=re.search(r'=\s*(\d+)\s*TL',base['answer'])
-        if not match:return clarify
-        value=int(match[1])
-        for step in reversed(pending):
+        value=base.get('value')
+        if not isinstance(value,int):return clarify
+        last=None
+        for kind,amount,op in reversed(pending):
             old=value
-            value+=int(step[1])*(-1 if step[2].startswith('cikar') else 1)
+            if kind=='step':
+                value+=amount*op
+                last=(amount,op)
+            else:
+                if last is None or last[0]!=amount:return clarify
+                direction=last[1]
+                value+=(op-amount)*direction
+                last=(op,direction)
             if not 0<=value<=10**15:return clarify
         return {'answer':f'Önceki sonuç {old} TL idi. Yeni sonuç {value} TL. Kayıt oluşturulmadı.','writes':False,'web_search':False}
     return clarify

@@ -33,20 +33,61 @@ TOPICS={
 }
 PROPS={'moon':('uydu','uydusu','uyduya','uydudan'),'planet':('gezegen','gezegeni','gezegene','gezegenden'),'leg':('bacak','bacagi','bacaga','bacaktan'),'side':('kenar','kenari','kenara','kenardan'),'bone':('kemik','kemigi','kemige','kemikten','kemikleri'),'tooth':('dis','disi','dise','disten','disleri')}
 TAIL=r'(?:var|vardir|sahip|sahiptir|olur|olusur|bulunur|bulunmaktadir)'
-def slots(text):
-    # Retain all words; punctuation only accepted at known positions; no
-    # arbitrary suffix trimming, extra private words, URLs or instructions.
+SOURCE_SUFFIX=re.compile(
+    r'[?.!]\s+(?:guvenilir |resmi )?kaynak(?:larini|lari|larini da|lari da)? '
+    r'(?:goster|belirt|ver)(?:ir misin|ebilir misin)?[?.!]?$'
+)
+
+# A closed vocabulary of entity inflections and equivalent count forms.
+# These map to the existing reviewed fact identity, not new facts.
+EXTRA_ALIASES={
+    'mars':('marsta',),'venus':('venuste',),'mercury':('merkurde',),
+    'solar system':('gunes sistemimizin','gunes sistemimizde'),
+    'insect':('boceklerde','bir bocekte'),
+    'spider':('orumceklerin','orumceklerde','bir orumcekte'),
+    'hexagon':('altigenlerin','altigende'),
+    'octagon':('sekizgenlerin','sekizgende'),
+    'triangle':('ucgenlerin','ucgende'),
+    'adult human':('yetiskinlerde','yetiskinler','bir yetiskin','yetiskin iskeletinde',
+                    'bir yetiskinin iskeletinde','bir yetiskin insanin iskeletinde')
+}
+COUNT_NOUNS={'moon':('uydu','dogal uydu'),'planet':('gezegen',),'leg':('bacak',),
+             'side':('kenar',),'bone':('kemik',),'tooth':('dis',)}
+
+def public_question_parts(text):
+    if not isinstance(text,str) or len(text)>240:
+        return '',False
+    # Newlines, URLs, instructions and arbitrary qualifiers are not stripped.
     t=norm(text).strip()
     t=re.sub(r"(?<=\w)['’](?=\w)",'',t)
-    # Conversational marker only; the remaining phrase must still exactly match.
     t=re.sub(r'^peki,? ', '', t, count=1)
-    found=[]
+    suffix=SOURCE_SUFFIX.search(t)
+    if suffix:t=t[:suffix.start()]
+    return t.rstrip('?.!').strip(),bool(suffix)
+
+def _count_forms():
+    # Precompute the finite grammar once. Do not cache raw user messages.
+    forms={}
     for key,(aliases,en,props) in TOPICS.items():
-        for a in aliases:
+        for a in aliases+EXTRA_ALIASES.get(key,()):
             for prop in props:
-                for b in PROPS[prop]:
-                    if re.fullmatch(re.escape(a)+r' kac '+re.escape(b)+r' '+TAIL+r'\??',t):found.append((key,prop,en))
-    return next(iter(set(found))) if len(set(found))==1 else None
+                names=tuple(PROPS[prop])+COUNT_NOUNS[prop]
+                if prop=='moon':names+=('dogal uydusu','dogal uyduya','dogal uydulari')
+                for b in names:
+                    for quantity in ('kac','kac tane','kac adet'):
+                        for tail in ('var','vardir','sahip','sahiptir','olur','olusur','bulunur','bulunmaktadir'):
+                            q=f'{a} {quantity} {b} {tail}'
+                            forms.setdefault(q,set()).add((key,prop,en))
+                for noun in COUNT_NOUNS[prop]:
+                    for tail in ('kac','kactir','nedir','ne kadar'):
+                        forms.setdefault(f'{a} {noun} sayisi {tail}',set()).add((key,prop,en))
+    return {q:next(iter(slots)) for q,slots in forms.items() if len(slots)==1}
+
+_COUNT_FORMS=_count_forms()
+
+def slots(text):
+    t,_=public_question_parts(text)
+    return _COUNT_FORMS.get(t)
 
 def claim_question(text):
     """Return a canonical public question and the *untrusted* proposed count.
@@ -215,7 +256,14 @@ def retry_plan(model,question,*,permission=False):
     if p.get('status')!='planned':return p
     suffix='anatomy count' if p['property'] in ('leg','bone','tooth') else 'definition count' if p['property']=='side' else 'official count'
     return dict(p,queries=p['queries']+[f"{p['entity']} {p['property']} {suffix}"])
-def research(question,provider,*,permission=False,planner=None,model=None,as_of):
+def independent_retry_query(plan,publisher):
+    if plan.get('status')!='planned' or len(plan.get('queries',[]))<3:
+        return None
+    domains=sorted(h for h,g in HOSTS.items() if g==publisher)
+    if not domains:return None
+    return plan['queries'][2]+' '+ ' '.join('-site:'+h for h in domains)
+
+def research(question,provider,*,permission=False,planner=None,model=None,as_of,capture_review=False):
     p=retry_plan(planner or train_planner(),question,permission=permission)
     if p.get('status')!='planned':return dict(plan=p,status=p['status'],value=None,provider_calls=0,changed=False)
     em=model or train();rows=[];calls=[];errors=[]
@@ -239,7 +287,15 @@ def research(question,provider,*,permission=False,planner=None,model=None,as_of)
         q=p['queries'][2]
         if len(groups)==1:
             known=next(iter(groups))
-            domains=sorted(h for h,g in HOSTS.items() if g==known)
-            q+=' '+ ' '.join('-site:'+h for h in domains)
+            q=independent_retry_query(p,known) or q
         collect(q);z=reconcile(p,rows,em,as_of=as_of)
-    return dict(plan=p,provider_calls=len(calls),queries_used=calls,provider_errors=errors,**z)
+    result=dict(plan=p,provider_calls=len(calls),queries_used=calls,provider_errors=errors,**z)
+    # Internal opt-in only. The API response builder never returns these raw
+    # evidence candidates. No user questions or assistant claims are stored.
+    if capture_review and z['status']=='corroborated' and not z.get('conflict'):
+        eligible=[row for row in rows[:40] if isinstance(row,dict)]
+        result['review_rows']=[{k:row[k] for k in ('url','passage','reviewed','retrieved_at')}
+          for row,decision in zip(eligible,z['records'])
+          if not decision['reasons'] and decision['value']==z['value']]
+    return result
+

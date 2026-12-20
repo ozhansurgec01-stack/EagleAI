@@ -22,6 +22,33 @@ class TeacherApi(unittest.TestCase):
                 self.assertEqual(r.status_code,200);self.assertTrue(r.get_json()['teacher_followup']);self.assertIn('Phobos',r.get_json()['answer']);self.assertIn('Deimos',r.get_json()['answer']);self.assertNotIn('Mars: 2',r.get_json()['answer']);self.assertFalse(r.get_json()['place_gallery']);self.assertEqual(r.get_json()['verification_status'],'two_publisher_count_agreement')
                 self.assertFalse((Path(d)/'public.sqlite').exists())
 
+    def test_apk_regression_real_route(self):
+        # Match Android's role/text payload, including punctuation. Do not
+        # stub the teacher or the normal deterministic priority checks.
+        from eagle_teacher import integration
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'0','EAGLE_TEACHER_DB':str(Path(d)/'public.sqlite')}), patch.object(integration,'current_day',return_value='2026-12-20'):
+            with self.app.test_client() as client:
+                history=[]
+                for question,expected in [
+                    ('100 TL borcum vardı, 35 TL ödesem kaç TL kalır? Bu sadece bir örnektir, borç kaydetme.','65 TL'),
+                    ('15 TL daha çıkar.','50 TL'),
+                    ('Hayır, 15 TL değil, 10 TL olacaktı.','55 TL'),
+                    ('20 TL daha ekle.','75 TL'),
+                    ("Ali Mehmet'ten uzun, Mehmet Can'dan uzun. En kısa kim? Neden?",'Can'),
+                    ('Dondurma satışları ve sıcaklık birlikte artıyorsa dondurma satışı havayı mı ısıtıyor?','kanıtlamaz'),
+                    ("Mars'ın kaç uydusu var? Güvenilir kaynaklarını göster.",': 2 '),
+                    ("Mars'ın doğal uydu sayısı nedir?",': 2 '),
+                    ("Kaynaklarını göster.",': 2 '),
+                ]:
+                    with self.subTest(question=question):
+                        r=client.post('/api/sohbet',json={'message':question,'history':history,'defer_images':True})
+                        self.assertEqual(r.status_code,200)
+                        z=r.get_json()
+                        self.assertTrue(z['ok'])
+                        self.assertIn(expected,z['answer'])
+                        self.assertFalse(z['web_search'])
+                        history.extend([{'role':'user','text':question},{'role':'model','text':z['answer']}])
+
     def test_existing_math_priority_even_when_serve(self):
         with patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'0'}), patch('eagle_teacher.integration.maybe_answer',side_effect=AssertionError('math must bypass teacher')):
             with self.app.test_client() as client:
