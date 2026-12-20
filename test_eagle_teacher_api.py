@@ -67,4 +67,34 @@ class TeacherApi(unittest.TestCase):
                 if mode=='off':teacher.assert_not_called()
                 else:teacher.assert_called_once()
 
+    def test_lesson30_local_regression_real_apk_route_all_modes(self):
+        # No mocks for the reasoning or legacy routing. Same JSON as the APK.
+        for mode in ('off','shadow','serve'):
+            with self.subTest(mode=mode), patch.dict(os.environ,{'EAGLE_TEACHER_MODE':mode,'EAGLE_TEACHER_WEB':'0'}):
+                with self.app.test_client() as client:
+                    history=[]
+                    for q, expected, version in [
+                        ("Selin, Duru'dan ağır. Duru, Efe'den ağır. En hafif kimdir?",'Efe.',True),
+                        ('Büyüdükçe kemik sayısı neden azalır?','kaynaşarak',True),
+                        ('14 × 6 kaç eder?','84',False),
+                        ('Peki 9 ile çarparsak?','126',True),
+                        ('6 yerine 9 olsa?','126',True),
+                        ('Peki sonucu 2 ile çarparsak?','252',True),
+                    ]:
+                        with self.subTest(question=q):
+                            r=client.post('/api/sohbet',json={'message':q,'history':history,'defer_images':True})
+                            self.assertEqual(r.status_code,200)
+                            z=r.get_json()
+                            self.assertTrue(z['ok'])
+                            self.assertIn(expected,z['answer'])
+                            self.assertFalse(z['web_search'])
+                            if version:
+                                self.assertEqual(z['reasoning_version'],'lesson30')
+                                self.assertEqual(z['research_status'],'local_answer')
+                                self.assertFalse(z['place_gallery'])
+                                self.assertEqual(z['media_images'],{'images':[]})
+                            if q=='Peki 9 ile çarparsak?':
+                                self.assertIn('756',z['answer'])
+                            history.extend([{'role':'user','text':q},{'role':'model','text':z['answer']}])
+
 if __name__=='__main__':unittest.main()

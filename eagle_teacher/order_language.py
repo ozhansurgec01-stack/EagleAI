@@ -10,7 +10,7 @@ RELATIONS={'buyuk':('size',False),'kucuk':('size',True),
            'yasli':('age',False),'genc':('age',True),
            'hizli':('speed',False),'yavas':('speed',True)}
 ADJ='(?:'+'|'.join(RELATIONS)+')'
-COMPARISON=rf"({ENTITY}) ({ENTITY}?)'? ?(?:dan|den|tan|ten) (?:daha )?({ADJ})"
+COMPARISON=rf"({ENTITY}),? ({ENTITY}?)'? ?(?:dan|den|tan|ten) (?:daha )?({ADJ})"
 # The entity is non-greedy so attached ablative suffixes are stripped.
 
 def answer_order(message):
@@ -18,7 +18,10 @@ def answer_order(message):
         return None
     s=norm(message).replace('’',"'").strip()
     s=re.sub(r'\s+',' ',s)
-    parts=re.split(r'[.,;]\s+',s)
+    # A comma following a complete relationship separates premises; a
+    # comma after the subject does not. Keep all other prose rejected.
+    s=re.sub(rf'\b({ADJ}),\s+',r'\1. ',s)
+    parts=re.split(r'[.;]\s+',s)
     if not 2<=len(parts)<=9:
         return None
     facts=[];dimensions=set()
@@ -41,7 +44,7 @@ def answer_order(message):
     nodes=sorted({x for edge in facts for x in edge})
     unknown='Verilen bilgilerle kesin bir sonuç çıkarılamaz.'
     conflict='Verilen öncüller birbiriyle çelişiyor.'
-    m=re.fullmatch(rf"en ({ADJ}) (?:kim|hangisi)",q)
+    m=re.fullmatch(rf"en ({ADJ}) (?:kim(?:dir)?|hangisi(?:dir)?)",q)
     if m:
         d,reverse=RELATIONS[m[1]]
         if d!=dimension:return None
