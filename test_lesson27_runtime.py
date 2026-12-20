@@ -51,3 +51,15 @@ class RuntimeArithmeticTests(unittest.TestCase):
                 r=maybe_answer(q,mode='serve',web_enabled=True,provider_factory=lambda *args:self.fail('no web needed'))
                 self.assertIn(expected,r['answer'])
                 self.assertFalse(r['web_search'])
+
+    def test_association_is_not_causation(self):
+        for q in ['Sıcaklık ile satış birlikte artıyor. Sıcaklık satış nedeni mi?','A ile B birlikte görülüyor. A B nedeni mi?','Yağmur ile trafik birlikte artıyor. Yağmur trafik nedeni mi?']:
+            with self.subTest(q=q):
+                r=maybe_answer(q,mode='serve',web_enabled=True,provider_factory=lambda *args:self.fail('no web needed'))
+                self.assertIn('kanıtlamaz',r['answer'])
+                self.assertFalse(r['web_search'])
+    def test_causal_evidence_conflict(self):
+        from eagle_teacher.causal import assess_cause
+        records=[{'cause':'a','effect':'b','kind':k} for k in ('causal_support','causal_refutation')]
+        self.assertEqual(assess_cause('a','b',records)['status'],'conflict')
+        self.assertFalse(assess_cause('a','b',records)['exclusive'])
