@@ -300,4 +300,28 @@ class TeacherApi(unittest.TestCase):
                 self.assertEqual(set(z['teacher_alternative_excluded_publishers']),{'Smithsonian','AMNH'})
                 self.assertEqual(z['teacher_recheck_status'],'agrees')
 
+
+    def test_lesson38_conditional_chains_real_apk_route_all_modes(self):
+        from eagle_teacher import integration
+        for mode in ('off','shadow','serve'):
+            with self.subTest(mode=mode), patch.dict(os.environ,{'EAGLE_TEACHER_MODE':mode,'EAGLE_TEACHER_WEB':'1'}), patch.object(integration,'make_provider',side_effect=AssertionError('local reasoning does not need web')):
+                with self.app.test_client() as client:
+                    history=[]
+                    for q,status,phrase in [
+                        ('Rüzgar eserse pervane hareket eder. Pervane hareket ederse motor çalışır. Rüzgar eserse motor çalışır mı?','supported','motor çalışır'),
+                        ('Peki motor çalışırsa rüzgar eser mi?','insufficient','çıkarılamıyor'),
+                        ('Neden?','insufficient','rüzgar eser'),
+                        ('Peki rüzgar eserse pervane hareket eder mi?','supported','pervane hareket eder'),
+                    ]:
+                        # Verbs and subject names are not pre-memorized answers.
+                        z=client.post('/api/sohbet',json={'message':q,'history':history,'defer_images':True})
+                        self.assertEqual(z.status_code,200)
+                        r=z.get_json();self.assertTrue(r['ok'],r)
+                        self.assertEqual(r['reasoning_version'],'lesson38')
+                        self.assertEqual(r['reasoning_status'],status)
+                        self.assertEqual(r['verification_status'],'conditional_premise_inference')
+                        self.assertIn(phrase,r['answer'])
+                        self.assertFalse(r['web_search']);self.assertEqual(r['research_sources'],[])
+                        history.extend([{'role':'user','text':q},{'role':'model','text':r['answer']}])
+
 if __name__=='__main__':unittest.main()
