@@ -22,6 +22,7 @@ from .verify_language import answer_verify
 from .context_arithmetic import answer_context_arithmetic
 from .lesson30 import answer_reasoning
 from .dialogue import transition,apply_transition,public_antecedent,source_requested
+from . import comparison
 
 ROOT=Path(__file__).resolve().parent
 LABELS={'mars':'Mars','mercury':'Merkür','venus':'Venüs','solar system':'Güneş Sistemi','insect':'Tipik yetişkin böcek','spider':'Tipik örümcek','hexagon':'Altıgen','octagon':'Sekizgen','triangle':'Üçgen','adult human':'Tipik yetişkin insan'}
@@ -69,7 +70,7 @@ def _answer(p,z,source_kind,used_live):
     line+='\nKaynaklar: '+', '.join(dict.fromkeys(x['title'] for x in sources))+'.'
     dates=sorted({x['retrieved_at'] for x in sources if x.get('retrieved_at')})
     if dates:line+='\nKaynak kayıtlarının alınma tarihi: '+(dates[0] if len(dates)==1 else dates[0]+' – '+dates[-1])+'.'
-    return {'ok':True,'answer':line,'eagle_direct':True,'web_search':used_live,'teacher_mode':'serve','research_status':'teacher_publisher_corroboration' if used_live else 'teacher_cached_corroboration','research_sources':sources,'verification_status':'two_publisher_count_agreement','event_verified':False,'teacher_source_kind':source_kind,'place_gallery':False,'media_images':{'images':[]}}
+    return {'ok':True,'answer':line,'eagle_direct':True,'web_search':used_live,'teacher_mode':'serve','research_status':'teacher_publisher_corroboration' if used_live else 'teacher_cached_corroboration','research_sources':sources,'verification_status':'two_publisher_count_agreement','event_verified':False,'teacher_source_kind':source_kind,'teacher_count':{'entity':p['entity'],'property':p['property'],'value':val},'place_gallery':False,'media_images':{'images':[]}}
 def _uncertain(reason,used_live=False):
     texts={
         'review_required':'Önceden öğrenilen bu bilgi yeniden inceleme gerektiriyor. Kesin bir sayı vermiyorum.',
@@ -116,6 +117,14 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
     mode=os.getenv('EAGLE_TEACHER_MODE','off') if mode is None else mode
     if mode not in ('shadow','serve'):return None
     if not isinstance(message,str) or len(message)>240:return None
+    request=comparison.parse(message) or comparison.source_followup(message,history)
+    if request is not None:
+        if mode!='serve':return None
+        pair,public_context=comparison.resolve(message,history,request)
+        if public_context:
+            day=current_day() if as_of is None else as_of
+            return comparison.answer(request,pair,lambda q:maybe_answer(
+                q,mode='serve',web_enabled=False,as_of=day,db_path=db_path))
     local=answer_arithmetic(message) or answer_context_arithmetic(message,history) or answer_reasoning(message,history) or answer_category(message) or answer_causal(message) or answer_verify(message)
     if local is None and not engine.slots(message):
         local=answer_geometry(message) or answer_fact(message)

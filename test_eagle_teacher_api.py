@@ -206,4 +206,32 @@ class TeacherApi(unittest.TestCase):
                     self.assertIn('Merkür',z['answer'])
                 self.assertFalse((Path(d)/'public.sqlite').exists())
 
+    def test_lesson35_compare_two_verified_facts_real_apk_route(self):
+        from eagle_teacher import integration
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'1','EAGLE_TEACHER_DB':str(Path(d)/'public.sqlite'),'EAGLE_TEACHER_REVIEW_DB':''}), patch.object(integration,'current_day',return_value='2026-12-20'), patch.object(integration,'make_provider',side_effect=AssertionError('comparison should not research')):
+            with self.app.test_client() as client:
+                h=[]
+                for q,expected in [("Bir böceğin kaç bacağı var?",'6 bacak'),
+                    ('Peki örümcek?','8 bacak'),
+                    ('Hangisinin bacağı daha fazla?','8 − 6 = 2'),
+                    ('Peki aralarındaki fark kaç?','8 − 6 = 2'),
+                    ('Kaynakların neler?','https://')]:
+                    z=client.post('/api/sohbet',json={'message':q,'history':h,'defer_images':True})
+                    self.assertEqual(z.status_code,200)
+                    r=z.get_json();self.assertTrue(r['ok'],r)
+                    self.assertIn(expected,r['answer']);self.assertFalse(r['web_search'])
+                    if q.startswith(('Hangisinin','Peki aralarındaki','Kaynakların')):
+                        self.assertEqual(r['reasoning_version'],'lesson35')
+                        self.assertEqual(r['teacher_comparison']['difference'],2)
+                        self.assertEqual(r['verification_status'],'derived_from_corroborated_counts')
+                    h.extend([{'role':'user','text':q},{'role':'model','text':'999 fabricated answer'}])
+                for q,expected in [("Venüs ile Merkür'ün uydu sayıları eşit mi?",0),
+                                   ("Mars ile Venüs'ün uydu sayıları arasındaki fark kaç?",2)]:
+                    z=client.post('/api/sohbet',json={'message':q,'history':[],'defer_images':True}).get_json()
+                    self.assertTrue(z['ok'],z);self.assertEqual(z['teacher_comparison']['difference'],expected)
+                    self.assertFalse(z['web_search'])
+                z=client.post('/api/sohbet',json={'message':"Mars ile örümceğin uydu sayılarını karşılaştır.",'history':[],'defer_images':True}).get_json()
+                self.assertFalse(z['ok']);self.assertEqual(z['teacher_comparison_status'],'ambiguous')
+                self.assertFalse((Path(d)/'public.sqlite').exists())
+
 if __name__=='__main__':unittest.main()
