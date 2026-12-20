@@ -1,0 +1,15 @@
+{
+ "description":"New harder source wording, retrieved after v3. Not used to adjust v3. Short original excerpts (not hand-converted to count grammar).",
+ "retrieved_at":"2026-12-20",
+ "cases":[
+ {"question":"Bir örümceğin kaç bacağı var?","expected":8,"sources":[
+ {"url":"https://www.amnh.org/explore/ology/entomology/what-is-entomology","passage":"Spiders have eight legs, so they aren’t insects.","reviewed":true,"retrieved_at":"2026-12-20"},
+ {"url":"https://media.australian.museum/media/dd/documents/6_Spider_Anatomy.d116798.pdf#page=1","passage":"Spiders have four pairs of jointed legs.","reviewed":true,"retrieved_at":"2026-12-20"},
+ {"url":"https://australian.museum/learn/teachers/learning/spider-anatomy/","passage":"Spiders are a group of arachnids that have eight legs, two main body parts (a cephalothorax and abdomen) and fangs that produce venom.","reviewed":true,"retrieved_at":"2026-12-20"}
+ ]},
+ {"question":"Bir altıgenin kaç kenarı var?","expected":6,"sources":[
+ {"url":"https://mathworld.wolfram.com/Hexagon.html","passage":"A hexagon is a six-sided polygon.","reviewed":true,"retrieved_at":"2026-12-20"},
+ {"url":"https://www.mathsisfun.com/geometry/hexagon.html","passage":"A hexagon is a 6-sided polygon","reviewed":true,"retrieved_at":"2026-12-20"}
+ ]}
+ ]
+}

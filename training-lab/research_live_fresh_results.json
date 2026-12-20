@@ -1,0 +1,110 @@
+{
+  "correct": 0,
+  "total": 2,
+  "cases": [
+    {
+      "question": "Bir örümceğin kaç bacağı var?",
+      "expected": 8,
+      "queries": [
+        "How many legs does spider have?",
+        "spider number of legs"
+      ],
+      "result": {
+        "plan": {
+          "intent": "public",
+          "confidence": 0.9869000874176953,
+          "queries": [
+            "How many legs does spider have?",
+            "spider number of legs"
+          ],
+          "status": "planned",
+          "entity": "spider",
+          "property": "leg"
+        },
+        "provider_calls": 2,
+        "provider_errors": [],
+        "status": "uncertain",
+        "value": null,
+        "conflict": false,
+        "groups": {},
+        "records": [
+          {
+            "url": "https://www.amnh.org/explore/ology/entomology/what-is-entomology",
+            "publisher": "AMNH",
+            "value": null,
+            "reasons": [
+              "no_exact_count"
+            ]
+          },
+          {
+            "url": "https://media.australian.museum/media/dd/documents/6_Spider_Anatomy.d116798.pdf#page=1",
+            "publisher": null,
+            "value": null,
+            "reasons": [
+              "unknown_publisher"
+            ]
+          },
+          {
+            "url": "https://australian.museum/learn/teachers/learning/spider-anatomy/",
+            "publisher": "AustralianMuseum",
+            "value": null,
+            "reasons": [
+              "no_exact_count"
+            ]
+          }
+        ],
+        "changed": false,
+        "qualifier": "public stable count"
+      },
+      "ok": false
+    },
+    {
+      "question": "Bir altıgenin kaç kenarı var?",
+      "expected": 6,
+      "queries": [
+        "How many sides does hexagon have?",
+        "hexagon number of sides"
+      ],
+      "result": {
+        "plan": {
+          "intent": "public",
+          "confidence": 0.9952253065857605,
+          "queries": [
+            "How many sides does hexagon have?",
+            "hexagon number of sides"
+          ],
+          "status": "planned",
+          "entity": "hexagon",
+          "property": "side"
+        },
+        "provider_calls": 2,
+        "provider_errors": [],
+        "status": "uncertain",
+        "value": null,
+        "conflict": false,
+        "groups": {},
+        "records": [
+          {
+            "url": "https://mathworld.wolfram.com/Hexagon.html",
+            "publisher": null,
+            "value": null,
+            "reasons": [
+              "unknown_publisher"
+            ]
+          },
+          {
+            "url": "https://www.mathsisfun.com/geometry/hexagon.html",
+            "publisher": null,
+            "value": null,
+            "reasons": [
+              "unknown_publisher"
+            ]
+          }
+        ],
+        "changed": false,
+        "qualifier": "public stable count"
+      },
+      "ok": false
+    }
+  ]
+}

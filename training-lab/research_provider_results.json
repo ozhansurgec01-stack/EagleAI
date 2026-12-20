@@ -1,0 +1,349 @@
+{
+  "correct": 7,
+  "total": 7,
+  "cases": [
+    {
+      "name": "automatic extraction from full HTML",
+      "result": {
+        "plan": {
+          "intent": "public",
+          "confidence": 0.9022638059966184,
+          "queries": [
+            "How many moons does Mars have?",
+            "Mars number of moons"
+          ],
+          "status": "planned",
+          "entity": "mars",
+          "property": "moon"
+        },
+        "provider_calls": 2,
+        "provider_errors": [],
+        "status": "corroborated",
+        "value": 2,
+        "conflict": false,
+        "groups": {
+          "2": [
+            "ESA",
+            "NASA"
+          ]
+        },
+        "records": [
+          {
+            "url": "https://science.nasa.gov/test-synthetic",
+            "publisher": "NASA",
+            "value": null,
+            "reasons": [
+              "no_exact_count"
+            ]
+          },
+          {
+            "url": "https://science.nasa.gov/test-synthetic",
+            "publisher": "NASA",
+            "value": 2,
+            "reasons": []
+          },
+          {
+            "url": "https://science.nasa.gov/test-synthetic",
+            "publisher": "NASA",
+            "value": null,
+            "reasons": [
+              "no_exact_count"
+            ]
+          },
+          {
+            "url": "https://www.esa.int/test-synthetic",
+            "publisher": "ESA",
+            "value": 2,
+            "reasons": []
+          }
+        ],
+        "changed": false,
+        "qualifier": "public stable count"
+      },
+      "expected": 2,
+      "searches": [
+        "How many moons does Mars have?",
+        "Mars number of moons"
+      ],
+      "fetches": [
+        "https://science.nasa.gov/test-synthetic",
+        "https://www.esa.int/test-synthetic"
+      ],
+      "ok": true
+    },
+    {
+      "name": "review required",
+      "result": {
+        "plan": {
+          "intent": "public",
+          "confidence": 0.9022638059966184,
+          "queries": [
+            "How many moons does Mars have?",
+            "Mars number of moons"
+          ],
+          "status": "planned",
+          "entity": "mars",
+          "property": "moon"
+        },
+        "provider_calls": 2,
+        "provider_errors": [],
+        "status": "uncertain",
+        "value": null,
+        "conflict": false,
+        "groups": {},
+        "records": [
+          {
+            "url": "https://science.nasa.gov/test-synthetic",
+            "publisher": "NASA",
+            "value": null,
+            "reasons": [
+              "not_reviewed"
+            ]
+          },
+          {
+            "url": "https://science.nasa.gov/test-synthetic",
+            "publisher": "NASA",
+            "value": null,
+            "reasons": [
+              "not_reviewed"
+            ]
+          },
+          {
+            "url": "https://science.nasa.gov/test-synthetic",
+            "publisher": "NASA",
+            "value": null,
+            "reasons": [
+              "not_reviewed"
+            ]
+          },
+          {
+            "url": "https://www.esa.int/test-synthetic",
+            "publisher": "ESA",
+            "value": null,
+            "reasons": [
+              "not_reviewed"
+            ]
+          }
+        ],
+        "changed": false,
+        "qualifier": "public stable count"
+      },
+      "expected": null,
+      "searches": [
+        "How many moons does Mars have?",
+        "Mars number of moons"
+      ],
+      "fetches": [
+        "https://science.nasa.gov/test-synthetic",
+        "https://www.esa.int/test-synthetic"
+      ],
+      "ok": true
+    },
+    {
+      "name": "permission required",
+      "result": {
+        "plan": {
+          "intent": "public",
+          "confidence": 0.9022638059966184,
+          "queries": [],
+          "status": "permission_required"
+        },
+        "status": "permission_required",
+        "value": null,
+        "provider_calls": 0,
+        "changed": false
+      },
+      "expected": null,
+      "searches": [],
+      "fetches": [],
+      "ok": true
+    },
+    {
+      "name": "provider outage",
+      "result": {
+        "plan": {
+          "intent": "public",
+          "confidence": 0.9022638059966184,
+          "queries": [
+            "How many moons does Mars have?",
+            "Mars number of moons"
+          ],
+          "status": "planned",
+          "entity": "mars",
+          "property": "moon"
+        },
+        "provider_calls": 2,
+        "provider_errors": [
+          "provider_error",
+          "provider_error"
+        ],
+        "status": "uncertain",
+        "value": null,
+        "conflict": false,
+        "groups": {},
+        "records": [],
+        "changed": false,
+        "qualifier": "public stable count"
+      },
+      "expected": null,
+      "searches": [
+        "How many moons does Mars have?",
+        "Mars number of moons"
+      ],
+      "fetches": [],
+      "ok": true
+    },
+    {
+      "name": "snippet alone cannot vote",
+      "result": {
+        "plan": {
+          "intent": "public",
+          "confidence": 0.9022638059966184,
+          "queries": [
+            "How many moons does Mars have?",
+            "Mars number of moons"
+          ],
+          "status": "planned",
+          "entity": "mars",
+          "property": "moon"
+        },
+        "provider_calls": 2,
+        "provider_errors": [],
+        "status": "uncertain",
+        "value": null,
+        "conflict": false,
+        "groups": {},
+        "records": [
+          {
+            "url": "https://science.nasa.gov/test-synthetic",
+            "publisher": "NASA",
+            "value": null,
+            "reasons": [
+              "no_exact_count"
+            ]
+          },
+          {
+            "url": "https://www.esa.int/test-synthetic",
+            "publisher": "ESA",
+            "value": null,
+            "reasons": [
+              "no_exact_count"
+            ]
+          }
+        ],
+        "changed": false,
+        "qualifier": "public stable count"
+      },
+      "expected": null,
+      "searches": [
+        "How many moons does Mars have?",
+        "Mars number of moons"
+      ],
+      "fetches": [
+        "https://science.nasa.gov/test-synthetic",
+        "https://www.esa.int/test-synthetic"
+      ],
+      "ok": true
+    },
+    {
+      "name": "script cannot vote",
+      "result": {
+        "plan": {
+          "intent": "public",
+          "confidence": 0.9022638059966184,
+          "queries": [
+            "How many moons does Mars have?",
+            "Mars number of moons"
+          ],
+          "status": "planned",
+          "entity": "mars",
+          "property": "moon"
+        },
+        "provider_calls": 2,
+        "provider_errors": [],
+        "status": "uncertain",
+        "value": null,
+        "conflict": false,
+        "groups": {
+          "2": [
+            "ESA"
+          ]
+        },
+        "records": [
+          {
+            "url": "https://www.esa.int/test-synthetic",
+            "publisher": "ESA",
+            "value": 2,
+            "reasons": []
+          }
+        ],
+        "changed": false,
+        "qualifier": "public stable count"
+      },
+      "expected": null,
+      "searches": [
+        "How many moons does Mars have?",
+        "Mars number of moons"
+      ],
+      "fetches": [
+        "https://science.nasa.gov/test-synthetic",
+        "https://www.esa.int/test-synthetic"
+      ],
+      "ok": true
+    },
+    {
+      "name": "do not trim qualifying clause",
+      "result": {
+        "plan": {
+          "intent": "public",
+          "confidence": 0.9022638059966184,
+          "queries": [
+            "How many moons does Mars have?",
+            "Mars number of moons"
+          ],
+          "status": "planned",
+          "entity": "mars",
+          "property": "moon"
+        },
+        "provider_calls": 2,
+        "provider_errors": [],
+        "status": "uncertain",
+        "value": null,
+        "conflict": false,
+        "groups": {
+          "2": [
+            "ESA"
+          ]
+        },
+        "records": [
+          {
+            "url": "https://science.nasa.gov/test-synthetic",
+            "publisher": "NASA",
+            "value": null,
+            "reasons": [
+              "no_exact_count"
+            ]
+          },
+          {
+            "url": "https://www.esa.int/test-synthetic",
+            "publisher": "ESA",
+            "value": 2,
+            "reasons": []
+          }
+        ],
+        "changed": false,
+        "qualifier": "public stable count"
+      },
+      "expected": null,
+      "searches": [
+        "How many moons does Mars have?",
+        "Mars number of moons"
+      ],
+      "fetches": [
+        "https://science.nasa.gov/test-synthetic",
+        "https://www.esa.int/test-synthetic"
+      ],
+      "ok": true
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "training": 72,
+  "correct": 15,
+  "total": 18,
+  "cases": [
+    {
+      "text": "The bus has six seats.",
+      "expected": "exact",
+      "predicted": "exact"
+    },
+    {
+      "text": "A basket contains twelve eggs.",
+      "expected": "exact",
+      "predicted": "exact"
+    },
+    {
+      "text": "The stadium has 25 gates.",
+      "expected": "exact",
+      "predicted": "exact"
+    },
+    {
+      "text": "The printer has two trays.",
+      "expected": "exact",
+      "predicted": "exact"
+    },
+    {
+      "text": "The ship has four decks.",
+      "expected": "exact",
+      "predicted": "exact"
+    },
+    {
+      "text": "The cabinet has three shelves.",
+      "expected": "exact",
+      "predicted": "exact"
+    },
+    {
+      "text": "The bus has roughly six seats.",
+      "expected": "uncertain",
+      "predicted": "exact"
+    },
+    {
+      "text": "The basket might contain twelve eggs.",
+      "expected": "uncertain",
+      "predicted": "uncertain"
+    },
+    {
+      "text": "The stadium has at most 25 gates.",
+      "expected": "uncertain",
+      "predicted": "uncertain"
+    },
+    {
+      "text": "The printer had two trays before.",
+      "expected": "uncertain",
+      "predicted": "uncertain"
+    },
+    {
+      "text": "The ship has four or five decks.",
+      "expected": "uncertain",
+      "predicted": "exact"
+    },
+    {
+      "text": "The cabinet has no more than three shelves.",
+      "expected": "uncertain",
+      "predicted": "uncertain"
+    },
+    {
+      "text": "The bus is yellow.",
+      "expected": "other",
+      "predicted": "other"
+    },
+    {
+      "text": "The basket is woven.",
+      "expected": "other",
+      "predicted": "other"
+    },
+    {
+      "text": "The stadium is famous.",
+      "expected": "other",
+      "predicted": "other"
+    },
+    {
+      "text": "The printer is noisy.",
+      "expected": "other",
+      "predicted": "other"
+    },
+    {
+      "text": "The ship is moving.",
+      "expected": "other",
+      "predicted": "other"
+    },
+    {
+      "text": "The cabinet has shelves.",
+      "expected": "other",
+      "predicted": "exact"
+    }
+  ]
+}
