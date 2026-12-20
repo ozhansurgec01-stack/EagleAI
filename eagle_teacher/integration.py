@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 from . import research as engine
 from .classifier import norm
 from .knowledge import PublicKnowledge
-from .provider import make_provider
+from .provider import make_provider,discovery_urls
 from .followup import classify_followup
 from .local_arithmetic import answer_arithmetic
 from .geometry import answer_geometry
@@ -192,7 +192,7 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
         print('[EagleTeacher shadow] '+str(z.get('status','unknown')),flush=True)
         return None
     if followup=='why' and norm(original_message).strip().rstrip('?.!') in ('neden','niye') and z.get('status') in ('corroborated','remembered_verified'):
-        topic={('mars','moon'):'mars_moons',('octagon','side'):'octagon_sides'}.get((p['entity'],p['property']))
+        topic={('mars','moon',2):'mars_moons',('octagon','side',8):'octagon_sides'}.get((p['entity'],p['property'],z['value']))
         if topic:
             local=answer_why('Neden?',{'topic':topic,'ambiguous':False})
             answer=_answer(p,z,kind,False)
@@ -215,12 +215,19 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
         answer['teacher_followup']=True;answer['teacher_followup_kind']=followup
         return answer
     if z.get('status')=='review_required':return _uncertain('review_required')
+    stale_ledger=z if kind=='ledger' and z.get('status')=='stale' else None
     if z.get('status') not in ('corroborated','remembered_verified') and web_enabled:
         # Disabled unless the operator specifies a separate queue path.
         # Only the built-in publisher provider is allowed to stage evidence.
         review_path=os.getenv('EAGLE_TEACHER_REVIEW_DB','') if provider_factory is None else ''
         try:
-            provider=(provider_factory or (lambda plan,model,day:make_provider(plan,model,retrieved_at=day)))(p,em,day)
+            if provider_factory is not None:
+                provider=provider_factory(p,em,day)
+            elif stale_ledger:
+                links=list(dict.fromkeys(stale_ledger['historical_urls']+discovery_urls(p)))
+                provider=make_provider(p,em,retrieved_at=day,known_urls=links)
+            else:
+                provider=make_provider(p,em,retrieved_at=day)
             z=engine.research(message,provider,permission=True,planner=pm,model=em,as_of=day,capture_review=bool(review_path))
             used_live=bool(z.get('provider_calls'));kind='live'
         except Exception:return _uncertain('provider_error')
@@ -241,7 +248,19 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
             if local is not None:
                 return dict(ok=True,answer=local['answer'],eagle_direct=True,web_search=False,teacher_mode='serve',research_status='local_answer',research_sources=[],verification_status='local_knowledge',event_verified=False,place_gallery=False,media_images={'images':[]})
         return _uncertain(z.get('status'),used_live)
+    if stale_ledger and used_live and z['value']!=stale_ledger['historical_value']:
+        # Two current publishers may agree on a changed count, but the
+        # previous reviewed record must not be silently replaced or
+        # discarded. The optional queue already retained the new evidence.
+        answer=_uncertain('review_required',True)
+        answer['answer']='Yeni kaynaklar önceki incelenmiş bilgiyle uyuşmuyor. Bilginin yeniden incelenmesi gerekiyor; kesin sayı vermiyorum.'
+        answer['error']=answer['answer']
+        answer['teacher_recheck_status']='changed_requires_review'
+        return answer
     answer=_answer(p,z,kind,used_live)
+    if stale_ledger and used_live and answer.get('ok'):
+        answer['teacher_recheck_status']='agrees'
+        answer['answer']+=' Yeni kaynak kayıtları daha önce incelenmiş bilgiyle uyumlu.'
     if context_switch:answer['teacher_context_switch']=True
     if claim is not None and answer.get('ok'):
         matches=claim==z['value']

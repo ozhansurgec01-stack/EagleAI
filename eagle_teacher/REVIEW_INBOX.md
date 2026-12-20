@@ -46,3 +46,24 @@ corroborated response. Inspect/archive it operationally; no automatic deletion
 or approval is implemented. The approval workflow uses two separate local DBs;
 retry a pending entry if there is an interruption between ledger commit and
 inbox status update. No neural-model parameter training is performed.
+
+## Recheck expired or superseded evidence
+
+```sh
+python -m eagle_teacher.review --queue "$EAGLE_TEACHER_REVIEW_DB" \
+  --refresh-id CANDIDATE_SHA256 --allow-public-research
+```
+
+This makes a bounded public-only research request for the candidate's
+canonical entity and property. Old URLs are discovery hints only: all votes
+must be newly retrieved. It stages a separate candidate ID when the new
+evidence agrees internally; the output distinguishes agreement with the
+previous candidate from a changed value requiring review. Neither the old
+entry nor the approved knowledge ledger is modified by a refresh. The newly
+staged ID must be inspected and approved independently.
+
+For a stale approved ledger entry, normal explicit research can use old
+publisher URLs to find current evidence. A freshly corroborated count that
+agrees with the previous reviewed record can be reported with live sources.
+A changed count is withheld pending review; the previously reviewed record is
+not silently replaced. A corrupted record fails closed, even after expiry.

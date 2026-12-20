@@ -10,9 +10,10 @@ import json
 import os
 import sqlite3
 from pathlib import Path
+from datetime import date
 
 from .knowledge import PublicKnowledge
-from .research import TOPICS,PROPS,slots,reconcile,train
+from .research import TOPICS,PROPS,slots,reconcile,train,train_planner,retry_plan,research
 
 MAX_CANDIDATES=256
 FIELDS=('url','passage','reviewed','retrieved_at')
@@ -104,6 +105,55 @@ class ReviewQueue:
             except (TypeError,ValueError):out.append({'id':key,'status':'corrupt'})
         return out
 
+    def refresh(self,key,*,as_of,permission=False,provider_factory=None):
+        """Fresh public research for a reviewed candidate's canonical slot.
+
+        Old URLs may guide discovery, but old excerpts/counts never vote.
+        Network work holds no database transaction. A new content-addressed
+        candidate, if any, remains pending; neither old entry nor ledger is
+        changed. The injected factory is for offline tests.
+        """
+        if self.read_only or permission is not True:
+            return {'status':'denied','changed':False}
+        row=self.db.execute('SELECT payload FROM candidates WHERE id=?',(key,)).fetchone()
+        if not row:return {'status':'unknown_candidate','changed':False}
+        payload=row[0]
+        if _digest(payload)!=key:return {'status':'corrupt','changed':False}
+        try:
+            v=json.loads(payload)
+            p={'status':'planned','entity':v['entity'],'property':v['property']}
+            if _candidate(p,v['evidence'],self.model,v['captured_at'])!=v:
+                return {'status':'corrupt','changed':False}
+            if date.fromisoformat(as_of)<date.fromisoformat(v['captured_at']):
+                return {'status':'invalid_date','changed':False}
+        except (KeyError,TypeError,ValueError):
+            return {'status':'corrupt','changed':False}
+        pm=train_planner()
+        plan=retry_plan(pm,v['question'],permission=True)
+        if plan.get('status')!='planned':return {'status':'corrupt','changed':False}
+        from .provider import make_provider,discovery_urls
+        links=list(dict.fromkeys([r['url'] for r in v['evidence']]+discovery_urls(plan)))
+        try:
+            factory=provider_factory or make_provider
+            provider=factory(plan,self.model,retrieved_at=as_of,known_urls=links)
+            result=research(v['question'],provider,permission=True,planner=pm,model=self.model,
+                            as_of=as_of,capture_review=True)
+        except Exception:
+            return {'status':'provider_error','changed':False}
+        if result.get('conflict'):
+            return {'status':'conflicting_sources','changed':False}
+        if result['status']!='corroborated':
+            return {'status':'not_corroborated','changed':False}
+        # A refresh is only fresh if every voting capture was actually dated
+        # today by the provider. Replaying still-valid old records is not a
+        # refresh and cannot create a new candidate with an inflated date.
+        rows=result.get('review_rows',[])
+        if not rows or any(r['retrieved_at']!=as_of for r in rows):
+            return {'status':'not_fresh','changed':False}
+        staged=self.stage(plan,rows,captured_at=as_of)
+        return dict(staged,previous_id=key,
+                    comparison='agrees' if result['value']==v['value'] else 'changed_requires_review')
+
     def approve(self,key,knowledge_path,*,as_of,approved=False):
         # A question, webpage, candidate, or network caller cannot grant approval.
         if self.read_only or approved is not True or not _distinct(self.path,knowledge_path):
@@ -152,19 +202,25 @@ def main():
     commands=parser.add_mutually_exclusive_group(required=True)
     commands.add_argument('--list',action='store_true')
     commands.add_argument('--approve-id')
+    commands.add_argument('--refresh-id')
+    parser.add_argument('--allow-public-research',action='store_true')
     parser.add_argument('--knowledge-db')
     parser.add_argument('--approve-reviewed',action='store_true')
     args=parser.parse_args()
     if args.approve_id and (not args.knowledge_db or not args.approve_reviewed):
         parser.error('approval requires --knowledge-db and --approve-reviewed')
+    if args.refresh_id and not args.allow_public_research:
+        parser.error('refresh requires --allow-public-research')
     if not Path(args.queue).is_file():parser.error('candidate queue does not exist')
     if args.knowledge_db and not _distinct(args.queue,args.knowledge_db):
         parser.error('queue and knowledge database must be separate')
     queue=ReviewQueue(args.queue,create=False,read_only=args.list)
     try:
-        result=queue.entries() if args.list else queue.approve(args.approve_id,args.knowledge_db,as_of=current_day(),approved=args.approve_reviewed)
+        if args.list:result=queue.entries()
+        elif args.refresh_id:result=queue.refresh(args.refresh_id,as_of=current_day(),permission=args.allow_public_research)
+        else:result=queue.approve(args.approve_id,args.knowledge_db,as_of=current_day(),approved=args.approve_reviewed)
     finally:queue.close()
     print(json.dumps(result,ensure_ascii=False,indent=2))
-    return 0 if args.list or result['status'] in ('learned','already_known','already_approved') else 1
+    return 0 if args.list or result['status'] in ('learned','already_known','already_approved','pending_review','already_staged') else 1
 
 if __name__=='__main__':raise SystemExit(main())

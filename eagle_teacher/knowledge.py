@@ -31,12 +31,29 @@ class PublicKnowledge:
         if not r:return dict(status='unknown',value=None,research_needed=True,changed=False)
         value,status,verified,raw,revision=r
         if status!='verified':return dict(status='review_required',value=None,research_needed=True,changed=False)
-        try:age=(date.fromisoformat(as_of)-date.fromisoformat(verified)).days
-        except (ValueError,TypeError):age=-1
-        if not 0<=age<=7:return dict(status='stale',value=None,research_needed=True,changed=False)
-        try:z=reconcile(p,json.loads(raw),self.em,as_of=as_of)
-        except (TypeError,ValueError,KeyError):return dict(status='review_required',value=None,research_needed=True,changed=False)
-        if z['status']!='corroborated' or z['value']!=value:return dict(status='review_required',value=None,research_needed=True,changed=False)
+        # Validate the original reviewed record at its own review date
+        # before using metadata for a recheck. A stale count never becomes
+        # an outward current answer or a vote in a new live research round.
+        try:
+            age=(date.fromisoformat(as_of)-date.fromisoformat(verified)).days
+            if age<0:raise ValueError('future review')
+            rows=json.loads(raw)
+            old=reconcile(p,rows,self.em,as_of=verified)
+        except (TypeError,ValueError,KeyError):
+            return dict(status='review_required',value=None,research_needed=True,changed=False)
+        if old['status']!='corroborated' or old['value']!=value:
+            return dict(status='review_required',value=None,research_needed=True,changed=False)
+        z=reconcile(p,rows,self.em,as_of=as_of)
+        if age>7 or z['status']!='corroborated':
+            # The original evidence was valid; only the later date has
+            # changed. Keep the verified count and safe URLs internal.
+            # Dates on individual captures may expire before verified_at.
+            return dict(status='stale',value=None,research_needed=True,changed=False,
+                        historical_value=value,verified_at=verified,revision=revision,
+                        historical_urls=list(dict.fromkeys(r['url'] for r in old['records']
+                                      if not r['reasons'] and r['value']==value)))
+        if z['value']!=value:
+            return dict(status='review_required',value=None,research_needed=True,changed=False)
         return dict(z,status='remembered_verified',plan=p,verified_at=verified,revision=revision,research_needed=False)
     def learn(self,question,rows,*,as_of,approved=False,origin='external',replace=False,expected_revision=None):
         # Server-side approval is mandatory. A string in a question or webpage
@@ -84,3 +101,4 @@ class PublicKnowledge:
             self.db.commit();return dict(status='learned',value=z['value'],revision=rev,changed=True)
         except Exception:
             self.db.rollback();raise
+
