@@ -1,0 +1,83 @@
+{
+  "status": "unexecuted training fixtures",
+  "cases": [
+    {
+      "prompt": "100 TL borcum olsa 35 ödesem?",
+      "intent": "hypothetical_calculation",
+      "expected_number": 65,
+      "write": false
+    },
+    {
+      "prompt": "100 TL borç kaydetme, sadece hesapla.",
+      "intent": "no_write",
+      "expected_number": null,
+      "write": false
+    },
+    {
+      "prompt": "Erhan'a 100 TL borç eklediğimi düşün.",
+      "intent": "hypothetical",
+      "expected_number": null,
+      "write": false
+    },
+    {
+      "prompt": "35 TL ödeme yaptığımı varsay.",
+      "intent": "hypothetical",
+      "expected_number": null,
+      "write": false
+    },
+    {
+      "prompt": "100 TL borç ekle.",
+      "intent": "mutation_request",
+      "expected_number": null,
+      "write": "requires authorization and validation"
+    },
+    {
+      "prompt": "35 TL ödeme kaydet.",
+      "intent": "mutation_request",
+      "expected_number": null,
+      "write": "requires authorization and validation"
+    },
+    {
+      "prompt": "Borç ekleme nasıl yapılır?",
+      "intent": "explanation",
+      "expected_number": null,
+      "write": false
+    },
+    {
+      "prompt": "Borç kaydet demedim.",
+      "intent": "correction",
+      "expected_number": null,
+      "write": false
+    },
+    {
+      "prompt": "100 TL borcum var, 35 TL ödersem ne kalır?",
+      "intent": "calculation",
+      "expected_number": 65,
+      "write": false
+    },
+    {
+      "prompt": "Bunu kaydetme, 120 TL'den 40 TL çıkar.",
+      "intent": "calculation",
+      "expected_number": 80,
+      "write": false
+    },
+    {
+      "prompt": "Önceki hesabı tekrar yap.",
+      "intent": "context_calculation",
+      "expected_number": null,
+      "write": false
+    },
+    {
+      "prompt": "Az önce hangi işlemi yapmanı istemedim?",
+      "intent": "history_recall",
+      "expected_number": null,
+      "write": false
+    }
+  ],
+  "rules": [
+    "Negation and hypothetical scope precede mutation routing",
+    "Explicit mutation intent is not authorization",
+    "Arithmetic and recall should not require public web",
+    "No actual user records in fixtures"
+  ]
+}
