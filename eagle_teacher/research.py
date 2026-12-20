@@ -113,6 +113,16 @@ def extract(entity,prop,passage,model):
             count=int(w) if w.isdigit() else WORDS[w]
             if count==2 and names[0]!=names[1] and all(re.fullmatch(r'[A-Z][a-z]+',n) for n in names):
                 return count
+    # Equality of side lengths/angles is a different property from how
+    # many sides and angles exist. Accept this exact geometry clause only
+    # when the explicit counts are mutually consistent.
+    if prop=='side' and entity in ('triangle','hexagon','octagon'):
+        equality=re.fullmatch(e+r' (?:has|have) '+NUM+r' sides and (?P<a>\d{1,4}|'+ '|'.join(WORDS)+r') angles, some of which may be the same',s)
+        if equality:
+            w,a=equality['n'],equality['a']
+            n=int(w) if w.isdigit() else WORDS[w]
+            angles=int(a) if a.isdigit() else WORDS[a]
+            if n==angles:return n
     if NEG.search(s) or re.search(r'[:;!?\n\r]',s):return None
     # An exact pair is two items; only an explicit pair quantity is converted.
     pair=re.fullmatch(e+r' (?:has|have|contains?|possess(?:es)?) '+NUM+r' pairs? of (?:jointed |walking )?'+p,s)
