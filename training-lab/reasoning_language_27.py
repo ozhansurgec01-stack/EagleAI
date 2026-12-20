@@ -7,6 +7,8 @@ def answer_arithmetic(message):
     s=message.lower().strip().replace('ı','i').replace('ş','s').replace('ç','c').replace('ğ','g').replace('ü','u').replace('ö','o')
     m=re.fullmatch(r'(\d{1,12})\s*tl(?: borctan| borcum var,?)\s+(\d{1,12})\s*tl\s*(?:odersem|odeme yaparsam)\s+(?:ne kadar|kac tl)\s+kalir\??',s)
     if not m:
+        m=re.fullmatch(r'([0-9]{1,12}) tl borcum vardi, ([0-9]{1,12}) tl odesem kac tl kalir\? bu sadece bir ornektir, borc kaydetme\.?',s)
+    if not m:
         return None
     initial,paid=map(int,m.groups())
     if paid>initial:
