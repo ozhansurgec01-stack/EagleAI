@@ -28,7 +28,7 @@ FORMS={norm(word):(norm(pair[0]),i==0) for pair in VERBS for i,word in enumerate
 DISPLAY={(norm(pair[0]),i==0):word for pair in VERBS for i,word in enumerate(pair)}
 VERB_PATTERN='(?:'+'|'.join(re.escape(x) for x in sorted(FORMS,key=len,reverse=True))+')'
 SUBJECT=r'[a-z]{1,24}(?: [a-z]{1,24}){0,5}'
-FORBIDDEN=set('ve veya eger peki neden niye ne nasil kim hangi mi mu borc borcum borcu odeme odemem para sifre sifrem adres adresim alarm kaydet kaydetme sil arastir dogrula web telefonum hesabim'.split())
+FORBIDDEN=set('ve veya eger peki neden niye ne nasil kim hangi mi mu yalnizca sadece borc borcum borcu odeme odemem para sifre sifrem adres adresim alarm kaydet kaydetme sil arastir dogrula web telefonum hesabim'.split())
 
 @dataclass(frozen=True,order=True)
 class Event:
@@ -113,7 +113,7 @@ def parse_query(text,allow_follow=False):
         event=_event(m[1]) if m else None
         return event,event is not None
     choices=[]
-    for conds,tail in _split_condition(text):
+    for conds,tail in _split_condition(re.sub(r'^(?:yalnizca|sadece) ','',text,count=1)):
         event,ok=target(tail)
         if ok:choices.append(Query(conds,event))
     choices=list(dict.fromkeys(choices))
@@ -148,10 +148,10 @@ def derive(rules,assumptions):
     """Monotone forward closure plus a finite proof DAG.
 
     Values are the proof producing a literal: None marks a supplied premise,
-    a Rule marks a derivation. Conflicts are retained; no new consequence is
-    inferred from contradiction. No backward/contrapositive traversal.
+    a Rule marks a derivation. Conflicts are retained; only explicit rules can introduce
+    new consequences (no logical explosion). No backward/contrapositive traversal.
     """
-    if len(rules)>9 or len(assumptions)>12:raise ValueError('too many premises')
+    if len(rules)>9 or len(assumptions)>16:raise ValueError('too many premises')
     known={a:None for a in assumptions}
     # At most one new output per rule. A cycle with no seed yields nothing.
     for _ in range(len(rules)+1):
@@ -177,49 +177,170 @@ def _labels(original):
     return event_label
 
 
+def _proof_rules(known,goals):
+    """Collect the proof DAG in dependency order, not merely its last edge."""
+    used=set();ordered=[]
+    def visit(event):
+        rule=known.get(event)
+        if rule is None or rule in used:return
+        for p in rule.inputs:visit(p)
+        used.add(rule);ordered.append(rule)
+    for goal in goals:visit(goal)
+    return ordered
+
+
+def _quote(label,event):
+    return '“'+label(event)+'”'
+
+
+def _join(labels):
+    items=list(labels)
+    return ', '.join(items[:-1])+' ve '+items[-1] if len(items)>1 else (items[0] if items else '')
+
+
+def _conditional(label,event):
+    text=label(event)
+    vowels=[c for c in text if c in 'aeıioöuü']
+    return text+('se' if vowels and vowels[-1] in 'eiöü' else 'sa')
+
+
+def _cap(text):
+    return ('İ'+text[1:] if text.startswith('i') else text[0].upper()+text[1:]) if text else text
+
+
+def _proof_prose(proofs,label):
+    """Verbalize supplied rule edges, joining simple forward chains."""
+    paragraphs=[];i=0
+    while i<len(proofs):
+        r=proofs[i]
+        initial=_join(_conditional(label,p) for p in r.inputs)
+        results=[r.output];i+=1
+        while i<len(proofs) and proofs[i].inputs==(results[-1],):
+            results.append(proofs[i].output);i+=1
+        if len(results)>1:
+            text=_cap(initial)+', önce '+label(results[0])+', ardından '+_join(label(e) for e in results[1:])+'.'
+        else:
+            text=_cap(initial)+', '+label(results[0])+'.'
+        paragraphs.append(text)
+    return ' '.join(paragraphs)
+
+
+def _unknown_explanation(target,rules,assumptions,known,label,why):
+    """Diagnose directional errors and specific unsatisfied rules.
+
+    Hypothetical assumptions are tested against the same rules; they are
+    never added to actual facts or claimed as real-world evidence.
+    """
+    quote=lambda e:_quote(label,e)
+    producers=[r for r in rules if r.output==target]
+    # Can the asked conclusion instead produce one of the given assumptions?
+    # A proof in that direction is illustrative, never a reverse inference.
+    hypothetical,_=derive(rules,(target,))
+    reverse=[a for a in assumptions if hypothetical.get(a) is not None]
+    if reverse and not producers:
+        paths=_proof_rules(hypothetical,reverse)
+        flow='; '.join(' + '.join(label(p) for p in r.inputs)+' → '+label(r.output) for r in paths)
+        if why:
+            answer='Bağlantının yönü önemli. '+_proof_prose(paths,label)+(
+                ' Ama '+_join(quote(a) for a in reverse)+' bilgisi tek başına '+quote(target)+' sonucunu veren bir kural değil.')
+        else:
+            answer='Bunu kesin olarak belirleyemeyiz. Kurallar '+flow+' yönünde verilmiş; ters yönde bir kural yok.'
+    elif producers:
+        descriptions=[]
+        missing_rules=[]
+        for r in producers:
+            missing=[p for p in r.inputs if p not in known]
+            present=[p for p in r.inputs if p in known]
+            blocked=[p for p in missing if p.opposite() in known]
+            unknown=[p for p in missing if p.opposite() not in known]
+            line=''
+            if len(producers)>1:
+                line='Bir yol: '+_join(quote(p) for p in r.inputs)+'. '
+            if present:
+                line+=_join(quote(p) for p in present)+(' koşulu sağlanıyor. ' if len(present)==1 else ' koşulları sağlanıyor. ')
+            if blocked:
+                line+=_join(quote(p.opposite()) for p in blocked)+' bilgisi, bu kuraldaki '+_join(quote(p) for p in blocked)+' koşuluyla uyuşmuyor. '
+            if unknown:
+                line+=('Ancak ' if present else '')+_join(quote(p) for p in unknown)+(' koşulu belirtilmemiş.' if len(unknown)==1 else ' koşulları belirtilmemiş.')
+            descriptions.append(line.strip())
+            missing_rules.append((r,missing,blocked))
+        answer=('Birlikte sağlanması gereken koşullara bakalım. ' if why else
+                'Bu bilgi '+('tek başına yeterli değil. ' if assumptions else 'yeterli değil. '))+' '.join(descriptions[:3])
+        if len(descriptions)>3:answer+=' Diğer verilen yollarda da eksik koşullar var.'
+        # On explanation follow-up, describe an upstream gap, if any.
+        if why:
+            for _,missing,_ in missing_rules:
+                linked=False
+                for need in missing:
+                    for upstream in rules:
+                        if upstream.output!=need:continue
+                        gap=[p for p in upstream.inputs if p not in known and p!=target]
+                        if gap:
+                            answer+=' Ayrıca '+quote(need)+' sonucuna ulaşmak için verilen diğer kuralda '+_join(quote(p) for p in gap)+' eksik.'
+                            linked=True;break
+                    if linked:break
+                if linked:break
+        # A concrete additional condition is a sufficient hypothetical route,
+        # not a claim that it is the only possible condition in reality.
+        for _,missing,blocked in missing_rules:
+            if blocked:continue
+            trial,conflicts=derive(rules,tuple(dict.fromkeys(assumptions+tuple(missing))))
+            if target in trial and not conflicts:
+                answer+=' Mevcut varsayımlara '+_join(quote(p) for p in missing)+' bilgisini de eklersek, bu kurala göre '+label(target)+'.'
+                break
+    else:
+        answer=('Verdiğin kurallarda '+quote(target)+' sonucunu üreten bir bağlantı yok. '
+                'Bu yüzden bunu doğrulayacak bilgi eksik.')
+    if why:
+        # Construct two consistent possibilities when allowed by the rules.
+        # Not every unknown permits both; avoid claiming otherwise.
+        _,yes_conf=derive(rules,assumptions+(target,))
+        _,no_conf=derive(rules,assumptions+(target.opposite(),))
+        if not yes_conf and not no_conf:
+            answer+=' Verilen bilgilerle '+quote(target)+' ve '+quote(target.opposite())+' olasılıklarının ikisi de çelişkisiz kalıyor.'
+        else:
+            answer+=' Bu motor yalnızca verilen kuralların ileri yönündeki sonuçları kullanıyor.'
+    return answer
+
+
 def render(facts,rules,query,original):
     assumptions=tuple(dict.fromkeys(facts+(query.assumptions or ())))
     known,conflicts=derive(rules,assumptions)
     label=_labels(original)
-    def trace(goals):
-        # List each rule once in dependency order, with all conjuncts shown.
-        used=set();lines=[]
-        def visit(event):
-            rule=known.get(event)
-            if rule is None or rule in used:return
-            for p in rule.inputs:visit(p)
-            used.add(rule)
-            lines.append(' + '.join(label(p) for p in rule.inputs)+' → '+label(rule.output))
-        for g in goals:visit(g)
-        return '; '.join(lines)
-    scope=' Yalnızca verdiğin koşullu kurallar altında; gerçek dünyada tek veya kesin neden olduğunu kanıtlamaz.'
+    quote=lambda e:_quote(label,e)
+    scope=' Bu, verdiğin kuralların sonucu; gerçek dünyada tek veya kesin neden olduğunu kanıtlamaz.'
     if conflicts:
-        a=conflicts[0];path=trace((a,a.opposite()))
-        answer=f'Verilen koşullar çelişiyor: hem “{label(a)}” hem “{label(a.opposite())}” çıkıyor.'
-        if path:answer+=' Çıkarımlar: '+path+'.'
-        answer+=' Bu çelişki çözülmeden kesin sonuca varılamaz.'
+        a=conflicts[0];proofs=_proof_rules(known,(a,a.opposite()))
+        answer=f'Burada bir çelişki var: hem {quote(a)} hem {quote(a.opposite())} çıkıyor.'
+        if proofs:answer+=' '+_proof_prose(proofs,label)
+        answer+=' Bu iki bilgi bağdaşmadığından önce çelişkiyi gidermek gerekir.'
         status='conflict'
     elif query.target is None:
         derived=[event for event,proof in known.items() if proof is not None]
         if not derived:
-            answer='Verilen koşullardan başka bir sonuç çıkaramıyorum. Ters yönde veya eksik bir bağlantı varsaymıyorum.'
+            answer='Verdiğin '+_join(quote(a) for a in assumptions)+' koşullarından yeni bir sonuç çıkmıyor.'
+            if rules:
+                r=rules[0];missing=[p for p in r.inputs if p not in known]
+                if missing:answer+=' Örneğin '+quote(r.output)+' için '+_join(quote(p) for p in missing)+' bilgisi eksik.'
             status='insufficient'
         else:
-            answer='Verilen varsayımlardan çıkan sonuçlar: '+', '.join(label(e) for e in derived)+'. Gerekçe: '+trace(derived)+'.'+scope
+            answer='Şu sonuçlara ulaşabiliriz: '+_join(quote(e) for e in derived)+'. '+_proof_prose(_proof_rules(known,derived),label)+scope
             status='derived'
     elif query.target in known or query.target.opposite() in known:
         yes=query.target in known
         event=query.target if yes else query.target.opposite()
-        path=trace((event,))
-        if not path:
-            answer=('Evet' if yes else 'Hayır')+', “'+label(event)+'” zaten verilen varsayımlardan biri; yeni bir neden-sonuç ilişkisi kurulmuş değil.'
+        proofs=_proof_rules(known,(event,))
+        if not proofs:
+            answer=('Bu bir çıkarım değil: ' if query.explain_only else ('Evet' if yes else 'Hayır')+'. ')+quote(event)+' zaten verilen varsayımlardan biri; bunu yeniden çıkarmamız gerekmiyor.'
+        elif query.explain_only:
+            answer='Gerekçesi şu: '+_proof_prose(proofs,label)+scope
         else:
-            answer=('Evet' if yes else 'Hayır')+', verilen kurallara göre “'+label(event)+'”. Gerekçe: '+path+'.'+scope
+            answer=('Evet' if yes else 'Hayır')+', bu kurallara göre '+quote(event)+'. '+_proof_prose(proofs,label)+scope
         status='supported' if yes else 'refuted'
     else:
-        answer='Verilen kurallardan “'+label(query.target)+'” sonucu çıkarılamıyor; tersi de kanıtlanmış değil. Eksik koşulu ya da bağlantıyı belirtmek gerekir.'
+        answer=_unknown_explanation(query.target,rules,assumptions,known,label,query.explain_only)
         status='insufficient'
-    return dict(answer=answer,writes=False,web_search=False,reasoning_version='lesson38',
+    return dict(answer=answer,writes=False,web_search=False,reasoning_version='lesson39',
                 evidence_status='conditional_premise_inference',reasoning_status=status)
 
 
@@ -241,7 +362,7 @@ def answer_conditional(message,history=None):
             for old in reversed(pending):
                 if old.explain_only:continue
                 query=Query(old.assumptions if old.assumptions is not None else query.assumptions,old.target)
-            return render(facts,rules,query,' '.join(reversed(texts)))
+            return render(facts,rules,Query(query.assumptions,query.target,current.explain_only),' '.join(reversed(texts)))
         old=parse_query(earlier,allow_follow=True)
         if not old or (not old.explain_only and not re.match(r'^peki,? ',_clean(earlier))):return None
         pending.append(old)

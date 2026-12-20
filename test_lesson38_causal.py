@@ -27,8 +27,8 @@ class Lesson38Causal(unittest.TestCase):
         # Unsupported verb: do not guess at its meaning or silently drop a rule.
         self.assertIsNone(answer_conditional(q))
         a=self.expect(CHAIN,'supported')
-        self.assertIn('sensör çalışır → ışık yanar',a)
-        self.assertIn('ışık yanar → işaret görülür',a)
+        self.assertIn('sensör çalışırsa',a.lower())
+        self.assertIn('ardından işaret görülür',a)
         self.assertIn('tek veya kesin neden',a)
 
     def test_conjunction_missing_and_satisfied(self):
@@ -36,7 +36,7 @@ class Lesson38Causal(unittest.TestCase):
         self.expect(base+'Anahtar açılırsa lamba yanar mı?','insufficient')
         self.expect(base+'Pil çalışırsa lamba yanar mı?','insufficient')
         a=self.expect(base+'Anahtar açılırsa ve pil çalışırsa lamba yanar mı?','supported')
-        self.assertIn('anahtar açılır + pil çalışır → lamba yanar',a)
+        self.assertIn('anahtar açılırsa ve pil çalışırsa, lamba yanar',a.lower())
 
     def test_reverse_and_invalid_negation(self):
         b='Pompa çalışırsa su akar. Su akarsa depo dolar. '
@@ -47,8 +47,8 @@ class Lesson38Causal(unittest.TestCase):
     def test_explicit_negative_and_alternative(self):
         self.expect('Motor çalışmazsa ışık yanmaz. Motor çalışmazsa ışık yanar mı?','refuted')
         a=self.expect('Motor çalışırsa ışık yanar. Pil çalışırsa ışık yanar. Pil çalışırsa ışık yanar mı?','supported')
-        self.assertIn('pil çalışır → ışık yanar',a)
-        self.assertNotIn('motor çalışır →',a)
+        self.assertIn('pil çalışırsa, ışık yanar',a.lower())
+        self.assertNotIn('motor çalışırsa',a.lower())
         self.expect('Motor çalışırsa ışık yanar. Pil çalışırsa ışık yanar. Motor çalışmaz. Pil çalışır. Işık yanar mı?','supported')
 
     def test_conflict_and_unseeded_cycle(self):
@@ -63,7 +63,7 @@ class Lesson38Causal(unittest.TestCase):
         a=self.expect('Neden?','insufficient',history(CHAIN,q))
         self.assertIn('sensör çalışır',a)
         a=self.expect('Peki ışık yanar mı?','supported',history(CHAIN))
-        self.assertIn('sensör çalışır → ışık yanar',a)
+        self.assertIn('sensör çalışırsa',a.lower())
         self.expect('Peki sensör çalışmazsa işaret görülür mü?','insufficient',history(CHAIN))
         self.expect('Neden?','supported',history(CHAIN))
 
@@ -79,7 +79,7 @@ class Lesson38Causal(unittest.TestCase):
             z=local_response(CHAIN)
             t=maybe_answer(CHAIN,mode='serve',web_enabled=True)
             for a in (z,t):
-                self.assertEqual(a['reasoning_version'],'lesson38')
+                self.assertEqual(a['reasoning_version'],'lesson39')
                 self.assertEqual(a['reasoning_status'],'supported')
                 self.assertEqual(a['verification_status'],'conditional_premise_inference')
                 self.assertEqual(a['research_sources'],[]);self.assertFalse(a['web_search'])

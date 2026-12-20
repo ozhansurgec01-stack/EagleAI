@@ -309,7 +309,7 @@ class TeacherApi(unittest.TestCase):
                     history=[]
                     for q,status,phrase in [
                         ('Rüzgar eserse pervane hareket eder. Pervane hareket ederse motor çalışır. Rüzgar eserse motor çalışır mı?','supported','motor çalışır'),
-                        ('Peki motor çalışırsa rüzgar eser mi?','insufficient','çıkarılamıyor'),
+                        ('Peki motor çalışırsa rüzgar eser mi?','insufficient','ters yönde'),
                         ('Neden?','insufficient','rüzgar eser'),
                         ('Peki rüzgar eserse pervane hareket eder mi?','supported','pervane hareket eder'),
                     ]:
@@ -317,11 +317,36 @@ class TeacherApi(unittest.TestCase):
                         z=client.post('/api/sohbet',json={'message':q,'history':history,'defer_images':True})
                         self.assertEqual(z.status_code,200)
                         r=z.get_json();self.assertTrue(r['ok'],r)
-                        self.assertEqual(r['reasoning_version'],'lesson38')
+                        self.assertEqual(r['reasoning_version'],'lesson39')
                         self.assertEqual(r['reasoning_status'],status)
                         self.assertEqual(r['verification_status'],'conditional_premise_inference')
                         self.assertIn(phrase,r['answer'])
                         self.assertFalse(r['web_search']);self.assertEqual(r['research_sources'],[])
                         history.extend([{'role':'user','text':q},{'role':'model','text':r['answer']}])
+
+
+    def test_lesson39_specific_explanation_real_apk_route(self):
+        from eagle_teacher import integration
+        for mode in ('off','serve'):
+            with self.subTest(mode=mode), patch.dict(os.environ,{'EAGLE_TEACHER_MODE':mode,'EAGLE_TEACHER_WEB':'1'}), patch.object(integration,'make_provider',side_effect=AssertionError('local reasoning does not need web')):
+                with self.app.test_client() as client:
+                    history=[]
+                    answers=[]
+                    for q,status,phrase in [
+                        ('Anahtar açılırsa ve pil çalışırsa lamba yanar. Anahtar açılırsa lamba yanar mı?','insufficient','“pil çalışır” koşulu belirtilmemiş'),
+                        ('Peki neden?','insufficient','olasılıklarının ikisi de çelişkisiz'),
+                        ('Peki anahtar açılırsa ve pil çalışırsa lamba yanar mı?','supported','lamba yanar'),
+                        ('Neden?','supported','Gerekçesi şu'),
+                    ]:
+                        response=client.post('/api/sohbet',json={'message':q,'history':history,'defer_images':True})
+                        self.assertEqual(response.status_code,200)
+                        z=response.get_json();self.assertEqual(z['reasoning_version'],'lesson39')
+                        self.assertEqual(z['reasoning_status'],status)
+                        self.assertEqual(z['verification_status'],'conditional_premise_inference')
+                        self.assertIn(phrase,z['answer'])
+                        self.assertFalse(z['web_search']);self.assertEqual(z['research_sources'],[])
+                        self.assertNotIn(z['answer'],answers)
+                        answers.append(z['answer'])
+                        history.extend([{'role':'user','text':q},{'role':'model','text':z['answer']}])
 
 if __name__=='__main__':unittest.main()
