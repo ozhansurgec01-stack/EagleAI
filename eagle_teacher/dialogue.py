@@ -82,7 +82,10 @@ def public_presentation(text):
 
 def public_antecedent(message,history):
     pending=[]
-    for q in previous_questions(message,history):
+    # Android transmits up to 20 recent messages (ten completed turns).
+    # Preserve the topic across that entire bounded window, but still stop
+    # at malformed history or any unrecognized/private/action turn.
+    for q in previous_questions(message,history,limit=10):
         claim=engine.claim_question(q)
         if claim:q=claim[0]
         if engine.slots(q):

@@ -131,6 +131,17 @@ class Lesson42Public(unittest.TestCase):
         self.assertEqual(z['teacher_count']['value'],0)
         for row in z['research_sources']:self.assertIn(row['url'],z['answer'])
 
+    def test_followups_span_full_apk_history_without_crossing_boundaries(self):
+        q='O zaman Venüs?'
+        prior=[MARS,'Kaynaklar ne diyor?','Kısaca söyle',q,'Daha sade anlat']
+        z=self.call('Kaynakların neler?',history(*prior))
+        self.assertEqual(z['teacher_count']['value'],0)
+        self.assertEqual(z['teacher_followup_kind'],'sources')
+        prior+=['Kısaca söyle']*5
+        self.assertEqual(self.call('Kaynakların neler?',history(*prior))['teacher_count']['value'],0)
+        self.assertIsNone(self.call('Kaynakların neler?',history(*prior,'Kısaca söyle')))
+        self.assertIsNone(self.call('Kaynakların neler?',history(*prior,'Alarm kur','Kısaca söyle')))
+
     def test_missing_or_stale_evidence_no_claim_or_new_web(self):
         for q,day in [(MARS,'2026-12-29'),('Bir ahtapot kaç kollu?',DAY)]:
             z=self.call('Kısaca söyle',history(q),as_of=day)
