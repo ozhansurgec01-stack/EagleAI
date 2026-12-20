@@ -109,3 +109,23 @@ class RuntimeArithmeticTests(unittest.TestCase):
         self.assertIn('-site:www.nasa.gov',calls[-1])
         self.assertIn('-site:science.nasa.gov',calls[-1])
         self.assertNotIn('two',calls[-1])
+
+    def test_research_stops_on_conflicting_evidence(self):
+        from eagle_teacher.research import research
+        calls=[]
+        def provider(q):
+            calls.append(q)
+            return [dict(url=url,passage=passage,reviewed=True,retrieved_at='2026-12-20') for url,passage in [('https://www.nasa.gov/a','Mars has two moons.'),('https://www.esa.int/a','Mars has three moons.')]]
+        z=research('Marsın kaç uydusu var?',provider,permission=True,as_of='2026-12-20')
+        self.assertTrue(z['conflict'])
+        self.assertIsNone(z['value'])
+        self.assertEqual(len(calls),1)
+    def test_research_stops_when_independently_corroborated(self):
+        from eagle_teacher.research import research
+        calls=[]
+        def provider(q):
+            calls.append(q)
+            return [dict(url=url,passage=passage,reviewed=True,retrieved_at='2026-12-20') for url,passage in [('https://www.nasa.gov/a','Mars has two moons.'),('https://www.esa.int/a','Mars has 2 moons.')]]
+        z=research('Marsın kaç uydusu var?',provider,permission=True,as_of='2026-12-20')
+        self.assertEqual(z['value'],2)
+        self.assertEqual(len(calls),1)

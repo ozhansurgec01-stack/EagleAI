@@ -219,8 +219,12 @@ def research(question,provider,*,permission=False,planner=None,model=None,as_of)
             if isinstance(got,list):rows.extend(got[:12])
             else:errors.append('invalid_response')
         except Exception:errors.append('provider_error')
-    for q in p['queries'][:2]:collect(q)
-    z=reconcile(p,rows,em,as_of=as_of)
+    # Stop as soon as credible evidence conflicts or independently agrees.
+    for q in p['queries'][:2]:
+        collect(q)
+        z=reconcile(p,rows,em,as_of=as_of)
+        if z.get('conflict') or z['status']=='corroborated':
+            break
     # No majority-shopping when credible sources already disagree.
     if z['status']=='uncertain' and not z.get('conflict'):
         # Target the missing independent publisher, not the preferred number.
