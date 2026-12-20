@@ -142,4 +142,6 @@ class RuntimeArithmeticTests(unittest.TestCase):
         p={'status':'planned','entity':'mars','property':'moon'}
         rows=[dict(url=url,passage=passage,reviewed=True,retrieved_at='2026-12-20') for url,passage in [('https://www.nasa.gov/a','Mars has two moons.'),('https://www.esa.int/a','Mars has 2 moons.')]]
         z=reconcile(p,rows,train(),as_of='2026-12-20')
-        self.assertIn('similar_numeric_excerpt',z['records'][1]['reasons'])
+        self.assertTrue(z['records'][1]['similar_numeric_excerpt'])
+        self.assertEqual(z['records'][1]['reasons'],[])
+        self.assertEqual(z['status'],'corroborated')

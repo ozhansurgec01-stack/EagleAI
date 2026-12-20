@@ -185,7 +185,7 @@ def reconcile(p,rows,model,*,as_of):
     votes=defaultdict(set);records=[];seen=set();numeric_seen=set();publisher_values=defaultdict(set)
     for r in rows[:40]:
         if not isinstance(r,dict):continue
-        url=r.get('url');text=r.get('passage');g=trusted_group(url);why=[];value=None
+        url=r.get('url');text=r.get('passage');g=trusted_group(url);why=[];value=None;similar_numeric_excerpt=False
         if not g:why.append('unknown_publisher')
         if r.get('reviewed') is not True:why.append('not_reviewed')
         # Verification date is retrieval observation, NOT publication date.
@@ -198,11 +198,11 @@ def reconcile(p,rows,model,*,as_of):
             else:
                 fingerprint=' '.join(text.lower().strip().rstrip('.').split())
                 numeric_fingerprint=re.sub(r'\b(?:'+ '|'.join(WORDS)+r')\b',lambda m:str(WORDS[m[0]]),fingerprint)
-                if numeric_fingerprint in numeric_seen and fingerprint not in seen:why.append('similar_numeric_excerpt')
+                similar_numeric_excerpt=numeric_fingerprint in numeric_seen and fingerprint not in seen
                 numeric_seen.add(numeric_fingerprint)
                 if fingerprint in seen:why.append('duplicate_excerpt')
                 else:seen.add(fingerprint);votes[value].add(g);publisher_values[g].add(value)
-        records.append(dict(url=url,publisher=g,value=value,reasons=why))
+        records.append(dict(url=url,publisher=g,value=value,reasons=why,similar_numeric_excerpt=similar_numeric_excerpt))
     conflict=len(votes)>1
     conflicting_publishers=sorted(g for g,values in publisher_values.items() if len(values)>1)
     confirmed=[v for v,gs in votes.items() if len(gs)>=2]
