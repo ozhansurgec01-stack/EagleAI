@@ -461,4 +461,37 @@ class TeacherApi(unittest.TestCase):
                         history.extend([{'role':'user','text':q},{'role':'model','text':z['answer']}])
             self.assertFalse((Path(d)/'public.sqlite').exists())
 
+    def test_lesson43_batch_reasoning_real_apk_route_all_modes(self):
+        from test_lesson43_batch_reasoning import FIRST,SECOND,BATCH
+        with patch('eagle_merkez_motoru.tcmb_doviz_kurlarini_getir',side_effect=AssertionError('logic is not currency')), patch('eagle_teacher.integration.make_provider',side_effect=AssertionError('logic is local')):
+            for mode in ('off','shadow','serve'):
+                with self.subTest(mode=mode), patch.dict(os.environ,{'EAGLE_TEACHER_MODE':mode,'EAGLE_TEACHER_WEB':'1'}), self.app.test_client() as client:
+                    z=client.post('/api/sohbet',json={'message':BATCH,'history':[],'defer_images':True}).get_json()
+                    self.assertTrue(z['ok'],z)
+                    self.assertEqual(z['reasoning_batch_count'],3)
+                    self.assertEqual(z['reasoning_batch_statuses'],['derived','insufficient','insufficient'])
+                    self.assertFalse(z['web_search'])
+                    self.assertNotIn('TCMB',z['answer'])
+                    history=[]
+                    for q,status in [(FIRST,'derived'),(SECOND,'insufficient'),('Neden?','insufficient')]:
+                        z=client.post('/api/sohbet',json={'message':q,'history':history,'defer_images':True}).get_json()
+                        self.assertTrue(z['ok'],z);self.assertEqual(z['reasoning_status'],status)
+                        self.assertFalse(z['web_search'])
+                        history.extend([{'role':'user','text':q},{'role':'model','text':z['answer']}])
+
+    def test_lesson43_currency_guard_in_central_engine(self):
+        from eagle_merkez_motoru import EagleMerkezMotoru
+        from eagle_api import doviz_arama_sorgusu
+        from test_lesson43_batch_reasoning import BATCH
+        with patch('eagle_merkez_motoru.tcmb_doviz_kurlarini_getir',side_effect=AssertionError('not a quote')) as tcmb, patch('urllib.request.urlopen',side_effect=AssertionError('not a quote')) as net:
+            for q in (BATCH,'Depo dolar.','Yağmur yağarsa depo dolar. Depo ne kadar su alır?','Euro nedir?','Dolar neden yükseliyor?'):
+                self.assertEqual(EagleMerkezMotoru.genel_doviz_cevabi(q,[]),(None,0.0))
+                self.assertEqual(doviz_arama_sorgusu(q),q)
+            tcmb.assert_not_called();net.assert_not_called()
+        fake={'tarih':'20.12.2026','kurlar':{'USD':{'alis':50.0,'satis':51.0}}}
+        with patch('eagle_merkez_motoru.tcmb_doviz_kurlarini_getir',return_value=fake):
+            z,confidence=EagleMerkezMotoru.genel_doviz_cevabi('Dolar kuru',[])
+            self.assertIn('TCMB',z);self.assertGreaterEqual(confidence,.95)
+        self.assertIn('1 USD',doviz_arama_sorgusu('250 dolar kaç Türk lirası eder?'))
+
 if __name__=='__main__':unittest.main()

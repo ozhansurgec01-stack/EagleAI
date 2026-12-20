@@ -1478,6 +1478,10 @@ class EagleMerkezMotoru:
         Genel döviz sorgusunda USD, EUR ve GBP değerlerini ayrı ayrı çıkarır.
         Tekil kur sorgularının mevcut akışına dokunmaz.
         """
+        from eagle_teacher.currency_intent import currency_quote_requested
+        if not currency_quote_requested(mesaj):
+            return None, 0.0
+
         mesaj_norm = cls.normalize(mesaj)
 
         ekonomi_mekanizma = bool(

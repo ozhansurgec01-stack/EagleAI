@@ -2410,6 +2410,9 @@ def hava_durumu_getir(mesaj):
 
 def doviz_arama_sorgusu(mesaj):
     """Döviz kuru sorularını arama motoru için net sorguya dönüştürür."""
+    from eagle_teacher.currency_intent import currency_quote_requested
+    if not currency_quote_requested(mesaj):
+        return mesaj
     metin = (mesaj or "").casefold().replace("\u0307", "").strip()
 
     para_birimleri = {
