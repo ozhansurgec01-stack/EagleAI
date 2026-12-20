@@ -5,6 +5,7 @@ public slots from user text, never from an assistant's numbers or assertions.
 """
 import re
 from . import research as engine
+from .research_topics import TOPICS as NEW_TOPICS
 from .classifier import norm
 from .followup import classify_followup
 from .reasoning_history import previous_questions
@@ -12,8 +13,11 @@ from .reasoning_history import previous_questions
 LABELS={'mars':'Mars','mercury':'Merkür','venus':'Venüs','solar system':'Güneş Sistemi',
         'insect':'Tipik yetişkin böcek','spider':'Tipik örümcek','hexagon':'Altıgen',
         'octagon':'Sekizgen','triangle':'Üçgen','adult human':'Tipik yetişkin insan'}
+LABELS.update({key:t.label for key,t in NEW_TOPICS.items()})
 PROPERTIES={'moon':'doğal uydu','planet':'gezegen','leg':'bacak','side':'kenar',
             'bone':'kemik','tooth':'diş'}
+
+PROPERTIES['arm']='kol'
 
 def _clean(text):
     if not isinstance(text,str) or len(text)>120 or re.search(r'[\n\r:;"/\\@]',text):return ''
@@ -40,7 +44,8 @@ def transition(text):
             'marsi':'mars','venusu':'venus','merkuru':'mercury',
             'bocegi':'insect','orumcegi':'spider','altigeni':'hexagon',
             'sekizgeni':'octagon','ucgeni':'triangle','gunes sistemini':'solar system',
-            'yetiskin insani':'adult human'}.get(m[1])
+            'yetiskin insani':'adult human','dunyayi':'earth','ahtapotu':'octopus',
+            'besgeni':'pentagon','yedigeni':'heptagon','dokuzgeni':'nonagon','ongeni':'decagon'}.get(m[1])
         return ('entity',target) if target else None
     name=m[1].strip()
     target=_entity(name)
