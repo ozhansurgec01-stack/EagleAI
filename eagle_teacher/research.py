@@ -223,5 +223,12 @@ def research(question,provider,*,permission=False,planner=None,model=None,as_of)
     z=reconcile(p,rows,em,as_of=as_of)
     # No majority-shopping when credible sources already disagree.
     if z['status']=='uncertain' and not z.get('conflict'):
-        collect(p['queries'][2]);z=reconcile(p,rows,em,as_of=as_of)
+        # Target the missing independent publisher, not the preferred number.
+        groups={g for gs in z.get('groups',{}).values() for g in gs}
+        q=p['queries'][2]
+        if len(groups)==1:
+            known=next(iter(groups))
+            domains=sorted(h for h,g in HOSTS.items() if g==known)
+            q+=' '+ ' '.join('-site:'+h for h in domains)
+        collect(q);z=reconcile(p,rows,em,as_of=as_of)
     return dict(plan=p,provider_calls=len(calls),queries_used=calls,provider_errors=errors,**z)

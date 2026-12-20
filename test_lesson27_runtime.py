@@ -96,3 +96,16 @@ class RuntimeArithmeticTests(unittest.TestCase):
         self.assertTrue(z['conflict'])
         self.assertEqual(z['conflicting_publishers'],['NASA'])
         self.assertIsNone(z['value'])
+
+    def test_research_retry_seeks_independent_publisher(self):
+        from eagle_teacher.research import research
+        calls=[]
+        def provider(q):
+            calls.append(q)
+            return [dict(url='https://www.nasa.gov/a',passage='Mars has two moons.',reviewed=True,retrieved_at='2026-12-20')]
+        z=research('Marsın kaç uydusu var?',provider,permission=True,as_of='2026-12-20')
+        self.assertEqual(z['status'],'uncertain')
+        self.assertEqual(len(calls),3)
+        self.assertIn('-site:www.nasa.gov',calls[-1])
+        self.assertIn('-site:science.nasa.gov',calls[-1])
+        self.assertNotIn('two',calls[-1])
