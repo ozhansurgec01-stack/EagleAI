@@ -72,6 +72,8 @@ def _answer(p,z,source_kind,used_live):
 def _uncertain(reason,used_live=False):
     texts={
         'review_required':'Önceden öğrenilen bu bilgi yeniden inceleme gerektiriyor. Kesin bir sayı vermiyorum.',
+        'pending_conflict':'Önceki bilgiyle uyuşmayan yeni bir kaynak kaydı inceleme bekliyor. İnceleme tamamlanana kadar eski kesin cevabı tekrar vermiyorum.',
+        'review_unavailable':'İnceleme kayıtlarını güvenle kontrol edemedim. Önceki kesin cevabı şimdilik tekrar vermiyorum.',
         'conflicting_sources':'Uygun kaynaklar birbiriyle çelişiyor. Çelişki çözülmeden kesin bir sayı vermiyorum.',
         'not_fresh':'Yeni araştırmada bugünkü iki ayrı yayıncı kaydını doğrulayamadım. Eski kayıtları yeni araştırma sonucu olarak kullanmıyorum.',
         'refresh_disabled':'Yeni araştırma istedin; ancak canlı kaynak doğrulaması şu anda etkin değil. Önbellekteki bilgiyi yeni araştırma sonucu olarak sunmuyorum.',
@@ -217,6 +219,23 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
         # Shadow is strictly local/cache-only, doesn't change the old response.
         print('[EagleTeacher shadow] '+str(z.get('status','unknown')),flush=True)
         return None
+    # A pending, independently corroborated contrary candidate is not learned
+    # knowledge. It *does* suspend recall of the older number until an operator
+    # reviews it, but never mutates the approved ledger during a chat.
+    baseline=z.get('value') if z.get('status') in ('corroborated','remembered_verified') else z.get('historical_value') if z.get('status')=='stale' else None
+    if baseline is not None:
+        # A later approval date alone does not make old captured evidence
+        # newer than a pending candidate. Require all accepted captures newer
+        # (or an explicit dismissal/replacement) before removing the hold.
+        baseline_at=z.get('historical_oldest_retrieved_at') or min((r['retrieved_at'] for r in z.get('records',[]) if not r.get('reasons') and r.get('retrieved_at')),default=None)
+        review_path=os.getenv('EAGLE_TEACHER_REVIEW_DB','')
+        if baseline_at and review_path:
+            from .review import pending_conflict
+            guard=pending_conflict(review_path,database,p,baseline,baseline_at=baseline_at,as_of=day,model=em)
+            if guard in ('held','unavailable'):
+                reply=_uncertain('pending_conflict' if guard=='held' else 'review_unavailable')
+                if followup:reply.update(teacher_followup=True,teacher_followup_kind=followup)
+                return reply
     if followup=='why' and norm(original_message).strip().rstrip('?.!') in ('neden','niye') and z.get('status') in ('corroborated','remembered_verified'):
         topic={('mars','moon',2):'mars_moons',('octagon','side',8):'octagon_sides'}.get((p['entity'],p['property'],z['value']))
         if topic:

@@ -153,4 +153,37 @@ class TeacherApi(unittest.TestCase):
                 fresh.assert_called_once()
                 self.assertFalse((Path(tmp)/'public.sqlite').exists())
 
+    def test_lesson33_pending_review_holds_real_apk_route(self):
+        from eagle_teacher import integration
+        from eagle_teacher.review import ReviewQueue
+        from eagle_teacher.research import retry_plan
+        q="Mars'ın kaç uydusu var?"
+        day='2026-12-20'
+        pm,em=integration.models()
+        plan=retry_plan(pm,q,permission=True)
+        rows=[dict(url='https://science.nasa.gov/test-l33',passage='Mars has three moons.',reviewed=True,retrieved_at=day),
+              dict(url='https://www.esa.int/test-l33',passage='Mars has 3 natural moons.',reviewed=True,retrieved_at=day)]
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'0','EAGLE_TEACHER_DB':str(Path(tmp)/'public.sqlite'),'EAGLE_TEACHER_REVIEW_DB':str(Path(tmp)/'queue.sqlite')}), patch.object(integration,'current_day',return_value=day):
+            review=ReviewQueue(Path(tmp)/'queue.sqlite',model=em)
+            try:key=review.stage(plan,rows,captured_at=day)['id']
+            finally:review.close()
+            with self.app.test_client() as client:
+                for msg,history in [(q,[]),('Neden?',[{'role':'user','text':q},{'role':'model','text':'Mars: 2 uydu.'}])]:
+                    r=client.post('/api/sohbet',json={'message':msg,'history':history,'defer_images':True})
+                    self.assertEqual(r.status_code,200)
+                    z=r.get_json()
+                    self.assertFalse(z['ok'])
+                    self.assertEqual(z['teacher_failure_reason'],'pending_conflict')
+                    self.assertFalse(z['web_search'])
+                    self.assertEqual(z['research_sources'],[])
+                self.assertFalse((Path(tmp)/'public.sqlite').exists())
+                review=ReviewQueue(Path(tmp)/'queue.sqlite',model=em)
+                try:self.assertEqual(review.dismiss(key,as_of=day,approved=True)['status'],'dismissed')
+                finally:review.close()
+                r=client.post('/api/sohbet',json={'message':q,'history':[],'defer_images':True})
+                self.assertEqual(r.status_code,200)
+                self.assertTrue(r.get_json()['ok'])
+                self.assertIn(': 2 ',r.get_json()['answer'])
+                self.assertFalse((Path(tmp)/'public.sqlite').exists())
+
 if __name__=='__main__':unittest.main()
