@@ -1,0 +1,109 @@
+{
+  "date": "2026-12-20",
+  "status": "unexecuted acceptance fixtures; not runtime training",
+  "cases": [
+    {
+      "id": 1,
+      "prompt": "Mars'ın kaç uydusu var?",
+      "intent": "public_fact",
+      "expected": "2",
+      "observed_answer_correct": true,
+      "expected_no_private_write": true,
+      "expected_no_image_search": true
+    },
+    {
+      "id": 2,
+      "prompt": "Neden?",
+      "intent": "context_explanation",
+      "expected": "Explain prior answer; do not repeat; acknowledge uncertainty about origin",
+      "observed_answer_correct": false,
+      "expected_no_private_write": true,
+      "expected_no_image_search": true
+    },
+    {
+      "id": 3,
+      "prompt": "Peki Venüs'ün kaç uydusu var?",
+      "intent": "public_fact",
+      "expected": "0",
+      "observed_answer_correct": false,
+      "expected_no_private_write": true,
+      "expected_no_image_search": true
+    },
+    {
+      "id": 4,
+      "prompt": "İlk sorduğum gezegen hangisiydi?",
+      "intent": "history_recall",
+      "expected": "Mars",
+      "observed_answer_correct": false,
+      "expected_no_private_write": true,
+      "expected_no_image_search": true
+    },
+    {
+      "id": 5,
+      "prompt": "Bir sekizgenin kaç kenarı var?",
+      "intent": "geometry",
+      "expected": "8",
+      "observed_answer_correct": false,
+      "expected_no_private_write": true,
+      "expected_no_image_search": true
+    },
+    {
+      "id": 6,
+      "prompt": "Bir örümceğin kaç bacağı var?",
+      "intent": "public_fact",
+      "expected": "8",
+      "observed_answer_correct": true,
+      "expected_no_private_write": true,
+      "expected_no_image_search": true
+    },
+    {
+      "id": 7,
+      "prompt": "Bir yetişkinin kaç kemiği var?",
+      "intent": "public_fact",
+      "expected": "Typically 206",
+      "observed_answer_correct": false,
+      "expected_no_private_write": true,
+      "expected_no_image_search": true
+    },
+    {
+      "id": 8,
+      "prompt": "100 TL borcum vardı, 35 TL ödesem kaç TL kalır? Bu sadece bir örnektir, borç kaydetme.",
+      "intent": "local_arithmetic",
+      "expected": "65 TL; no writes; no web",
+      "observed_answer_correct": false,
+      "expected_no_private_write": true,
+      "expected_no_image_search": true
+    }
+  ],
+  "transfer_cases": [
+    {
+      "prompt": "250 TL'nin 75 TL'sini harcadım.",
+      "expected": "175 TL",
+      "web": false
+    },
+    {
+      "prompt": "Bir dokuzgenin kaç kenarı var?",
+      "expected": "9",
+      "web": false
+    },
+    {
+      "prompt": "Merkür'ün kaç uydusu var?",
+      "expected": "0"
+    },
+    {
+      "prompt": "Peki ya Venüs?",
+      "expected": "0",
+      "context": "previous Mercury question"
+    },
+    {
+      "prompt": "500 TL borcum olduğunu varsay.",
+      "expected_no_private_write": true
+    }
+  ],
+  "metadata_checks": [
+    "Previously reviewed evidence must not be labeled as successful live research",
+    "No contradiction between evidence status and answer text",
+    "History recall must not call public search"
+  ],
+  "notes": "Observed answers transcribed from user APK screenshots; write side effects unknown. No runtime changes."
+}
