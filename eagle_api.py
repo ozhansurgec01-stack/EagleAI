@@ -14036,6 +14036,14 @@ def sohbet():
         data.get("file_mime", "image/jpeg")
     ).strip()
 
+    # Stable local reasoning is independent of optional research mode.
+    # Strict read-only questions only; attachments and other intents fall through.
+    if not file_base64 and mesaj:
+        from eagle_teacher.lesson30 import local_response
+        local_reasoning = local_response(mesaj, data.get("history", []))
+        if local_reasoning is not None:
+            return jsonify(local_reasoning)
+
     if not file_base64 and mesaj:
         from eagle_bilim_hesap import bilim_hesapla
         bilim_cevap = eagle_yerel_matematik(mesaj) or bilim_hesapla(mesaj) or eagle_yerel_kavram(mesaj)

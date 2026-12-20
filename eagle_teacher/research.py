@@ -9,6 +9,7 @@ from collections import defaultdict
 from urllib.parse import urlsplit
 from datetime import date
 from .classifier import load,norm
+from .evidence_matching import excerpt_key,select_evidence
 
 def train_planner():
     return load(Path(__file__).with_name('teacher_public_weights.json.gz'),'research_intent')
@@ -33,6 +34,7 @@ TOPICS={
 }
 PROPS={'moon':('uydu','uydusu','uyduya','uydudan'),'planet':('gezegen','gezegeni','gezegene','gezegenden'),'leg':('bacak','bacagi','bacaga','bacaktan'),'side':('kenar','kenari','kenara','kenardan'),'bone':('kemik','kemigi','kemige','kemikten','kemikleri'),'tooth':('dis','disi','dise','disten','disleri')}
 TAIL=r'(?:var|vardir|sahip|sahiptir|olur|olusur|bulunur|bulunmaktadir)'
+REFRESH_SUFFIX=re.compile(r'[?.!]\s+(?:yeniden (?:arastir|dogrula)|(?:guncel|bugunku) kaynaklardan (?:arastir|dogrula))[?.!]?$')
 SOURCE_SUFFIX=re.compile(
     r'[?.!]\s+(?:guvenilir |resmi )?kaynak(?:larini|lari|larini da|lari da)? '
     r'(?:goster|belirt|ver)(?:ir misin|ebilir misin)?[?.!]?$'
@@ -61,9 +63,16 @@ def public_question_parts(text):
     t=norm(text).strip()
     t=re.sub(r"(?<=\w)['’](?=\w)",'',t)
     t=re.sub(r'^peki,? ', '', t, count=1)
-    suffix=SOURCE_SUFFIX.search(t)
+    suffix=REFRESH_SUFFIX.search(t) or SOURCE_SUFFIX.search(t)
     if suffix:t=t[:suffix.start()]
     return t.rstrip('?.!').strip(),bool(suffix)
+
+def refresh_followup_requested(text):
+    if not isinstance(text,str) or len(text)>100:return False
+    return bool(re.fullmatch(r'(?:yeniden (?:arastir|dogrula)|(?:guncel|bugunku) kaynaklardan (?:arastir|dogrula))[?.!]?',norm(text).strip()))
+
+def refresh_requested(text):
+    return isinstance(text,str) and len(text)<=240 and bool(REFRESH_SUFFIX.search(norm(text).strip())) and slots(text) is not None
 
 def _count_forms():
     # Precompute the finite grammar once. Do not cache raw user messages.
@@ -208,9 +217,21 @@ def extract(entity,prop,passage,model):
         if not m:continue
         # Only benign enumerations with no further competing same property counts.
         tail=s[m.end():]
-        if tail and not (tail.startswith(',') or tail.startswith(' and ')):continue
-        if tail and re.search(r'\b'+p+r'\b',tail):continue
-        w=m['n'];values.append(int(w) if w.isdigit() else WORDS[w])
+        w=m['n'];n=int(w) if w.isdigit() else WORDS[w]
+        if tail:
+            if prop in ('moon','planet'):
+                # A named enumeration must have exactly the stated number of
+                # distinct names; no arbitrary qualifier after the count.
+                raw=' '.join(passage.strip().split()).rstrip('.')
+                proper_tail=raw[m.end():]
+                if not re.fullmatch(r', [A-Z][a-z]+(?:, [A-Z][a-z]+)*(?:,? and [A-Z][a-z]+)',proper_tail):continue
+                names=re.findall(r'[A-Z][a-z]+',proper_tail)
+                if len(names)!=n or len(set(names))!=n:continue
+            elif entity=='insect' and prop=='leg':
+                quantity=r'(?:\d{1,4}|'+ '|'.join(WORDS)+r')'
+                if not re.fullmatch(r', '+quantity+r' body segments,? and '+quantity+r' antennae',tail):continue
+            else:continue
+        values.append(n)
     return values[0] if len(set(values))==1 else None
 
 def trusted_group(url):
@@ -219,32 +240,44 @@ def trusted_group(url):
         if z.scheme!='https' or z.username or z.password or z.port or not z.hostname or not z.path or z.netloc.lower()!=z.hostname:return None
         return HOSTS.get(z.hostname)
     except (ValueError,TypeError,AttributeError):return None
-def reconcile(p,rows,model,*,as_of):
+def reconcile(p,rows,model,*,as_of,fresh_only=False):
     if p.get('status')!='planned':return dict(status=p.get('status','unsupported'),value=None,records=[],changed=False)
     try:today=date.fromisoformat(as_of)
     except (ValueError,TypeError):return dict(status='uncertain',value=None,records=[],changed=False)
-    votes=defaultdict(set);records=[];seen=set();numeric_seen=set();publisher_values=defaultdict(set)
+    votes=defaultdict(set);records=[];publisher_values=defaultdict(set)
+    candidates=defaultdict(list);similar_groups=defaultdict(set);fingerprints={}
     for r in rows[:40]:
         if not isinstance(r,dict):continue
-        url=r.get('url');text=r.get('passage');g=trusted_group(url);why=[];value=None;similar_numeric_excerpt=False
+        url=r.get('url');text=r.get('passage');g=trusted_group(url);why=[];value=None
+        retrieved=r.get('retrieved_at')
         if not g:why.append('unknown_publisher')
         if r.get('reviewed') is not True:why.append('not_reviewed')
-        # Verification date is retrieval observation, NOT publication date.
-        try:age=(today-date.fromisoformat(r.get('retrieved_at'))).days
+        # Date describes the retrieval observation, NOT publication date.
+        try:age=(today-date.fromisoformat(retrieved)).days
         except (TypeError,ValueError):age=-1
         if not 0<=age<=7:why.append('stale_retrieval')
+        elif fresh_only and age!=0:why.append('not_fresh_capture')
+        index=len(records)
         if not why:
             value=extract(p['entity'],p['property'],text,model)
             if value is None:why.append('no_exact_count')
             else:
-                fingerprint=' '.join(text.lower().strip().rstrip('.').split())
-                numeric_fingerprint=re.sub(r'\b(?:'+ '|'.join(WORDS)+r')\b',lambda m:str(WORDS[m[0]]),fingerprint)
-                similar_numeric_excerpt=numeric_fingerprint in numeric_seen and fingerprint not in seen
-                numeric_seen.add(numeric_fingerprint)
-                if fingerprint in seen:why.append('duplicate_excerpt')
-                else:seen.add(fingerprint);votes[value].add(g);publisher_values[g].add(value)
-        records.append(dict(url=url,publisher=g,value=value,reasons=why,similar_numeric_excerpt=similar_numeric_excerpt))
-    conflict=len(votes)>1
+                key,exact,numeric=excerpt_key(text,WORDS)
+                candidates[value].append((index,g,key,retrieved,url,text))
+                publisher_values[g].add(value)
+                fingerprints[index]=(exact,numeric)
+                similar_groups[numeric].add(exact)
+        records.append(dict(url=url,publisher=g,value=value,reasons=why,retrieved_at=retrieved,similar_numeric_excerpt=False))
+    for i,(exact,numeric) in fingerprints.items():
+        records[i]['similar_numeric_excerpt']=len(similar_groups[numeric])>1
+    for value,rows_for_value in candidates.items():
+        selected=select_evidence(rows_for_value)
+        for index,g,*_ in rows_for_value:
+            if index in selected:votes[value].add(g)
+            else:records[index]['reasons'].append('duplicate_excerpt')
+    # All qualified claims count for conflict detection, even a shared
+    # excerpt that cannot supply an additional independent publisher vote.
+    conflict=len(candidates)>1
     conflicting_publishers=sorted(g for g,values in publisher_values.items() if len(values)>1)
     confirmed=[v for v,gs in votes.items() if len(gs)>=2]
     answer=confirmed[0] if len(confirmed)==1 and not conflict else None
@@ -263,7 +296,7 @@ def independent_retry_query(plan,publisher):
     if not domains:return None
     return plan['queries'][2]+' '+ ' '.join('-site:'+h for h in domains)
 
-def research(question,provider,*,permission=False,planner=None,model=None,as_of,capture_review=False):
+def research(question,provider,*,permission=False,planner=None,model=None,as_of,capture_review=False,fresh_only=False):
     p=retry_plan(planner or train_planner(),question,permission=permission)
     if p.get('status')!='planned':return dict(plan=p,status=p['status'],value=None,provider_calls=0,changed=False)
     em=model or train();rows=[];calls=[];errors=[]
@@ -277,7 +310,7 @@ def research(question,provider,*,permission=False,planner=None,model=None,as_of,
     # Stop as soon as credible evidence conflicts or independently agrees.
     for q in p['queries'][:2]:
         collect(q)
-        z=reconcile(p,rows,em,as_of=as_of)
+        z=reconcile(p,rows,em,as_of=as_of,fresh_only=fresh_only)
         if z.get('conflict') or z['status']=='corroborated':
             break
     # No majority-shopping when credible sources already disagree.
@@ -288,7 +321,7 @@ def research(question,provider,*,permission=False,planner=None,model=None,as_of,
         if len(groups)==1:
             known=next(iter(groups))
             q=independent_retry_query(p,known) or q
-        collect(q);z=reconcile(p,rows,em,as_of=as_of)
+        collect(q);z=reconcile(p,rows,em,as_of=as_of,fresh_only=fresh_only)
     result=dict(plan=p,provider_calls=len(calls),queries_used=calls,provider_errors=errors,**z)
     # Internal opt-in only. The API response builder never returns these raw
     # evidence candidates. No user questions or assistant claims are stored.

@@ -67,4 +67,143 @@ class TeacherApi(unittest.TestCase):
                 if mode=='off':teacher.assert_not_called()
                 else:teacher.assert_called_once()
 
+    def test_lesson30_local_regression_real_apk_route_all_modes(self):
+        # No mocks for the reasoning or legacy routing. Same JSON as the APK.
+        for mode in ('off','shadow','serve'):
+            with self.subTest(mode=mode), patch.dict(os.environ,{'EAGLE_TEACHER_MODE':mode,'EAGLE_TEACHER_WEB':'0'}):
+                with self.app.test_client() as client:
+                    history=[]
+                    for q, expected, version in [
+                        ("Selin, Duru'dan ağır. Duru, Efe'den ağır. En hafif kimdir?",'Efe.',True),
+                        ('Büyüdükçe kemik sayısı neden azalır?','kaynaşarak',True),
+                        ('14 × 6 kaç eder?','84',False),
+                        ('Peki 9 ile çarparsak?','126',True),
+                        ('6 yerine 9 olsa?','126',True),
+                        ('Peki sonucu 2 ile çarparsak?','252',True),
+                    ]:
+                        with self.subTest(question=q):
+                            r=client.post('/api/sohbet',json={'message':q,'history':history,'defer_images':True})
+                            self.assertEqual(r.status_code,200)
+                            z=r.get_json()
+                            self.assertTrue(z['ok'])
+                            self.assertIn(expected,z['answer'])
+                            self.assertFalse(z['web_search'])
+                            if version:
+                                self.assertEqual(z['reasoning_version'],'lesson30')
+                                self.assertEqual(z['research_status'],'local_answer')
+                                self.assertFalse(z['place_gallery'])
+                                self.assertEqual(z['media_images'],{'images':[]})
+                            if q=='Peki 9 ile çarparsak?':
+                                self.assertIn('756',z['answer'])
+                            history.extend([{'role':'user','text':q},{'role':'model','text':z['answer']}])
+
+    def test_lesson31_inference_and_history_in_real_apk_route(self):
+        for mode in ('off','shadow','serve'):
+            with self.subTest(mode=mode), patch.dict(os.environ,{'EAGLE_TEACHER_MODE':mode,'EAGLE_TEACHER_WEB':'0'}):
+                with self.app.test_client() as client:
+                    history=[]
+                    for q,want,version in [
+                        ('Kıvılcım bir kuştur. Her kuş canlıdır. Hiçbir kuş memeli değildir. Kıvılcım canlı mıdır?','Evet','lesson31'),
+                        ('Peki memeli midir?','Hayır','lesson31'),
+                        ('Peki sürüngen midir?','kanıtlamıyor','lesson31'),
+                        ("Eylül, Selin'den uzun. Selin, Ece'den uzun. En uzun kimdir?",'Eylül.','lesson30'),
+                        ('Peki en kısa kimdir?','Ece.','lesson31'),
+                        ("Peki Ece, Eylül'den uzun mu?",'Hayır.','lesson31'),
+                    ]:
+                        with self.subTest(q=q):
+                            r=client.post('/api/sohbet',json={'message':q,'history':history,'defer_images':True})
+                            self.assertEqual(r.status_code,200)
+                            z=r.get_json()
+                            self.assertTrue(z['ok'])
+                            self.assertIn(want,z['answer'])
+                            self.assertFalse(z['web_search'])
+                            self.assertFalse(z['place_gallery'])
+                            self.assertEqual(z['media_images'],{'images':[]})
+                            self.assertEqual(z['reasoning_version'],version)
+                            if version=='lesson31':
+                                self.assertEqual(z['verification_status'],'premise_inference')
+                            # Deliberately wrong previous response: evidence originates
+                            # only from explicit user premises, never model output.
+                            history.extend([{'role':'user','text':q},{'role':'model','text':'Bilinçli olarak yanlış cevap.'}])
+
+    def test_lesson32_public_refresh_real_route(self):
+        from eagle_teacher import integration
+        q="Mars'ın kaç uydusu var?"
+        day='2026-12-20'
+        def provider(plan,model,*,retrieved_at,known_urls=None):
+            return lambda query: [
+                dict(url='https://science.nasa.gov/test-l32',passage='Mars has two moons.',reviewed=True,retrieved_at=retrieved_at),
+                dict(url='https://www.esa.int/test-l32',passage='Mars has 2 natural moons.',reviewed=True,retrieved_at=retrieved_at)]
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'1','EAGLE_TEACHER_DB':str(Path(tmp)/'public.sqlite'),'EAGLE_TEACHER_REVIEW_DB':''}), patch.object(integration,'current_day',return_value=day),patch.object(integration,'make_provider',side_effect=provider) as fresh:
+            with self.app.test_client() as client:
+                payload={'message':q,'history':[],'defer_images':True}
+                r=client.post('/api/sohbet',json=payload)
+                self.assertEqual(r.status_code,200)
+                z=r.get_json()
+                self.assertTrue(z['ok']);self.assertFalse(z['web_search'])
+                fresh.assert_not_called()
+                payload={'message':'Yeniden araştır.','history':[{'role':'user','text':q},{'role':'model','text':'999'}],'defer_images':True}
+                r=client.post('/api/sohbet',json=payload)
+                self.assertEqual(r.status_code,200)
+                z=r.get_json()
+                self.assertTrue(z['ok']);self.assertTrue(z['web_search'])
+                self.assertEqual(z['teacher_recheck_status'],'agrees')
+                self.assertEqual(z['teacher_source_kind'],'live')
+                self.assertTrue(all(x['retrieved_at']==day for x in z['research_sources']))
+                fresh.assert_called_once()
+                self.assertFalse((Path(tmp)/'public.sqlite').exists())
+
+    def test_lesson33_pending_review_holds_real_apk_route(self):
+        from eagle_teacher import integration
+        from eagle_teacher.review import ReviewQueue
+        from eagle_teacher.research import retry_plan
+        q="Mars'ın kaç uydusu var?"
+        day='2026-12-20'
+        pm,em=integration.models()
+        plan=retry_plan(pm,q,permission=True)
+        rows=[dict(url='https://science.nasa.gov/test-l33',passage='Mars has three moons.',reviewed=True,retrieved_at=day),
+              dict(url='https://www.esa.int/test-l33',passage='Mars has 3 natural moons.',reviewed=True,retrieved_at=day)]
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'0','EAGLE_TEACHER_DB':str(Path(tmp)/'public.sqlite'),'EAGLE_TEACHER_REVIEW_DB':str(Path(tmp)/'queue.sqlite')}), patch.object(integration,'current_day',return_value=day):
+            review=ReviewQueue(Path(tmp)/'queue.sqlite',model=em)
+            try:key=review.stage(plan,rows,captured_at=day)['id']
+            finally:review.close()
+            with self.app.test_client() as client:
+                for msg,history in [(q,[]),('Neden?',[{'role':'user','text':q},{'role':'model','text':'Mars: 2 uydu.'}])]:
+                    r=client.post('/api/sohbet',json={'message':msg,'history':history,'defer_images':True})
+                    self.assertEqual(r.status_code,200)
+                    z=r.get_json()
+                    self.assertFalse(z['ok'])
+                    self.assertEqual(z['teacher_failure_reason'],'pending_conflict')
+                    self.assertFalse(z['web_search'])
+                    self.assertEqual(z['research_sources'],[])
+                self.assertFalse((Path(tmp)/'public.sqlite').exists())
+                review=ReviewQueue(Path(tmp)/'queue.sqlite',model=em)
+                try:self.assertEqual(review.dismiss(key,as_of=day,approved=True)['status'],'dismissed')
+                finally:review.close()
+                r=client.post('/api/sohbet',json={'message':q,'history':[],'defer_images':True})
+                self.assertEqual(r.status_code,200)
+                self.assertTrue(r.get_json()['ok'])
+                self.assertIn(': 2 ',r.get_json()['answer'])
+                self.assertFalse((Path(tmp)/'public.sqlite').exists())
+
+    def test_lesson34_dialogue_on_actual_apk_route(self):
+        from eagle_teacher import integration
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'0','EAGLE_TEACHER_DB':str(Path(d)/'public.sqlite')}), patch.object(integration,'current_day',return_value='2026-12-20'):
+            with self.app.test_client() as client:
+                h=[]
+                for q,expected in [("Mars'ın doğal uydu sayısı nedir?",'Mars: 2'),
+                    ('Peki Merkür?','Merkür: 0'),
+                    ('Kaynakların neler?','Kullandığım kaynak kayıtları'),
+                    ('Az önce Merkür hakkında ne sormuştum?','doğal uydu sayısını')]:
+                    z=client.post('/api/sohbet',json={'message':q,'history':h,'defer_images':True})
+                    self.assertEqual(z.status_code,200)
+                    r=z.get_json();self.assertTrue(r['ok'],r)
+                    self.assertIn(expected,r['answer']);self.assertFalse(r['web_search'])
+                    h.extend([{'role':'user','text':q},{'role':'model','text':'999 fabricated answer'}])
+                with patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'off'}):
+                    z=client.post('/api/sohbet',json={'message':'Son sorum neydi?','history':h[:4],'defer_images':True}).get_json()
+                    self.assertEqual(z['reasoning_version'],'lesson34')
+                    self.assertIn('Merkür',z['answer'])
+                self.assertFalse((Path(d)/'public.sqlite').exists())
+
 if __name__=='__main__':unittest.main()

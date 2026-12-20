@@ -72,15 +72,40 @@ class ReviewQueue:
         self.read_only=read_only
         try:
             tables={row[0] for row in self.db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")}
-            if tables-{'candidates'} or (not create and 'candidates' not in tables):
+            if tables-{'candidates','dismissals'} or (not create and 'candidates' not in tables):
                 raise ValueError('not a dedicated review queue')
             if create and not read_only:
                 self.db.execute('CREATE TABLE IF NOT EXISTS candidates(id TEXT PRIMARY KEY, payload TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ("pending","approved")) DEFAULT "pending")')
                 self.db.commit()
+            if not read_only:
+                self.db.execute('CREATE TABLE IF NOT EXISTS dismissals(id TEXT PRIMARY KEY, dismissed_at TEXT NOT NULL)')
+                self.db.commit()
+            self.has_dismissals=not read_only or 'dismissals' in tables
         except Exception:
             self.db.close();raise
 
     def close(self):self.db.close()
+
+    def _dismissed(self,key):
+        return self.has_dismissals and self.db.execute('SELECT 1 FROM dismissals WHERE id=?',(key,)).fetchone() is not None
+
+    def dismiss(self,key,*,as_of,approved=False):
+        if self.read_only or approved is not True:return {'status':'denied','changed':False}
+        try:date.fromisoformat(as_of)
+        except (TypeError,ValueError):return {'status':'invalid_date','changed':False}
+        with self.db:
+            self.db.execute('BEGIN IMMEDIATE')
+            row=self.db.execute('SELECT payload,status FROM candidates WHERE id=?',(key,)).fetchone()
+            if not row:return {'status':'unknown_candidate','changed':False}
+            if _digest(row[0])!=key:return {'status':'corrupt','changed':False}
+            if row[1]!='pending':return {'status':'already_approved','changed':False}
+            if self._dismissed(key):return {'status':'already_dismissed','changed':False}
+            try:
+                if date.fromisoformat(as_of)<date.fromisoformat(json.loads(row[0])['captured_at']):
+                    return {'status':'invalid_date','changed':False}
+            except (TypeError,ValueError,KeyError):return {'status':'corrupt','changed':False}
+            self.db.execute('INSERT INTO dismissals(id,dismissed_at) VALUES (?,?)',(key,as_of))
+            return {'status':'dismissed','changed':True,'id':key}
 
     def stage(self,plan,rows,*,captured_at):
         if self.read_only:return {'status':'denied','changed':False}
@@ -90,7 +115,7 @@ class ReviewQueue:
         with self.db:
             self.db.execute('BEGIN IMMEDIATE')
             if self.db.execute('SELECT 1 FROM candidates WHERE id=?',(key,)).fetchone():
-                return {'status':'already_staged','id':key,'changed':False}
+                return {'status':'already_dismissed' if self._dismissed(key) else 'already_staged','id':key,'changed':False}
             if self.db.execute('SELECT COUNT(*) FROM candidates').fetchone()[0]>=MAX_CANDIDATES:
                 return {'status':'queue_full','changed':False}
             self.db.execute('INSERT INTO candidates(id,payload) VALUES (?,?)',(key,payload))
@@ -101,7 +126,7 @@ class ReviewQueue:
         for key,payload,status in self.db.execute('SELECT id,payload,status FROM candidates ORDER BY rowid'):
             if _digest(payload)!=key:
                 out.append({'id':key,'status':'corrupt'});continue
-            try:out.append(dict(json.loads(payload),id=key,status=status))
+            try:out.append(dict(json.loads(payload),id=key,status='dismissed' if status=='pending' and self._dismissed(key) else status))
             except (TypeError,ValueError):out.append({'id':key,'status':'corrupt'})
         return out
 
@@ -137,12 +162,14 @@ class ReviewQueue:
             factory=provider_factory or make_provider
             provider=factory(plan,self.model,retrieved_at=as_of,known_urls=links)
             result=research(v['question'],provider,permission=True,planner=pm,model=self.model,
-                            as_of=as_of,capture_review=True)
+                            as_of=as_of,capture_review=True,fresh_only=True)
         except Exception:
             return {'status':'provider_error','changed':False}
         if result.get('conflict'):
             return {'status':'conflicting_sources','changed':False}
         if result['status']!='corroborated':
+            if any('not_fresh_capture' in r.get('reasons',[]) for r in result.get('records',[])):
+                return {'status':'not_fresh','changed':False}
             return {'status':'not_corroborated','changed':False}
         # A refresh is only fresh if every voting capture was actually dated
         # today by the provider. Replaying still-valid old records is not a
@@ -154,10 +181,12 @@ class ReviewQueue:
         return dict(staged,previous_id=key,
                     comparison='agrees' if result['value']==v['value'] else 'changed_requires_review')
 
-    def approve(self,key,knowledge_path,*,as_of,approved=False):
+    def approve(self,key,knowledge_path,*,as_of,approved=False,replace=False,expected_revision=None):
         # A question, webpage, candidate, or network caller cannot grant approval.
         if self.read_only or approved is not True or not _distinct(self.path,knowledge_path):
             return {'status':'denied','changed':False}
+        if replace is True and expected_revision is None:return {'status':'revision_required','changed':False}
+        if expected_revision is not None and (type(expected_revision) is not int or expected_revision<1):return {'status':'revision_mismatch','changed':False}
         with self.db:
             self.db.execute('BEGIN IMMEDIATE')
             row=self.db.execute('SELECT payload,status FROM candidates WHERE id=?',(key,)).fetchone()
@@ -165,11 +194,12 @@ class ReviewQueue:
             payload,status=row
             if _digest(payload)!=key:return {'status':'corrupt','changed':False}
             if status=='approved':return {'status':'already_approved','changed':False}
+            if self._dismissed(key):return {'status':'dismissed','changed':False}
             try:
                 v=json.loads(payload)
                 p={'status':'planned','entity':v['entity'],'property':v['property']}
                 validated=_candidate(p,v['evidence'],self.model,v['captured_at'])
-                if validated!=v:return {'status':'corrupt','changed':False}
+                if validated!=v:return {'status':'policy_recheck_required','changed':False}
                 current=reconcile(p,v['evidence'],self.model,as_of=as_of)
                 if current['status']!='corroborated' or current['value']!=v['value']:
                     return {'status':'stale_or_conflicting','changed':False}
@@ -178,7 +208,7 @@ class ReviewQueue:
             ledger=PublicKnowledge(knowledge_path,model=self.model)
             try:
                 result=ledger.learn(v['question'],v['evidence'],as_of=as_of,
-                      approved=True,origin='trusted_reviewer')
+                      approved=True,origin='trusted_reviewer',replace=replace,expected_revision=expected_revision)
             finally:ledger.close()
             # The existing ledger owns conflict, revision, and replacement rules.
             # Do not mark the candidate approved when learning was rejected.
@@ -186,6 +216,30 @@ class ReviewQueue:
                 self.db.execute('UPDATE candidates SET status="approved" WHERE id=?',(key,))
                 return dict(result,candidate_status='approved')
             return result
+
+def pending_conflict(queue_path,knowledge_path,plan,value,*,baseline_at,as_of,model):
+    # Only an explicitly configured, already-existing separate public queue.
+    # No automatic creation, mutation, or access to raw user memory.
+    if not queue_path:return 'clear'
+    try:
+        if not Path(queue_path).exists() or not _distinct(queue_path,knowledge_path):return 'clear'
+        baseline=date.fromisoformat(baseline_at);today=date.fromisoformat(as_of)
+        with_queue=ReviewQueue(queue_path,model=model,create=False,read_only=True)
+        try:
+            for entry in with_queue.entries():
+                if entry.get('status')=='corrupt':return 'unavailable'
+                if entry.get('status')!='pending' or (entry.get('entity'),entry.get('property'))!=(plan.get('entity'),plan.get('property')):
+                    continue
+                if entry.get('value')==value:continue
+                captured=date.fromisoformat(entry['captured_at'])
+                if not baseline<=captured<=today:continue
+                expected={k:v for k,v in entry.items() if k not in ('id','status')}
+                if _candidate(plan,entry['evidence'],model,entry['captured_at'])==expected:
+                    return 'held'
+        finally:with_queue.close()
+    except (OSError,ValueError,TypeError,KeyError,sqlite3.Error):
+        return 'unavailable'
+    return 'clear'
 
 def stage_live_candidate(queue_path,knowledge_path,plan,rows,*,captured_at,model):
     if not queue_path or not _distinct(queue_path,knowledge_path):return None
@@ -203,12 +257,21 @@ def main():
     commands.add_argument('--list',action='store_true')
     commands.add_argument('--approve-id')
     commands.add_argument('--refresh-id')
+    commands.add_argument('--dismiss-id')
     parser.add_argument('--allow-public-research',action='store_true')
     parser.add_argument('--knowledge-db')
     parser.add_argument('--approve-reviewed',action='store_true')
+    parser.add_argument('--dismiss-reviewed',action='store_true')
+    parser.add_argument('--replace-reviewed',action='store_true')
+    parser.add_argument('--expected-revision',type=int)
     args=parser.parse_args()
     if args.approve_id and (not args.knowledge_db or not args.approve_reviewed):
         parser.error('approval requires --knowledge-db and --approve-reviewed')
+    if args.dismiss_id and not args.dismiss_reviewed:parser.error('dismissal requires --dismiss-reviewed')
+    if args.replace_reviewed and (not args.approve_id or args.expected_revision is None or args.expected_revision<1):
+        parser.error('replacement requires --approve-id and a positive --expected-revision')
+    if args.expected_revision is not None and not args.approve_id:
+        parser.error('--expected-revision requires --approve-id')
     if args.refresh_id and not args.allow_public_research:
         parser.error('refresh requires --allow-public-research')
     if not Path(args.queue).is_file():parser.error('candidate queue does not exist')
@@ -218,9 +281,10 @@ def main():
     try:
         if args.list:result=queue.entries()
         elif args.refresh_id:result=queue.refresh(args.refresh_id,as_of=current_day(),permission=args.allow_public_research)
-        else:result=queue.approve(args.approve_id,args.knowledge_db,as_of=current_day(),approved=args.approve_reviewed)
+        elif args.dismiss_id:result=queue.dismiss(args.dismiss_id,as_of=current_day(),approved=args.dismiss_reviewed)
+        else:result=queue.approve(args.approve_id,args.knowledge_db,as_of=current_day(),approved=args.approve_reviewed,replace=args.replace_reviewed,expected_revision=args.expected_revision)
     finally:queue.close()
     print(json.dumps(result,ensure_ascii=False,indent=2))
-    return 0 if args.list or result['status'] in ('learned','already_known','already_approved','pending_review','already_staged') else 1
+    return 0 if args.list or result['status'] in ('learned','already_known','already_approved','pending_review','already_staged','dismissed','already_dismissed') else 1
 
 if __name__=='__main__':raise SystemExit(main())
