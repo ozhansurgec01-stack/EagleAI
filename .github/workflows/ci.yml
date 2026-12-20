@@ -48,7 +48,7 @@ jobs:
           python eagle_arastirma_test.py
 
       - name: Run conversation and research contract tests
-        run: python -m unittest -v test_conversation_engine_v3 test_research_natural_questions test_research_v7
+        run: python -m unittest -v test_conversation_engine_v3 test_research_natural_questions test_research_v7 test_brain_v2 test_eagle_knowledge_store test_eagle_document_chunks test_eagle_text_index
 
       - name: Verify teacher runtime without third-party packages
         run: python -S -m unittest -v test_eagle_teacher_runtime test_eagle_teacher_hook test_lesson27_runtime

@@ -59,23 +59,28 @@ def multilingual_answer(question, get=None, translate=None):
         # Preserve the original concept; a suffix-stripped form is only a lookup candidate.
         root = re.sub(r"(?:lar|ler)$", "", name, flags=re.I)
         lookup = root if root != name and len(root) >= 3 and " " not in root else name
-        query, ok = translate(lookup, deadline, "tr", "en")
-        if not ok:
-            # Unknown international names can be searched verbatim.
-            if not re.fullmatch(r"[A-Za-z][A-Za-z0-9-]{2,60}", lookup):
-                return None
-            query = lookup
+        # Preserve international names, including multiword and hyphenated titles.
+        # Translation is a secondary candidate, never a prerequisite for lookup.
+        query = lookup
         if time.monotonic() >= deadline:
             return None
-        response = get("https://en.wikipedia.org/w/api.php", params={
-            "action":"query", "format":"json", "generator":"search",
-            "gsrsearch":query, "gsrlimit":5, "gsrnamespace":0, "prop":"extracts|info|pageprops|redirects",
-            "rdlimit":30, "rdnamespace":0, "rdshow":"!fragment",
-            "exintro":1, "explaintext":1, "inprop":"url",
-        }, headers={"User-Agent":"EagleAI/7 research"}, timeout=5)
-        response.raise_for_status()
-        pages = list(response.json().get("query", {}).get("pages", {}).values())
-        page = _select_page(query, pages)
+        def search(query):
+            response = get("https://en.wikipedia.org/w/api.php", params={
+                "action":"query", "format":"json", "generator":"search",
+                "gsrsearch":query, "gsrlimit":5, "gsrnamespace":0, "prop":"extracts|info|pageprops|redirects",
+                "rdlimit":30, "rdnamespace":0, "rdshow":"!fragment",
+                "exintro":1, "explaintext":1, "inprop":"url",
+            }, headers={"User-Agent":"EagleAI/7 research"}, timeout=5)
+            response.raise_for_status()
+            pages = list(response.json().get("query", {}).get("pages", {}).values())
+            page = _select_page(query, pages)
+            return pages, page
+        pages, page = search(query)
+        if page is None and not any("disambiguation" in p.get("pageprops", {}) and _terms(re.sub(r"\s*\(disambiguation\)$", "", p.get("title",""), flags=re.I)) == _terms(query) for p in pages):
+            translated_query, ok = translate(lookup, deadline, "tr", "en")
+            if ok and translated_query.casefold() != query.casefold() and time.monotonic() < deadline:
+                query = translated_query
+                pages, page = search(query)
         if page is None or lookup != name:
             # A disambiguation page is evidence of ambiguity, not a definition.
             terms = _terms(query)

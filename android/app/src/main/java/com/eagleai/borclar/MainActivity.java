@@ -1105,6 +1105,7 @@ public class MainActivity extends Activity {
 
                 h.put("role", item.getString("role"));
                 h.put("text", item.getString("text"));
+                h.put("needs_clarification", item.optBoolean("needs_clarification", false));
 
                 history.put(h);
             }
@@ -1295,6 +1296,7 @@ public class MainActivity extends Activity {
 
                 modelMessage.put("role", "model");
                 modelMessage.put("text", cevap);
+                modelMessage.put("needs_clarification", cevapJson.optBoolean("needs_clarification", false));
 
                 synchronized (gecmis) {
                     gecmis.add(userMessage);
