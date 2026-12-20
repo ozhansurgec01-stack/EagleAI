@@ -129,3 +129,10 @@ class RuntimeArithmeticTests(unittest.TestCase):
         z=research('Marsın kaç uydusu var?',provider,permission=True,as_of='2026-12-20')
         self.assertEqual(z['value'],2)
         self.assertEqual(len(calls),1)
+
+    def test_research_rejects_inconsistent_polygon_evidence(self):
+        from eagle_teacher.research import extract, train
+        model=train()
+        self.assertEqual(extract('octagon','side','An octagon has eight sides and eight angles.',model),8)
+        self.assertIsNone(extract('octagon','side','An octagon has eight sides and seven angles.',model))
+        self.assertIsNone(extract('octagon','side','An octagon has eight sides and seven angles, some of which may be the same.',model))

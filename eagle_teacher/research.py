@@ -123,6 +123,7 @@ def extract(entity,prop,passage,model):
             n=int(w) if w.isdigit() else WORDS[w]
             angles=int(a) if a.isdigit() else WORDS[a]
             if n==angles:return n
+            return None
     if entity=='adult human' and prop=='bone':
         anatomy=re.fullmatch(r'(?:the |an )?adult human skeleton (?:has|contains|consists of) '+NUM+r' bones',s)
         if anatomy:
@@ -139,12 +140,15 @@ def extract(entity,prop,passage,model):
             e+r' (?:is|are) (?:a |an )?'+NUM+r'-sided polygons?(?: \(a flat shape with straight sides\))?',
             r'the regular '+re.escape(entity)+r' is the regular polygon with '+NUM+r' sides(?:, as illustrated above)?',
             e+r' (?:has|have) '+NUM+r' straight sides',
-            e+r' (?:has|have) '+NUM+r' sides and (?:\d{1,4}|'+ '|'.join(WORDS)+r') angles',
+            e+r' (?:has|have) '+NUM+r' sides and (?P<angles>\d{1,4}|'+ '|'.join(WORDS)+r') angles',
         )
         for f in patterns:
             shape=re.fullmatch(f,s)
             if shape:
-                w=shape['n'];return int(w) if w.isdigit() else WORDS[w]
+                w=shape['n'];n=int(w) if w.isdigit() else WORDS[w]
+                angles=shape.groupdict().get('angles')
+                if angles is not None and n!=(int(angles) if angles.isdigit() else WORDS[angles]):return None
+                return n
     # Explicit relative-clause taxonomic definition. No generic noun skipping.
     if entity=='spider':
         s=re.sub(r'^spiders are a group of arachnids that have ', 'spiders have ',s)
