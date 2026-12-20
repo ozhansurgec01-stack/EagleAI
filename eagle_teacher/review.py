@@ -1,0 +1,170 @@
+"""Opt-in, bounded evidence inbox. A candidate is never a learned fact.
+
+Only the service's public-count research path stages corroborated evidence.
+An operator must inspect the exact content-addressed candidate before approval.
+This is a local CLI, not an HTTP endpoint or an authentication mechanism.
+"""
+import argparse
+import hashlib
+import json
+import os
+import sqlite3
+from pathlib import Path
+
+from .knowledge import PublicKnowledge
+from .research import TOPICS,PROPS,slots,reconcile,train
+
+MAX_CANDIDATES=256
+FIELDS=('url','passage','reviewed','retrieved_at')
+
+def _json(value):
+    return json.dumps(value,sort_keys=True,ensure_ascii=False,separators=(',',':'))
+
+def _digest(payload):
+    return hashlib.sha256(payload.encode('utf-8')).hexdigest()
+
+def _distinct(queue_path,knowledge_path):
+    a,b=Path(queue_path).resolve(),Path(knowledge_path).resolve()
+    if a==b:return False
+    if a.exists() and b.exists() and os.path.samefile(a,b):return False
+    return True
+
+def _canonical(plan):
+    if not isinstance(plan,dict) or plan.get('status')!='planned':return None
+    entity,prop=plan.get('entity'),plan.get('property')
+    if entity not in TOPICS or prop not in TOPICS[entity][2]:return None
+    question=f"{TOPICS[entity][0][0]} kac {PROPS[prop][0]} var?"
+    s=slots(question)
+    if not s or s[:2]!=(entity,prop):return None
+    return question
+
+def _candidate(plan,rows,model,captured_at):
+    question=_canonical(plan)
+    if not question or not isinstance(rows,list) or not 2<=len(rows)<=40:return None
+    if any(not isinstance(row,dict) or not isinstance(row.get('url'),str)
+           or len(row['url'])>1000 or not isinstance(row.get('passage'),str)
+           or not 1<=len(row['passage'])<=600 for row in rows):return None
+    z=reconcile(plan,rows,model,as_of=captured_at)
+    if z.get('status')!='corroborated' or z.get('conflict'):return None
+    accepted=[{k:row[k] for k in FIELDS} for row,record in zip(rows,z['records'])
+              if not record['reasons'] and record['value']==z['value']]
+    # Sorting and exact-content hashes prevent duplicate writes, not publisher
+    # voting. Reconciliation is repeated on the actual stored order.
+    accepted.sort(key=_json)
+    checked=reconcile(plan,accepted,model,as_of=captured_at)
+    if checked.get('status')!='corroborated' or checked['value']!=z['value']:return None
+    return {'entity':plan['entity'],'property':plan['property'],'question':question,
+            'value':z['value'],'captured_at':captured_at,'evidence':accepted}
+
+class ReviewQueue:
+    def __init__(self,path,*,model=None,create=True,read_only=False):
+        self.path=Path(path)
+        # Only operator-selected paths; restrict newly created file access.
+        if create and not read_only:
+            try:
+                fd=os.open(self.path,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
+            except FileExistsError:pass
+            else:os.close(fd)
+        mode='ro' if read_only else 'rw'
+        self.db=sqlite3.connect(self.path.resolve().as_uri()+'?mode='+mode,uri=True,timeout=2)
+        self.model=model or train()
+        self.read_only=read_only
+        try:
+            tables={row[0] for row in self.db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")}
+            if tables-{'candidates'} or (not create and 'candidates' not in tables):
+                raise ValueError('not a dedicated review queue')
+            if create and not read_only:
+                self.db.execute('CREATE TABLE IF NOT EXISTS candidates(id TEXT PRIMARY KEY, payload TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ("pending","approved")) DEFAULT "pending")')
+                self.db.commit()
+        except Exception:
+            self.db.close();raise
+
+    def close(self):self.db.close()
+
+    def stage(self,plan,rows,*,captured_at):
+        if self.read_only:return {'status':'denied','changed':False}
+        value=_candidate(plan,rows,self.model,captured_at)
+        if value is None:return {'status':'not_corroborated','changed':False}
+        payload=_json(value);key=_digest(payload)
+        with self.db:
+            self.db.execute('BEGIN IMMEDIATE')
+            if self.db.execute('SELECT 1 FROM candidates WHERE id=?',(key,)).fetchone():
+                return {'status':'already_staged','id':key,'changed':False}
+            if self.db.execute('SELECT COUNT(*) FROM candidates').fetchone()[0]>=MAX_CANDIDATES:
+                return {'status':'queue_full','changed':False}
+            self.db.execute('INSERT INTO candidates(id,payload) VALUES (?,?)',(key,payload))
+            return {'status':'pending_review','id':key,'changed':True}
+
+    def entries(self):
+        out=[]
+        for key,payload,status in self.db.execute('SELECT id,payload,status FROM candidates ORDER BY rowid'):
+            if _digest(payload)!=key:
+                out.append({'id':key,'status':'corrupt'});continue
+            try:out.append(dict(json.loads(payload),id=key,status=status))
+            except (TypeError,ValueError):out.append({'id':key,'status':'corrupt'})
+        return out
+
+    def approve(self,key,knowledge_path,*,as_of,approved=False):
+        # A question, webpage, candidate, or network caller cannot grant approval.
+        if self.read_only or approved is not True or not _distinct(self.path,knowledge_path):
+            return {'status':'denied','changed':False}
+        with self.db:
+            self.db.execute('BEGIN IMMEDIATE')
+            row=self.db.execute('SELECT payload,status FROM candidates WHERE id=?',(key,)).fetchone()
+            if not row:return {'status':'unknown_candidate','changed':False}
+            payload,status=row
+            if _digest(payload)!=key:return {'status':'corrupt','changed':False}
+            if status=='approved':return {'status':'already_approved','changed':False}
+            try:
+                v=json.loads(payload)
+                p={'status':'planned','entity':v['entity'],'property':v['property']}
+                validated=_candidate(p,v['evidence'],self.model,v['captured_at'])
+                if validated!=v:return {'status':'corrupt','changed':False}
+                current=reconcile(p,v['evidence'],self.model,as_of=as_of)
+                if current['status']!='corroborated' or current['value']!=v['value']:
+                    return {'status':'stale_or_conflicting','changed':False}
+            except (KeyError,TypeError,ValueError):
+                return {'status':'corrupt','changed':False}
+            ledger=PublicKnowledge(knowledge_path,model=self.model)
+            try:
+                result=ledger.learn(v['question'],v['evidence'],as_of=as_of,
+                      approved=True,origin='trusted_reviewer')
+            finally:ledger.close()
+            # The existing ledger owns conflict, revision, and replacement rules.
+            # Do not mark the candidate approved when learning was rejected.
+            if result['status'] in ('learned','already_known'):
+                self.db.execute('UPDATE candidates SET status="approved" WHERE id=?',(key,))
+                return dict(result,candidate_status='approved')
+            return result
+
+def stage_live_candidate(queue_path,knowledge_path,plan,rows,*,captured_at,model):
+    if not queue_path or not _distinct(queue_path,knowledge_path):return None
+    # Validate before creating a database. Never stage private/raw questions.
+    if _candidate(plan,rows,model,captured_at) is None:return None
+    queue=ReviewQueue(queue_path,model=model)
+    try:return queue.stage(plan,rows,captured_at=captured_at)
+    finally:queue.close()
+
+def main():
+    from .integration import current_day
+    parser=argparse.ArgumentParser(description='Inspect and explicitly approve public evidence candidates.')
+    parser.add_argument('--queue',required=True)
+    commands=parser.add_mutually_exclusive_group(required=True)
+    commands.add_argument('--list',action='store_true')
+    commands.add_argument('--approve-id')
+    parser.add_argument('--knowledge-db')
+    parser.add_argument('--approve-reviewed',action='store_true')
+    args=parser.parse_args()
+    if args.approve_id and (not args.knowledge_db or not args.approve_reviewed):
+        parser.error('approval requires --knowledge-db and --approve-reviewed')
+    if not Path(args.queue).is_file():parser.error('candidate queue does not exist')
+    if args.knowledge_db and not _distinct(args.queue,args.knowledge_db):
+        parser.error('queue and knowledge database must be separate')
+    queue=ReviewQueue(args.queue,create=False,read_only=args.list)
+    try:
+        result=queue.entries() if args.list else queue.approve(args.approve_id,args.knowledge_db,as_of=current_day(),approved=args.approve_reviewed)
+    finally:queue.close()
+    print(json.dumps(result,ensure_ascii=False,indent=2))
+    return 0 if args.list or result['status'] in ('learned','already_known','already_approved') else 1
+
+if __name__=='__main__':raise SystemExit(main())

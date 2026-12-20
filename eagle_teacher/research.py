@@ -263,7 +263,7 @@ def independent_retry_query(plan,publisher):
     if not domains:return None
     return plan['queries'][2]+' '+ ' '.join('-site:'+h for h in domains)
 
-def research(question,provider,*,permission=False,planner=None,model=None,as_of):
+def research(question,provider,*,permission=False,planner=None,model=None,as_of,capture_review=False):
     p=retry_plan(planner or train_planner(),question,permission=permission)
     if p.get('status')!='planned':return dict(plan=p,status=p['status'],value=None,provider_calls=0,changed=False)
     em=model or train();rows=[];calls=[];errors=[]
@@ -289,5 +289,13 @@ def research(question,provider,*,permission=False,planner=None,model=None,as_of)
             known=next(iter(groups))
             q=independent_retry_query(p,known) or q
         collect(q);z=reconcile(p,rows,em,as_of=as_of)
-    return dict(plan=p,provider_calls=len(calls),queries_used=calls,provider_errors=errors,**z)
+    result=dict(plan=p,provider_calls=len(calls),queries_used=calls,provider_errors=errors,**z)
+    # Internal opt-in only. The API response builder never returns these raw
+    # evidence candidates. No user questions or assistant claims are stored.
+    if capture_review and z['status']=='corroborated' and not z.get('conflict'):
+        eligible=[row for row in rows[:40] if isinstance(row,dict)]
+        result['review_rows']=[{k:row[k] for k in ('url','passage','reviewed','retrieved_at')}
+          for row,decision in zip(eligible,z['records'])
+          if not decision['reasons'] and decision['value']==z['value']]
+    return result
 

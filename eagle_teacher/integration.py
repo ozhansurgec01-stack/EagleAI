@@ -216,11 +216,23 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
         return answer
     if z.get('status')=='review_required':return _uncertain('review_required')
     if z.get('status') not in ('corroborated','remembered_verified') and web_enabled:
+        # Disabled unless the operator specifies a separate queue path.
+        # Only the built-in publisher provider is allowed to stage evidence.
+        review_path=os.getenv('EAGLE_TEACHER_REVIEW_DB','') if provider_factory is None else ''
         try:
             provider=(provider_factory or (lambda plan,model,day:make_provider(plan,model,retrieved_at=day)))(p,em,day)
-            z=engine.research(message,provider,permission=True,planner=pm,model=em,as_of=day)
+            z=engine.research(message,provider,permission=True,planner=pm,model=em,as_of=day,capture_review=bool(review_path))
             used_live=bool(z.get('provider_calls'));kind='live'
         except Exception:return _uncertain('provider_error')
+        if review_path and z.get('review_rows'):
+            try:
+                from .review import stage_live_candidate
+                staged=stage_live_candidate(review_path,database,p,z['review_rows'],captured_at=day,model=em)
+                if staged and staged['status']=='queue_full':
+                    print('[EagleTeacher review queue] full',flush=True)
+            except (OSError,ValueError,TypeError,sqlite3.Error) as exc:
+                # Queue failures cannot erase an otherwise corroborated answer.
+                print('[EagleTeacher review queue]',type(exc).__name__,flush=True)
     if z.get('status') not in ('corroborated','remembered_verified'):
         # Only stable local knowledge, never override conflicting or stale evidence,
         # explicit verification requests, or a ledger decision.
