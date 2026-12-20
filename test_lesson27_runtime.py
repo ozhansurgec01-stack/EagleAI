@@ -16,3 +16,13 @@ class RuntimeArithmeticTests(unittest.TestCase):
         self.assertIn('206',maybe_answer('Bir yetişkinin kaç kemiği var?',mode='serve')['answer'])
     def test_venus(self):
         self.assertIn('0',maybe_answer("Peki Venüs'ün kaç uydusu var?",mode='serve')['answer'])
+
+    def test_bones_live_configuration_uses_local_knowledge(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as d:
+            r=maybe_answer('Bir yetişkinin kaç kemiği var?',mode='serve',web_enabled=True,db_path=Path(d)/'missing.sqlite',provider_factory=lambda *args:self.fail('no web needed'))
+            self.assertIn('206',r['answer'])
+            self.assertFalse(r['web_search'])
+            self.assertEqual(r['verification_status'],'local_knowledge')
+            self.assertFalse(r['place_gallery'])

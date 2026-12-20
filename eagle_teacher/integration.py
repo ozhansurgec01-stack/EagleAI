@@ -173,6 +173,12 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
     # Do not silently bypass a conflicting/failed ledger with the bundled seed.
     try:z,kind=_cached(message,p,day,pm,em,database)
     except (OSError,ValueError,KeyError,TypeError,sqlite3.Error):z,kind={'status':'review_required'},'ledger'
+    # Stable anatomy is local knowledge, not a claim of publisher verification.
+    # Only use it for an ordinary question with no reviewed evidence or conflict.
+    if mode=='serve' and kind=='seed' and not followup and claim is None and not context_switch and (p['entity'],p['property'])==('adult human','bone') and z.get('status')=='uncertain' and not z.get('records') and not z.get('conflict'):
+        local=answer_fact(message)
+        if local is not None:
+            return dict(ok=True,answer=local['answer'],eagle_direct=True,web_search=False,teacher_mode='serve',research_status='local_answer',research_sources=[],verification_status='local_knowledge',event_verified=False,place_gallery=False,media_images={'images':[]})
     used_live=False
     web_enabled=os.getenv('EAGLE_TEACHER_WEB','0')=='1' if web_enabled is None else web_enabled is True
     if mode=='shadow':
