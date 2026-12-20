@@ -96,20 +96,23 @@ jobs:
 
       - name: Probe teacher public-count provider (live diagnostic)
         if: always()
-        timeout-minutes: 2
+        timeout-minutes: 4
         run: |
           python -u - <<'PY'
           from eagle_teacher.integration import current_day, models
           from eagle_teacher import research
           from eagle_teacher.provider import make_provider
-          q = "Mars kaç uydusu var?"
           pm, em = models()
           day = current_day()
-          plan = research.retry_plan(pm, q, permission=True)
-          provider = make_provider(plan, em, retrieved_at=day, diagnostic=True)
-          result = research.research(q, provider, permission=True, planner=pm, model=em, as_of=day)
-          print("Teacher live status:", result["status"], "publisher groups:", result.get("groups", {}))
-          assert result["status"] == "corroborated" and result["value"] == 2, "Live sources insufficient; do not enable EAGLE_TEACHER_WEB"
+          failures = []
+          for q, expected in (("Mars kaç uydusu var?", 2), ("Bir sekizgenin kaç kenarı var?", 8), ("Bir üçgenin kaç kenarı var?", 3)):
+              plan = research.retry_plan(pm, q, permission=True)
+              provider = make_provider(plan, em, retrieved_at=day, diagnostic=True)
+              result = research.research(q, provider, permission=True, planner=pm, model=em, as_of=day)
+              print("Teacher live status:", q, result["status"], "value:", result["value"], "publisher groups:", result.get("groups", {}))
+              if result["status"] != "corroborated" or result["value"] != expected:
+                  failures.append(q)
+          assert not failures, failures
           PY
 
   android-compile:

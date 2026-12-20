@@ -83,10 +83,29 @@ def _public_antecedent(message,history):
     if not q or not engine.slots(q):return None
     return q
 
+def _first_planet(message,history):
+    phrase=norm(message).strip().rstrip('?.!').strip()
+    if phrase not in {'ilk sordugum gezegen hangisiydi','ilk hangi gezegeni sordum'}:return None
+    # APK sends only the last 20 messages. Never claim to recall all history.
+    if not isinstance(history,list):history=[]
+    for row in history[-20:]:
+        if not isinstance(row,dict) or row.get('role')!='user':continue
+        q=row.get('text',row.get('content'))
+        if not isinstance(q,str) or len(q)>240:continue
+        slot=engine.slots(q)
+        if slot and slot[0] in ('mars','venus','mercury'):
+            return dict(ok=True,answer=f'Bana ulaşan sohbet geçmişindeki tanıdığım gezegen sorularının ilki {LABELS[slot[0]]} hakkındaydı.',eagle_direct=True,web_search=False,teacher_mode='serve',teacher_context=True)
+    return dict(ok=False,answer='Bana ulaşan sohbet geçmişinde hangi gezegeni ilk sorduğunu belirleyemedim.',eagle_direct=True,web_search=False,teacher_mode='serve',teacher_context=True)
+
 def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db_path=None,provider_factory=None):
     mode=os.getenv('EAGLE_TEACHER_MODE','off') if mode is None else mode
     if mode not in ('shadow','serve'):return None
     if not isinstance(message,str) or len(message)>240:return None
+    context=_first_planet(message,history)
+    if context is not None:return context if mode=='serve' else None
+    proposed=engine.claim_question(message)
+    if proposed:message,claim=proposed
+    else:claim=None
     followup=False
     if not engine.slots(message):
         previous=_public_antecedent(message,history)
@@ -119,4 +138,9 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
             used_live=bool(z.get('provider_calls'));kind='live'
         except Exception:return _uncertain('provider_error')
     if z.get('status') not in ('corroborated','remembered_verified'):return _uncertain(z.get('status'),used_live)
-    return _answer(p,z,kind,used_live)
+    answer=_answer(p,z,kind,used_live)
+    if claim is not None and answer.get('ok'):
+        matches=claim==z['value']
+        answer['teacher_claim_verified']=matches
+        answer['answer']=('Evet, verdiğin sayı doğrulandı. ' if matches else 'Hayır, verdiğin sayı doğrulanmış sonuçla uyuşmuyor. ')+answer['answer']
+    return answer
