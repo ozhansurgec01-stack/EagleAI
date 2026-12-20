@@ -1,0 +1,126 @@
+{
+  "training_sentences": 182,
+  "added": 50,
+  "tests": {
+    "fresh": {
+      "old": {
+        "correct": 14,
+        "total": 20,
+        "wrong_definite": 0,
+        "predictions": [
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown",
+          "refuted",
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown",
+          "supported",
+          "supported",
+          "supported",
+          "supported",
+          "unknown",
+          "unknown"
+        ]
+      },
+      "new": {
+        "correct": 20,
+        "total": 20,
+        "wrong_definite": 0,
+        "predictions": [
+          "supported",
+          "supported",
+          "conflict",
+          "supported",
+          "unknown",
+          "unknown",
+          "unknown",
+          "supported",
+          "refuted",
+          "conflict",
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown",
+          "supported",
+          "supported",
+          "supported",
+          "supported",
+          "unknown",
+          "unknown"
+        ]
+      }
+    },
+    "previous_regression": {
+      "old": {
+        "correct": 23,
+        "total": 24,
+        "wrong_definite": 1,
+        "predictions": [
+          "supported",
+          "unknown",
+          "unknown",
+          "supported",
+          "unknown",
+          "supported",
+          "unknown",
+          "refuted",
+          "refuted",
+          "supported",
+          "unknown",
+          "conflict",
+          "supported",
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown",
+          "supported",
+          "supported",
+          "refuted",
+          "unknown",
+          "unknown",
+          "unknown"
+        ]
+      },
+      "new": {
+        "correct": 24,
+        "total": 24,
+        "wrong_definite": 0,
+        "predictions": [
+          "supported",
+          "unknown",
+          "unknown",
+          "supported",
+          "unknown",
+          "supported",
+          "unknown",
+          "refuted",
+          "refuted",
+          "supported",
+          "unknown",
+          "conflict",
+          "conflict",
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown",
+          "supported",
+          "supported",
+          "refuted",
+          "unknown",
+          "unknown",
+          "unknown"
+        ]
+      }
+    }
+  }
+}

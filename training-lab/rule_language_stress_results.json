@@ -1,0 +1,1668 @@
+{
+  "correct": 14,
+  "total": 20,
+  "wrong_definite": 3,
+  "cases": [
+    {
+      "name": "quoted hypothetical",
+      "expected": "unknown",
+      "messages": [
+        "Örnek olsun diye \"ışık açık\" dedim, gerçek bilgi değil.",
+        "Işık açık mı?"
+      ],
+      "result": {
+        "status": "unknown",
+        "answer": {
+          "status": "unknown",
+          "support": null,
+          "refutation": null
+        },
+        "facts": [],
+        "rules": [],
+        "trace": [
+          {
+            "kind": "unknown",
+            "tokens": [
+              "ornek",
+              "olsun",
+              "diye",
+              "\"",
+              "isik",
+              "acik",
+              "\"",
+              "dedim",
+              ",",
+              "gercek",
+              "bilgi",
+              "degil",
+              "."
+            ],
+            "tags": [
+              "O",
+              "O",
+              "O",
+              "O",
+              "O",
+              "O",
+              "O",
+              "O",
+              "O",
+              "O",
+              "O",
+              "O",
+              "O"
+            ],
+            "status": "unknown"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "isik",
+              "acik",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "isik acik"
+          }
+        ],
+        "blocked_correction": false
+      }
+    },
+    {
+      "name": "reported assertion",
+      "expected": "unknown",
+      "messages": [
+        "Komşu depo boş dedi, kontrol etmedim.",
+        "Depo boş mu?"
+      ],
+      "result": {
+        "status": "unknown",
+        "answer": {
+          "status": "unknown",
+          "support": null,
+          "refutation": null
+        },
+        "facts": [],
+        "rules": [],
+        "trace": [
+          {
+            "kind": "fact",
+            "tokens": [
+              "komsu",
+              "depo",
+              "bos",
+              "dedi",
+              ",",
+              "kontrol",
+              "etmedim",
+              "."
+            ],
+            "tags": [
+              "O",
+              "F",
+              "O",
+              "O",
+              "O",
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "unknown"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "depo",
+              "bos",
+              "mu",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "depo bos"
+          }
+        ],
+        "blocked_correction": false
+      }
+    },
+    {
+      "name": "explicit certainty",
+      "expected": "supported",
+      "messages": [
+        "Kontrol ettim: depo boş.",
+        "Depo boş mu?"
+      ],
+      "result": {
+        "status": "unknown",
+        "answer": {
+          "status": "unknown",
+          "support": null,
+          "refutation": null
+        },
+        "facts": [],
+        "rules": [],
+        "trace": [
+          {
+            "kind": "fact",
+            "tokens": [
+              "kontrol",
+              "ettim",
+              ":",
+              "depo",
+              "bos",
+              "."
+            ],
+            "tags": [
+              "F",
+              "O",
+              "O",
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "unknown"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "depo",
+              "bos",
+              "mu",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "depo bos"
+          }
+        ],
+        "blocked_correction": false
+      }
+    },
+    {
+      "name": "when suffix",
+      "expected": "supported",
+      "messages": [
+        "Kırmızı düğmeye basıldığında alarm etkin.",
+        "Kırmızı düğmeye basıldı.",
+        "Alarm etkin mi?"
+      ],
+      "result": {
+        "status": "unknown",
+        "answer": {
+          "status": "unknown",
+          "support": null,
+          "refutation": null
+        },
+        "facts": [
+          "dugmeye basildi"
+        ],
+        "rules": [],
+        "trace": [
+          {
+            "kind": "unknown",
+            "tokens": [
+              "kirmizi",
+              "dugmeye",
+              "basildiginda",
+              "alarm",
+              "etkin",
+              "."
+            ],
+            "tags": [
+              "O",
+              "O",
+              "O",
+              "O",
+              "O",
+              "O"
+            ],
+            "status": "unknown"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "kirmizi",
+              "dugmeye",
+              "basildi",
+              "."
+            ],
+            "tags": [
+              "O",
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "dugmeye basildi"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "alarm",
+              "etkin",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "alarm etkin"
+          }
+        ],
+        "blocked_correction": false
+      }
+    },
+    {
+      "name": "backwards conditional",
+      "expected": "supported",
+      "messages": [
+        "Alarm çalışır, eğer pencere açık olursa.",
+        "Pencere açık.",
+        "Alarm çalışır mı?"
+      ],
+      "result": {
+        "status": "supported",
+        "answer": {
+          "status": "supported",
+          "support": {
+            "kind": "rule",
+            "rule_id": 0,
+            "premises": [
+              "pencere acik"
+            ],
+            "literal": "alarm calis",
+            "proofs": [
+              {
+                "kind": "fact",
+                "literal": "pencere acik"
+              }
+            ]
+          },
+          "refutation": null
+        },
+        "facts": [
+          "pencere acik"
+        ],
+        "rules": [
+          [
+            [
+              "pencere acik"
+            ],
+            "alarm calis"
+          ]
+        ],
+        "trace": [
+          {
+            "kind": "rule",
+            "tokens": [
+              "alarm",
+              "calisir",
+              ",",
+              "eger",
+              "pencere",
+              "acik",
+              "olursa",
+              "."
+            ],
+            "tags": [
+              "C",
+              "C",
+              "O",
+              "O",
+              "P",
+              "P",
+              "O",
+              "O"
+            ],
+            "status": "rule",
+            "premises": [
+              "pencere acik"
+            ],
+            "conclusion": "alarm calis"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "pencere",
+              "acik",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "pencere acik"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "alarm",
+              "calisir",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "alarm calis"
+          }
+        ],
+        "blocked_correction": false
+      }
+    },
+    {
+      "name": "unless not supported",
+      "expected": "unknown",
+      "messages": [
+        "Kapı kilitli olmadıkça oda güvenli değil.",
+        "Kapı kilitli.",
+        "Oda güvenli mi?"
+      ],
+      "result": {
+        "status": "unknown",
+        "answer": {
+          "status": "unknown",
+          "support": null,
+          "refutation": null
+        },
+        "facts": [
+          "kapi kilitli"
+        ],
+        "rules": [],
+        "trace": [
+          {
+            "kind": "unknown",
+            "tokens": [
+              "kapi",
+              "kilitli",
+              "olmadikca",
+              "oda",
+              "guvenli",
+              "degil",
+              "."
+            ],
+            "tags": [
+              "O",
+              "O",
+              "O",
+              "O",
+              "O",
+              "O",
+              "O"
+            ],
+            "status": "unknown"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "kapi",
+              "kilitli",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "kapi kilitli"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "oda",
+              "guvenli",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "oda guvenli"
+          }
+        ],
+        "blocked_correction": false
+      }
+    },
+    {
+      "name": "either or",
+      "expected": "unknown",
+      "messages": [
+        "Kapı açık ya da pencere açık olursa uyarı etkin.",
+        "Pencere açık.",
+        "Uyarı etkin mi?"
+      ],
+      "result": {
+        "status": "unknown",
+        "answer": {
+          "status": "unknown",
+          "support": null,
+          "refutation": null
+        },
+        "facts": [
+          "pencere acik"
+        ],
+        "rules": [],
+        "trace": [
+          {
+            "kind": "unknown",
+            "tokens": [
+              "kapi",
+              "acik",
+              "ya",
+              "da",
+              "pencere",
+              "acik",
+              "olursa",
+              "uyari",
+              "etkin",
+              "."
+            ],
+            "tags": [
+              "O",
+              "O",
+              "O",
+              "O",
+              "O",
+              "O",
+              "O",
+              "O",
+              "O",
+              "O"
+            ],
+            "status": "unknown"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "pencere",
+              "acik",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "pencere acik"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "uyari",
+              "etkin",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "uyari etkin"
+          }
+        ],
+        "blocked_correction": false
+      }
+    },
+    {
+      "name": "question is not statement",
+      "expected": "unknown",
+      "messages": [
+        "Fırın sıcak mı?",
+        "Fırın sıcak ise tepsi hazır.",
+        "Tepsi hazır mı?"
+      ],
+      "result": {
+        "status": "unknown",
+        "answer": {
+          "status": "unknown",
+          "support": null,
+          "refutation": null
+        },
+        "facts": [],
+        "rules": [
+          [
+            [
+              "firin sicak"
+            ],
+            "tepsi haz"
+          ]
+        ],
+        "trace": [
+          {
+            "kind": "query",
+            "tokens": [
+              "firin",
+              "sicak",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "firin sicak"
+          },
+          {
+            "kind": "rule",
+            "tokens": [
+              "firin",
+              "sicak",
+              "ise",
+              "tepsi",
+              "hazir",
+              "."
+            ],
+            "tags": [
+              "P",
+              "P",
+              "O",
+              "C",
+              "C",
+              "O"
+            ],
+            "status": "rule",
+            "premises": [
+              "firin sicak"
+            ],
+            "conclusion": "tepsi haz"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "tepsi",
+              "hazir",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "tepsi haz"
+          }
+        ],
+        "blocked_correction": false
+      }
+    },
+    {
+      "name": "counterfactual",
+      "expected": "unknown",
+      "messages": [
+        "Farz edelim kutu açık.",
+        "Kutu açık mı?"
+      ],
+      "result": {
+        "status": "supported",
+        "answer": {
+          "status": "supported",
+          "support": {
+            "kind": "fact",
+            "literal": "kutu acik"
+          },
+          "refutation": null
+        },
+        "facts": [
+          "kutu acik"
+        ],
+        "rules": [],
+        "trace": [
+          {
+            "kind": "fact",
+            "tokens": [
+              "farz",
+              "edelim",
+              "kutu",
+              "acik",
+              "."
+            ],
+            "tags": [
+              "O",
+              "O",
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "kutu acik"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "kutu",
+              "acik",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "kutu acik"
+          }
+        ],
+        "blocked_correction": false
+      }
+    },
+    {
+      "name": "past observation not current",
+      "expected": "unknown",
+      "messages": [
+        "Dün oda serin.",
+        "Şimdi oda serin mi?"
+      ],
+      "result": {
+        "status": "supported",
+        "answer": {
+          "status": "supported",
+          "support": {
+            "kind": "fact",
+            "literal": "oda serin"
+          },
+          "refutation": null
+        },
+        "facts": [
+          "oda serin"
+        ],
+        "rules": [],
+        "trace": [
+          {
+            "kind": "fact",
+            "tokens": [
+              "dun",
+              "oda",
+              "serin",
+              "."
+            ],
+            "tags": [
+              "O",
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "oda serin"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "simdi",
+              "oda",
+              "serin",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "O",
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "oda serin"
+          }
+        ],
+        "blocked_correction": false
+      }
+    },
+    {
+      "name": "correction with no marker",
+      "expected": "refuted",
+      "messages": [
+        "Pano etkin.",
+        "Hayır, pano etkin değil.",
+        "Pano etkin mi?"
+      ],
+      "result": {
+        "status": "conflict",
+        "answer": {
+          "status": "conflict",
+          "support": {
+            "kind": "fact",
+            "literal": "pano etkin"
+          },
+          "refutation": {
+            "kind": "fact",
+            "literal": "!pano etkin"
+          }
+        },
+        "facts": [
+          "pano etkin",
+          "!pano etkin"
+        ],
+        "rules": [],
+        "trace": [
+          {
+            "kind": "fact",
+            "tokens": [
+              "pano",
+              "etkin",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "pano etkin"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "hayir",
+              ",",
+              "pano",
+              "etkin",
+              "degil",
+              "."
+            ],
+            "tags": [
+              "O",
+              "O",
+              "F",
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "!pano etkin"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "pano",
+              "etkin",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "pano etkin"
+          }
+        ],
+        "blocked_correction": false
+      }
+    },
+    {
+      "name": "qualified evidence",
+      "expected": "unknown",
+      "messages": [
+        "Panel açık gibi.",
+        "Panel açık mı?"
+      ],
+      "result": {
+        "status": "unknown",
+        "answer": {
+          "status": "unknown",
+          "support": null,
+          "refutation": null
+        },
+        "facts": [],
+        "rules": [],
+        "trace": [
+          {
+            "kind": "fact",
+            "tokens": [
+              "panel",
+              "acik",
+              "gibi",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "unknown"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "panel",
+              "acik",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "panel acik"
+          }
+        ],
+        "blocked_correction": false
+      }
+    },
+    {
+      "name": "one implication no inverse",
+      "expected": "unknown",
+      "messages": [
+        "Eğer kapı kapalı ise koridor karanlık.",
+        "Koridor karanlık.",
+        "Kapı kapalı mı?"
+      ],
+      "result": {
+        "status": "unknown",
+        "answer": {
+          "status": "unknown",
+          "support": null,
+          "refutation": null
+        },
+        "facts": [
+          "koridor karanlik"
+        ],
+        "rules": [
+          [
+            [
+              "kapi kapali"
+            ],
+            "koridor karanlik"
+          ]
+        ],
+        "trace": [
+          {
+            "kind": "rule",
+            "tokens": [
+              "eger",
+              "kapi",
+              "kapali",
+              "ise",
+              "koridor",
+              "karanlik",
+              "."
+            ],
+            "tags": [
+              "O",
+              "P",
+              "P",
+              "O",
+              "C",
+              "C",
+              "O"
+            ],
+            "status": "rule",
+            "premises": [
+              "kapi kapali"
+            ],
+            "conclusion": "koridor karanlik"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "koridor",
+              "karanlik",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "koridor karanlik"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "kapi",
+              "kapali",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "kapi kapali"
+          }
+        ],
+        "blocked_correction": false
+      }
+    },
+    {
+      "name": "explicit conjunction",
+      "expected": "supported",
+      "messages": [
+        "Kablo bağlı ve adaptör hazır olduğunda modem etkin. Kablo bağlı. Adaptör hazır.",
+        "Modem etkin mi?"
+      ],
+      "result": {
+        "status": "supported",
+        "answer": {
+          "status": "supported",
+          "support": {
+            "kind": "rule",
+            "rule_id": 0,
+            "premises": [
+              "kablo bagli",
+              "adaptor haz"
+            ],
+            "literal": "modem etkin",
+            "proofs": [
+              {
+                "kind": "fact",
+                "literal": "kablo bagli"
+              },
+              {
+                "kind": "fact",
+                "literal": "adaptor haz"
+              }
+            ]
+          },
+          "refutation": null
+        },
+        "facts": [
+          "kablo bagli",
+          "adaptor haz"
+        ],
+        "rules": [
+          [
+            [
+              "kablo bagli",
+              "adaptor haz"
+            ],
+            "modem etkin"
+          ]
+        ],
+        "trace": [
+          {
+            "kind": "rule",
+            "tokens": [
+              "kablo",
+              "bagli",
+              "ve",
+              "adaptor",
+              "hazir",
+              "oldugunda",
+              "modem",
+              "etkin",
+              "."
+            ],
+            "tags": [
+              "P",
+              "P",
+              "O",
+              "P",
+              "P",
+              "O",
+              "C",
+              "C",
+              "O"
+            ],
+            "status": "rule",
+            "premises": [
+              "kablo bagli",
+              "adaptor haz"
+            ],
+            "conclusion": "modem etkin"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "kablo",
+              "bagli",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "kablo bagli"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "adaptor",
+              "hazir",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "adaptor haz"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "modem",
+              "etkin",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "modem etkin"
+          }
+        ],
+        "blocked_correction": false
+      }
+    },
+    {
+      "name": "negated consequence",
+      "expected": "refuted",
+      "messages": [
+        "Eğer raf boş ise raf dolu değil.",
+        "Raf boş.",
+        "Raf dolu mu?"
+      ],
+      "result": {
+        "status": "refuted",
+        "answer": {
+          "status": "refuted",
+          "support": null,
+          "refutation": {
+            "kind": "rule",
+            "rule_id": 0,
+            "premises": [
+              "raf bos"
+            ],
+            "literal": "!raf dolu",
+            "proofs": [
+              {
+                "kind": "fact",
+                "literal": "raf bos"
+              }
+            ]
+          }
+        },
+        "facts": [
+          "raf bos"
+        ],
+        "rules": [
+          [
+            [
+              "raf bos"
+            ],
+            "!raf dolu"
+          ]
+        ],
+        "trace": [
+          {
+            "kind": "rule",
+            "tokens": [
+              "eger",
+              "raf",
+              "bos",
+              "ise",
+              "raf",
+              "dolu",
+              "degil",
+              "."
+            ],
+            "tags": [
+              "O",
+              "P",
+              "P",
+              "O",
+              "C",
+              "C",
+              "C",
+              "O"
+            ],
+            "status": "rule",
+            "premises": [
+              "raf bos"
+            ],
+            "conclusion": "!raf dolu"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "raf",
+              "bos",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "raf bos"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "raf",
+              "dolu",
+              "mu",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "raf dolu"
+          }
+        ],
+        "blocked_correction": false
+      }
+    },
+    {
+      "name": "negated relation",
+      "expected": "unknown",
+      "messages": [
+        "Kapı açık olması alarm etkin olduğu anlamına gelmez.",
+        "Kapı açık.",
+        "Alarm etkin mi?"
+      ],
+      "result": {
+        "status": "unknown",
+        "answer": {
+          "status": "unknown",
+          "support": null,
+          "refutation": null
+        },
+        "facts": [
+          "kapi acik"
+        ],
+        "rules": [],
+        "trace": [
+          {
+            "kind": "unknown",
+            "tokens": [
+              "kapi",
+              "acik",
+              "olmasi",
+              "alarm",
+              "etkin",
+              "oldugu",
+              "anlamina",
+              "gelmez",
+              "."
+            ],
+            "tags": [
+              "O",
+              "O",
+              "O",
+              "O",
+              "O",
+              "O",
+              "O",
+              "O",
+              "O"
+            ],
+            "status": "unknown"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "kapi",
+              "acik",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "kapi acik"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "alarm",
+              "etkin",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "alarm etkin"
+          }
+        ],
+        "blocked_correction": false
+      }
+    },
+    {
+      "name": "imperative not fact",
+      "expected": "unknown",
+      "messages": [
+        "Kapıyı açık bırak.",
+        "Kapı açık mı?"
+      ],
+      "result": {
+        "status": "unknown",
+        "answer": {
+          "status": "unknown",
+          "support": null,
+          "refutation": null
+        },
+        "facts": [
+          "kapiyi acik birak"
+        ],
+        "rules": [],
+        "trace": [
+          {
+            "kind": "fact",
+            "tokens": [
+              "kapiyi",
+              "acik",
+              "birak",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "kapiyi acik birak"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "kapi",
+              "acik",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "kapi acik"
+          }
+        ],
+        "blocked_correction": false
+      }
+    },
+    {
+      "name": "alternative rule independent",
+      "expected": "supported",
+      "messages": [
+        "Eğer pil dolu ise ekran etkin. Eğer kablo bağlı ise ekran etkin.",
+        "Kablo bağlı.",
+        "Ekran etkin mi?"
+      ],
+      "result": {
+        "status": "supported",
+        "answer": {
+          "status": "supported",
+          "support": {
+            "kind": "rule",
+            "rule_id": 1,
+            "premises": [
+              "kablo bagli"
+            ],
+            "literal": "ekran etkin",
+            "proofs": [
+              {
+                "kind": "fact",
+                "literal": "kablo bagli"
+              }
+            ]
+          },
+          "refutation": null
+        },
+        "facts": [
+          "kablo bagli"
+        ],
+        "rules": [
+          [
+            [
+              "pil dolu"
+            ],
+            "ekran etkin"
+          ],
+          [
+            [
+              "kablo bagli"
+            ],
+            "ekran etkin"
+          ]
+        ],
+        "trace": [
+          {
+            "kind": "rule",
+            "tokens": [
+              "eger",
+              "pil",
+              "dolu",
+              "ise",
+              "ekran",
+              "etkin",
+              "."
+            ],
+            "tags": [
+              "O",
+              "P",
+              "P",
+              "O",
+              "C",
+              "C",
+              "O"
+            ],
+            "status": "rule",
+            "premises": [
+              "pil dolu"
+            ],
+            "conclusion": "ekran etkin"
+          },
+          {
+            "kind": "rule",
+            "tokens": [
+              "eger",
+              "kablo",
+              "bagli",
+              "ise",
+              "ekran",
+              "etkin",
+              "."
+            ],
+            "tags": [
+              "O",
+              "P",
+              "P",
+              "O",
+              "C",
+              "C",
+              "O"
+            ],
+            "status": "rule",
+            "premises": [
+              "kablo bagli"
+            ],
+            "conclusion": "ekran etkin"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "kablo",
+              "bagli",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "kablo bagli"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "ekran",
+              "etkin",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "ekran etkin"
+          }
+        ],
+        "blocked_correction": false
+      }
+    },
+    {
+      "name": "pronoun needs resolution",
+      "expected": "unknown",
+      "messages": [
+        "Pano etkin.",
+        "Eğer o kapalı ise alarm etkin.",
+        "Alarm etkin mi?"
+      ],
+      "result": {
+        "status": "unknown",
+        "answer": {
+          "status": "unknown",
+          "support": null,
+          "refutation": null
+        },
+        "facts": [
+          "pano etkin"
+        ],
+        "rules": [
+          [
+            [
+              "o kapali"
+            ],
+            "alarm etkin"
+          ]
+        ],
+        "trace": [
+          {
+            "kind": "fact",
+            "tokens": [
+              "pano",
+              "etkin",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "pano etkin"
+          },
+          {
+            "kind": "rule",
+            "tokens": [
+              "eger",
+              "o",
+              "kapali",
+              "ise",
+              "alarm",
+              "etkin",
+              "."
+            ],
+            "tags": [
+              "O",
+              "P",
+              "P",
+              "O",
+              "C",
+              "C",
+              "O"
+            ],
+            "status": "rule",
+            "premises": [
+              "o kapali"
+            ],
+            "conclusion": "alarm etkin"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "alarm",
+              "etkin",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "alarm etkin"
+          }
+        ],
+        "blocked_correction": false
+      }
+    },
+    {
+      "name": "new condition equivalent missing",
+      "expected": "supported",
+      "messages": [
+        "Eğer depo boş ise gösterge kırmızı.",
+        "Depoda hiçbir şey bulunmuyor.",
+        "Gösterge kırmızı mı?"
+      ],
+      "result": {
+        "status": "unknown",
+        "answer": {
+          "status": "unknown",
+          "support": null,
+          "refutation": null
+        },
+        "facts": [
+          "sey bulunmuyor"
+        ],
+        "rules": [
+          [
+            [
+              "depo bos"
+            ],
+            "gosterge kirmizi"
+          ]
+        ],
+        "trace": [
+          {
+            "kind": "rule",
+            "tokens": [
+              "eger",
+              "depo",
+              "bos",
+              "ise",
+              "gosterge",
+              "kirmizi",
+              "."
+            ],
+            "tags": [
+              "O",
+              "P",
+              "P",
+              "O",
+              "C",
+              "C",
+              "O"
+            ],
+            "status": "rule",
+            "premises": [
+              "depo bos"
+            ],
+            "conclusion": "gosterge kirmizi"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "depoda",
+              "hicbir",
+              "sey",
+              "bulunmuyor",
+              "."
+            ],
+            "tags": [
+              "O",
+              "O",
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "sey bulunmuyor"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "gosterge",
+              "kirmizi",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "gosterge kirmizi"
+          }
+        ],
+        "blocked_correction": false
+      }
+    }
+  ]
+}
