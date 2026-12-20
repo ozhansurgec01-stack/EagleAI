@@ -1,0 +1,16 @@
+name: Lesson 27 tests
+on:
+  push:
+    branches: [training/lesson-27-reasoning]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reasoning:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s training-lab -p 'test_reasoning*27.py' -v
