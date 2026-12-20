@@ -61,11 +61,11 @@ def _answer(p,z,source_kind,used_live):
         seen.add(r['url']);sources.append({'id':len(sources)+1,'title':r['publisher'],'url':r['url'],'domain':urlsplit(r['url']).hostname,'source_type':'live_publisher_policy' if used_live else 'reviewed_capture','independently_verified':False})
     if len({x['title'] for x in sources})<2:return _uncertain('insufficient',used_live)
     line+='\nKaynaklar: '+', '.join(dict.fromkeys(x['title'] for x in sources))+'.'
-    return {'ok':True,'answer':line,'eagle_direct':True,'web_search':used_live,'teacher_mode':'serve','research_status':'teacher_publisher_corroboration' if used_live else 'teacher_cached_corroboration','research_sources':sources,'verification_status':'two_publisher_count_agreement','event_verified':False,'teacher_source_kind':source_kind,'place_gallery':True,'media_images':{'images':[]}}
+    return {'ok':True,'answer':line,'eagle_direct':True,'web_search':used_live,'teacher_mode':'serve','research_status':'teacher_publisher_corroboration' if used_live else 'teacher_cached_corroboration','research_sources':sources,'verification_status':'two_publisher_count_agreement','event_verified':False,'teacher_source_kind':source_kind,'place_gallery':False,'media_images':{'images':[]}}
 def _uncertain(reason,used_live=False):
     text='Bu soruyu iki farklı, uygun yayıncıdan doğrulayamadım. Kesin bir sayı vermiyorum.'
     if reason=='review_required':text='Önceden öğrenilen bu bilgi yeniden inceleme gerektiriyor. Kesin bir sayı vermiyorum.'
-    return {'ok':False,'answer':text,'error':text,'eagle_direct':True,'web_search':used_live,'teacher_mode':'serve','research_status':'teacher_uncertain','research_sources':[],'verification_status':'unverified','event_verified':False,'place_gallery':True,'media_images':{'images':[]}}
+    return {'ok':False,'answer':text,'error':text,'eagle_direct':True,'web_search':used_live,'teacher_mode':'serve','research_status':'teacher_uncertain','research_sources':[],'verification_status':'unverified','event_verified':False,'place_gallery':False,'media_images':{'images':[]}}
 
 
 def _history_field(row):
@@ -184,7 +184,7 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
             local=answer_why('Neden?',{'topic':topic,'ambiguous':False})
             answer=_answer(p,z,kind,False)
             if answer.get('ok'):
-                answer['answer']=local['answer']+' '+answer['answer']
+                answer['answer']=local['answer']
                 answer['teacher_followup']=True
                 answer['teacher_followup_kind']='why'
                 return answer
