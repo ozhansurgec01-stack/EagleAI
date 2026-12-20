@@ -138,7 +138,9 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
     mode=os.getenv('EAGLE_TEACHER_MODE','off') if mode is None else mode
     if mode not in ('shadow','serve'):return None
     if not isinstance(message,str) or len(message)>240:return None
-    local=answer_arithmetic(message) or answer_geometry(message) or answer_fact(message)
+    local=answer_arithmetic(message)
+    if local is None and not engine.slots(message):
+        local=answer_geometry(message) or answer_fact(message)
     if local is not None:
         if mode!='serve':return None
         return dict(ok=True,answer=local['answer'],eagle_direct=True,web_search=False,teacher_mode='serve',research_status='local_answer',research_sources=[],verification_status='local_knowledge',event_verified=False,place_gallery=False,media_images={'images':[]})
@@ -176,11 +178,16 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
         # Shadow is strictly local/cache-only, doesn't change the old response.
         print('[EagleTeacher shadow] '+str(z.get('status','unknown')),flush=True)
         return None
-    if followup=='why':
+    if followup=='why' and z.get('status') in ('corroborated','remembered_verified'):
         topic={('mars','moon'):'mars_moons',('octagon','side'):'octagon_sides'}.get((p['entity'],p['property']))
         if topic:
             local=answer_why('Neden?',{'topic':topic,'ambiguous':False})
-            return dict(ok=True,answer=local['answer'],eagle_direct=True,web_search=False,teacher_mode='serve',research_status='local_explanation',research_sources=[],verification_status='local_knowledge',event_verified=False,place_gallery=False,media_images={'images':[]})
+            answer=_answer(p,z,kind,False)
+            if answer.get('ok'):
+                answer['answer']=local['answer']+' '+answer['answer']
+                answer['teacher_followup']=True
+                answer['teacher_followup_kind']='why'
+                return answer
     if followup:
         # Followups may re-read confirmed public evidence, never initiate
         # another external request or inherit an answer from untrusted text.
