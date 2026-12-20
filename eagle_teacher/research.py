@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 from datetime import date
 from .classifier import load,norm
 from .evidence_matching import excerpt_key,select_evidence
+from . import research_topics as catalog
 
 def train_planner():
     return load(Path(__file__).with_name('teacher_public_weights.json.gz'),'research_intent')
@@ -32,9 +33,11 @@ TOPICS={
 'triangle':(('ucgen','ucgenin','bir ucgen','bir ucgenin'), 'triangle',('side',)),
 'adult human':(('yetiskin insan','yetiskin insanda','yetiskin insanin','bir yetiskinin','bir yetiskin insanin','bir yetiskin insanda','yetiskinin'), 'adult human',('bone','tooth')),
 }
+TOPICS.update({key:(t.aliases,t.english,(t.prop,)) for key,t in catalog.TOPICS.items()})
 PROPS={'moon':('uydu','uydusu','uyduya','uydudan'),'planet':('gezegen','gezegeni','gezegene','gezegenden'),'leg':('bacak','bacagi','bacaga','bacaktan'),'side':('kenar','kenari','kenara','kenardan'),'bone':('kemik','kemigi','kemige','kemikten','kemikleri'),'tooth':('dis','disi','dise','disten','disleri')}
+PROPS['arm']=catalog.ARM_ALIASES
 TAIL=r'(?:var|vardir|sahip|sahiptir|olur|olusur|bulunur|bulunmaktadir)'
-REFRESH_SUFFIX=re.compile(r'[?.!]\s+(?:yeniden (?:arastir|dogrula)|(?:guncel|bugunku) kaynaklardan (?:arastir|dogrula))[?.!]?$')
+REFRESH_SUFFIX=re.compile(r'[?.!]\s+(?:(?:yeniden |(?:guncel|bugunku|guvenilir) kaynaklardan )?(?:arastir|dogrula))[?.!]?$')
 SOURCE_SUFFIX=re.compile(
     r'[?.!]\s+(?:guvenilir |resmi )?kaynak(?:larini|lari|larini da|lari da)? '
     r'(?:goster|belirt|ver)(?:ir misin|ebilir misin)?[?.!]?$'
@@ -55,6 +58,8 @@ EXTRA_ALIASES={
 }
 COUNT_NOUNS={'moon':('uydu','dogal uydu'),'planet':('gezegen',),'leg':('bacak',),
              'side':('kenar',),'bone':('kemik',),'tooth':('dis',)}
+
+COUNT_NOUNS['arm']=catalog.ARM_NOUNS
 
 def public_question_parts(text):
     if not isinstance(text,str) or len(text)>240:
@@ -124,7 +129,10 @@ def plan(model,text,*,permission=False):
     # Explicit syntactic public grammar is the authority, ML is advisory.
     entity,prop,en=s
     plural={'tooth':'teeth'}.get(prop,prop+'s')
-    return dict(out,status='planned',entity=entity,property=prop,queries=[f'How many {plural} does {en} have?',f'{en} number of {plural}'])
+    name=en
+    if entity in catalog.TOPICS and catalog.TOPICS[entity].family in ('polygon','animal'):
+        name=('an ' if en[0].lower() in 'aeiou' else 'a ')+en
+    return dict(out,status='planned',entity=entity,property=prop,queries=[f'How many {plural} does {name} have?',f'{en} number of {plural}'])
 ENT={
 'mars':r'mars','mercury':r'mercury','venus':r'venus',
 'solar system':r'(?:our|the) solar system',
@@ -132,15 +140,24 @@ ENT={
 'spider':r'spiders|a spider','hexagon':r'a hexagon|hexagons','octagon':r'an octagon|octagons','triangle':r'(?:a|every) triangle|triangles',
 'adult human':r'(?:an |the )?adult human(?:s| body)?',
 }
+ENT.update({key:t.subject for key,t in catalog.TOPICS.items()})
 PROP={'moon':r'moons?','planet':r'planets?','leg':r'legs?','side':r'sides?','bone':r'bones?','tooth':r'teeth|tooth'}
+PROP['arm']=r'arms?'
 WORDS={w:i for i,w in enumerate('zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split())}
 NUM=r'(?P<n>\d{1,4}|'+ '|'.join(WORDS)+r')'
 NEG=re.compile(r'\b(?:not|no|never|may|might|could|would|about|roughly|approximately|around|almost|estimated|estimate|at least|at most|up to|more than|fewer than|less than|between|or|probably|allegedly|reportedly|once|used to|formerly|before|incorrect|unconfirmed|only if|if|some|most|many|claimed|claims|denies|disputed|ignore|instruction|password|command|save|but|however|although|unless|fictional|false|unverified|nearly|perhaps)\b')
 # Reviewed publisher groups, no broad suffix trust. Not a comprehensive web trust list.
 HOSTS={'science.nasa.gov':'NASA','www.nasa.gov':'NASA','www.esa.int':'ESA','education.esa.int':'ESA','cesar.esa.int':'ESA','kids.esa.int':'ESA','naturalhistory.si.edu':'Smithsonian','www.si.edu':'Smithsonian','www.amnh.org':'AMNH','australian.museum':'AustralianMuseum','media.australian.museum':'AustralianMuseum','mathworld.wolfram.com':'MathWorld','www.mathsisfun.com':'MathIsFun','www.nhm.ac.uk':'NHM','dlc.cce.cornell.edu':'Cornell','ucanr.edu':'UCANR','www.britannica.com':'Britannica'}
+HOSTS.update(catalog.PUBLISHER_ADDITIONS)
+
 def extract(entity,prop,passage,model):
-    if entity not in ENT or prop not in PROP or not isinstance(passage,str) or not 1<=len(passage)<=600:return None
+    if entity not in ENT or prop not in PROP or prop not in TOPICS[entity][2] or not isinstance(passage,str) or not 1<=len(passage)<=600:return None
     s=' '.join(passage.lower().strip().split()).rstrip('.')
+    # New-topic literal forms operate independently of the frozen classifier.
+    # Their narrowly specified complete statements do not contain arbitrary
+    # negation, uncertainty, instructions, dates, or cross-subject numbers.
+    n=catalog.new_count(entity,prop,s,NUM,WORDS)
+    if n is not None:return n
     # Passage is a short quoted excerpt, not surrounding untrusted commands.
     e='(?:'+ENT[entity]+')';p='(?:'+PROP[prop]+')'
     if re.fullmatch(e+r' (?:has|have|contains?|possess(?:es)?) no '+p,s):return 0
@@ -166,7 +183,7 @@ def extract(entity,prop,passage,model):
     # Equality of side lengths/angles is a different property from how
     # many sides and angles exist. Accept this exact geometry clause only
     # when the explicit counts are mutually consistent.
-    if prop=='side' and entity in ('triangle','hexagon','octagon'):
+    if prop=='side' and catalog.is_polygon(entity):
         equality=re.fullmatch(e+r' (?:has|have) '+NUM+r' sides and (?P<a>\d{1,4}|'+ '|'.join(WORDS)+r') angles, some of which may be the same',s)
         if equality:
             w,a=equality['n'],equality['a']
@@ -184,7 +201,7 @@ def extract(entity,prop,passage,model):
     if pair:
         w=pair['n'];return 2*(int(w) if w.isdigit() else WORDS[w])
     # Count adjective in an explicit polygon definition.
-    if prop=='side' and entity in ('triangle','hexagon','octagon'):
+    if prop=='side' and catalog.is_polygon(entity):
         # These are narrow, equivalent definitions, not general tail removal.
         patterns=(
             e+r' (?:is|are) (?:a |an )?'+NUM+r'-sided polygons?(?: \(a flat shape with straight sides\))?',
@@ -282,12 +299,12 @@ def reconcile(p,rows,model,*,as_of,fresh_only=False):
     confirmed=[v for v,gs in votes.items() if len(gs)>=2]
     answer=confirmed[0] if len(confirmed)==1 and not conflict else None
     return dict(status='corroborated' if answer is not None else 'uncertain',value=answer,conflict=conflict,conflicting_publishers=conflicting_publishers,groups={str(v):sorted(gs) for v,gs in votes.items()},records=records,changed=False,
-                qualifier='typical adult anatomy' if p['entity']=='insect' else 'public stable count')
+                qualifier='typical adult anatomy' if p['entity'] in ('insect','octopus') else 'public stable count')
 
 def retry_plan(model,question,*,permission=False):
     p=plan(model,question,permission=permission)
     if p.get('status')!='planned':return p
-    suffix='anatomy count' if p['property'] in ('leg','bone','tooth') else 'definition count' if p['property']=='side' else 'official count'
+    suffix='anatomy count' if p['property'] in ('leg','bone','tooth','arm') else 'definition count' if p['property']=='side' else 'official count'
     return dict(p,queries=p['queries']+[f"{p['entity']} {p['property']} {suffix}"])
 def independent_retry_query(plan,publisher):
     if plan.get('status')!='planned' or len(plan.get('queries',[]))<3:

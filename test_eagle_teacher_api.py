@@ -234,4 +234,32 @@ class TeacherApi(unittest.TestCase):
                 self.assertFalse(z['ok']);self.assertEqual(z['teacher_comparison_status'],'ambiguous')
                 self.assertFalse((Path(d)/'public.sqlite').exists())
 
+    def test_lesson36_novel_topic_research_real_apk_route(self):
+        from eagle_teacher import integration
+        day='2026-12-20'
+        q='Bir ahtapotun kaç kolu var? Güvenilir kaynaklardan araştır.'
+        seen=[]
+        def provider(p,m,*,retrieved_at,**kw):
+            self.assertEqual((p['entity'],p['property']),('octopus','arm'))
+            self.assertEqual(retrieved_at,day)
+            def research(query):
+                seen.append(query)
+                return [
+                    dict(url='https://ocean.si.edu/test-l36',passage='Octopus have eight arms.',reviewed=True,retrieved_at=day),
+                    dict(url='https://www.amnh.org/test-l36',passage='Octopuses have 8 arms.',reviewed=True,retrieved_at=day)]
+            return research
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'1','EAGLE_TEACHER_DB':str(Path(d)/'public.sqlite'),'EAGLE_TEACHER_REVIEW_DB':''}), patch.object(integration,'current_day',return_value=day), patch.object(integration,'make_provider',side_effect=provider):
+            with self.app.test_client() as client:
+                z=client.post('/api/sohbet',json={'message':q,'history':[],'defer_images':True})
+                self.assertEqual(z.status_code,200);r=z.get_json()
+                self.assertTrue(r['ok'],r)
+                self.assertEqual(r['teacher_count'],{'entity':'octopus','property':'arm','value':8})
+                self.assertEqual(r['teacher_source_kind'],'live');self.assertTrue(r['web_search'])
+                self.assertEqual(len(seen),1)
+                self.assertFalse((Path(d)/'public.sqlite').exists())
+                with patch.dict(os.environ,{'EAGLE_TEACHER_WEB':'0'}):
+                    z=client.post('/api/sohbet',json={'message':q,'history':[],'defer_images':True}).get_json()
+                    self.assertFalse(z['ok']);self.assertEqual(z['teacher_failure_reason'],'refresh_disabled')
+                self.assertEqual(len(seen),1)
+
 if __name__=='__main__':unittest.main()

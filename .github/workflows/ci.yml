@@ -55,7 +55,7 @@ jobs:
         run: python -m unittest -v test_conversation_engine_v3 test_research_natural_questions test_research_v7
 
       - name: Verify teacher runtime without third-party packages
-        run: python -S -m unittest -v test_eagle_teacher_runtime test_eagle_teacher_hook test_lesson27_runtime test_lesson29_runtime test_lesson29_retrieval test_lesson29_review test_lesson29_refresh test_lesson30_reasoning test_lesson31_reasoning test_lesson32_evidence test_lesson33_memory test_lesson34_dialogue test_lesson35_comparison
+        run: python -S -m unittest -v test_eagle_teacher_runtime test_eagle_teacher_hook test_lesson27_runtime test_lesson29_runtime test_lesson29_retrieval test_lesson29_review test_lesson29_refresh test_lesson30_reasoning test_lesson31_reasoning test_lesson32_evidence test_lesson33_memory test_lesson34_dialogue test_lesson35_comparison test_lesson36_discovery
 
       - name: Verify teacher Flask route and deterministic priority
         run: python -m unittest -v test_eagle_teacher_api
@@ -118,6 +118,37 @@ jobs:
               if result["status"] != "corroborated" or result["value"] != expected:
                   failures.append(q)
           assert not failures, failures
+          PY
+
+      - name: Probe new uncached public topics (Lesson 36)
+        if: always()
+        timeout-minutes: 5
+        run: |
+          python -u - <<'PY'
+          from eagle_teacher.integration import current_day, models, seed_rows
+          from eagle_teacher import research
+          from eagle_teacher.provider import make_provider
+          pm, em = models()
+          day = current_day()
+          successful = []
+          for q, expected in (("Bir beşgenin kaç kenarı var?", 5),
+                              ("Yedigenin kenar sayısı nedir?", 7),
+                              ("Bir ahtapotun kaç kolu var?", 8),
+                              ("Dünya'nın kaç doğal uydusu var?", 1)):
+              plan = research.retry_plan(pm, q, permission=True)
+              assert (plan["entity"], plan["property"]) not in seed_rows()
+              provider = make_provider(plan, em, retrieved_at=day)
+              result = research.research(q, provider, permission=True, planner=pm, model=em, as_of=day, fresh_only=True)
+              print("Lesson 36 live:", q, result["status"], "value:", result["value"], "groups:", result.get("groups", {}))
+              if result["status"] == "corroborated":
+                  assert result["value"] == expected, (q,result)
+                  successful.append(plan["entity"])
+              else:
+                  assert result["value"] is None
+          print("Lesson 36 live corroborated topics:", successful)
+          # Demonstrate actual uncached discovery on at least one topic;
+          # other unavailable sources should explicitly abstain.
+          assert successful, "No new topic corroborated from live publishers"
           PY
 
   android-compile:

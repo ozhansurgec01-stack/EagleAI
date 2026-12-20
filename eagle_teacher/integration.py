@@ -21,12 +21,12 @@ from .causal_language import answer_causal
 from .verify_language import answer_verify
 from .context_arithmetic import answer_context_arithmetic
 from .lesson30 import answer_reasoning
-from .dialogue import transition,apply_transition,public_antecedent,source_requested
+from .dialogue import transition,apply_transition,public_antecedent,source_requested,LABELS
+from .research_topics import TOPICS as NEW_TOPICS
 from . import comparison
 
 ROOT=Path(__file__).resolve().parent
-LABELS={'mars':'Mars','mercury':'Merkür','venus':'Venüs','solar system':'Güneş Sistemi','insect':'Tipik yetişkin böcek','spider':'Tipik örümcek','hexagon':'Altıgen','octagon':'Sekizgen','triangle':'Üçgen','adult human':'Tipik yetişkin insan'}
-PROPERTIES={'moon':'uydu','planet':'gezegen','leg':'bacak','side':'kenar','bone':'kemik','tooth':'diş'}
+PROPERTIES={'moon':'uydu','planet':'gezegen','leg':'bacak','side':'kenar','bone':'kemik','tooth':'diş','arm':'kol'}
 @lru_cache(maxsize=1)
 def models():
     return engine.train_planner(),engine.train()
@@ -109,7 +109,7 @@ def _first_planet(message,history):
         q=row.get('text',row.get('content'))
         if not isinstance(q,str) or len(q)>240:continue
         slot=engine.slots(q)
-        if slot and slot[0] in ('mars','venus','mercury'):
+        if slot and slot[0] in ('mars','venus','mercury','earth'):
             return dict(ok=True,answer=f'Bana ulaşan sohbet geçmişindeki tanıdığım gezegen sorularının ilki {LABELS[slot[0]]} hakkındaydı.',eagle_direct=True,web_search=False,teacher_mode='serve',teacher_context=True,place_gallery=False,media_images={'images':[]})
     return dict(ok=False,answer='Bana ulaşan sohbet geçmişinde hangi gezegeni ilk sorduğunu belirleyemedim.',eagle_direct=True,web_search=False,teacher_mode='serve',teacher_context=True)
 
@@ -259,7 +259,7 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
     if z.get('status') not in ('corroborated','remembered_verified'):
         # Only stable local knowledge, never override conflicting or stale evidence,
         # explicit verification requests, or a ledger decision.
-        if kind=='seed' and not used_live and not explicit_sources and claim is None and not context_switch and z.get('status') in ('unknown','insufficient','uncertain') and not z.get('conflict') and not z.get('records'):
+        if p['entity'] not in NEW_TOPICS and kind=='seed' and not used_live and not explicit_sources and claim is None and not context_switch and z.get('status') in ('unknown','insufficient','uncertain') and not z.get('conflict') and not z.get('records'):
             local=answer_geometry(message) or answer_fact(message)
             if local is not None:
                 return dict(ok=True,answer=local['answer'],eagle_direct=True,web_search=False,teacher_mode='serve',research_status='local_answer',research_sources=[],verification_status='local_knowledge',event_verified=False,place_gallery=False,media_images={'images':[]})

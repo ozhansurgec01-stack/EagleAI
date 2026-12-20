@@ -8,6 +8,7 @@ from html.parser import HTMLParser
 import re
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from .research import trusted_group,extract,HOSTS,independent_retry_query
+from .research_topics import urls_for
 
 MAX_BYTES=3_000_000
 class NoRedirect(HTTPRedirectHandler):
@@ -85,7 +86,7 @@ def existing_search(query):
 
 def discovery_urls(plan):
     # Only addresses are reused. Captured passages/counts never vote live.
-    urls=[]
+    urls=urls_for(plan.get('entity'),plan.get('property'))
     if (plan.get('entity'),plan.get('property'))==('mars','moon'):
         urls.append('https://science.nasa.gov/mars/moons/')
     # Publisher URL templates for already supported public shape entities.
