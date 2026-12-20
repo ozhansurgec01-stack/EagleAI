@@ -14046,6 +14046,18 @@ def sohbet():
     if not file_base64 and _eagle_gundem_sorgusu(mesaj):
         return jsonify(_eagle_bagimsiz_olay_arastirma(mesaj, web_sayfa_oku))
 
+    # EAGLEAI_TEACHER_PUBLIC_V1: exact public count questions only.
+    # OFF by default; shadow never overrides the previous answer.
+    # No attachments, private memory, action commands or automatic writes.
+    if not file_base64 and mesaj and os.getenv("EAGLE_TEACHER_MODE", "off") in ("shadow", "serve"):
+        try:
+            from eagle_teacher.integration import maybe_answer
+            teacher_answer = maybe_answer(mesaj, history=data.get("history", []))
+            if teacher_answer is not None:
+                return jsonify(teacher_answer)
+        except Exception as teacher_error:
+            print(f"[EagleTeacher] {type(teacher_error).__name__}", flush=True)
+
     # EAGLEAI_NATURAL_LANGUAGE_SAVINGS_V1: web gerektirmeyen birikim hesabı.
     if not file_base64 and mesaj:
         try:

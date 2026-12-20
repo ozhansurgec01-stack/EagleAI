@@ -20,3 +20,7 @@ android/app/build/
 /android/keystore.properties
 /generated_apps/uyeleri_uyelik_durumunu_odeme_web/.sms_worker.env
 /generated_apps/uyeleri_uyelik_durumunu_odeme_web/.sms_worker_token
+
+# Teacher public knowledge runtime (operator-owned database)
+/eagle_teacher_knowledge.sqlite3
+/eagle_teacher_knowledge.sqlite3-*

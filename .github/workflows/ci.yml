@@ -49,6 +49,12 @@ jobs:
       - name: Run conversation and research contract tests
         run: python -m unittest -v test_conversation_engine_v3 test_research_natural_questions test_research_v7
 
+      - name: Verify teacher runtime without third-party packages
+        run: python -S -m unittest -v test_eagle_teacher_runtime test_eagle_teacher_hook
+
+      - name: Verify teacher Flask route and deterministic priority
+        run: python -m unittest -v test_eagle_teacher_api
+
   live-research:
     name: Live research diagnostics
     runs-on: ubuntu-latest
@@ -86,6 +92,25 @@ jobs:
                   print(type(exc).__name__, str(exc), flush=True)
                   failures.append(question)
           assert not failures, failures
+          PY
+
+      - name: Probe teacher public-count provider (live diagnostic)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          python -u - <<'PY'
+          from eagle_teacher.integration import current_day, models
+          from eagle_teacher import research
+          from eagle_teacher.provider import make_provider
+          q = "Mars kaç uydusu var?"
+          pm, em = models()
+          day = current_day()
+          plan = research.retry_plan(pm, q, permission=True)
+          provider = make_provider(plan, em, retrieved_at=day)
+          result = research.research(q, provider, permission=True, planner=pm, model=em, as_of=day)
+          print("Teacher live status:", result["status"], "publisher groups:", result.get("groups", {}))
+          assert result["status"] == "corroborated", "Live sources insufficient; do not enable EAGLE_TEACHER_WEB"
           PY
 
   android-compile:
