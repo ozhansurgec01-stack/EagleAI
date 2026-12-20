@@ -14,3 +14,6 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s training-lab -p 'test_reasoning*27.py' -v
+
+      - name: Runtime integration
+        run: python -m unittest test_lesson27_runtime -v
