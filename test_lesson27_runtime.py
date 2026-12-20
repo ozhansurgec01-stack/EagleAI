@@ -10,3 +10,9 @@ class RuntimeArithmeticTests(unittest.TestCase):
         self.assertIsNone(maybe_answer("100 TL borçtan 35 TL ödersem ne kadar kalır?",mode='off'))
     def test_shadow(self):
         self.assertIsNone(maybe_answer("100 TL borçtan 35 TL ödersem ne kadar kalır?",mode='shadow'))
+    def test_geometry(self):
+        self.assertIn('8',maybe_answer('Bir sekizgenin kaç kenarı var?',mode='serve')['answer'])
+    def test_bones(self):
+        self.assertIn('206',maybe_answer('Bir yetişkinin kaç kemiği var?',mode='serve')['answer'])
+    def test_venus(self):
+        self.assertIn('0',maybe_answer("Peki Venüs'ün kaç uydusu var?",mode='serve')['answer'])

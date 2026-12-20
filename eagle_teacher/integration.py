@@ -13,6 +13,9 @@ from .knowledge import PublicKnowledge
 from .provider import make_provider
 from .followup import classify_followup
 from .local_arithmetic import answer_arithmetic
+from .geometry import answer_geometry
+from .facts import answer_fact
+from .explanation import answer_why
 
 ROOT=Path(__file__).resolve().parent
 LABELS={'mars':'Mars','mercury':'Merkür','venus':'Venüs','solar system':'Güneş Sistemi','insect':'Tipik yetişkin böcek','spider':'Tipik örümcek','hexagon':'Altıgen','octagon':'Sekizgen','triangle':'Üçgen','adult human':'Tipik yetişkin insan'}
@@ -135,10 +138,10 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
     mode=os.getenv('EAGLE_TEACHER_MODE','off') if mode is None else mode
     if mode not in ('shadow','serve'):return None
     if not isinstance(message,str) or len(message)>240:return None
-    local=answer_arithmetic(message)
+    local=answer_arithmetic(message) or answer_geometry(message) or answer_fact(message)
     if local is not None:
         if mode!='serve':return None
-        return dict(ok=True,answer=local['answer'],eagle_direct=True,web_search=False,teacher_mode='serve',research_status='local_calculation',research_sources=[],verification_status='local_calculation',event_verified=False,place_gallery=False,media_images={'images':[]})
+        return dict(ok=True,answer=local['answer'],eagle_direct=True,web_search=False,teacher_mode='serve',research_status='local_answer',research_sources=[],verification_status='local_knowledge',event_verified=False,place_gallery=False,media_images={'images':[]})
     context=_first_planet(message,history)
     if context is not None:return context if mode=='serve' else None
     proposed=engine.claim_question(message)
@@ -173,6 +176,11 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
         # Shadow is strictly local/cache-only, doesn't change the old response.
         print('[EagleTeacher shadow] '+str(z.get('status','unknown')),flush=True)
         return None
+    if followup=='why':
+        topic={('mars','moon'):'mars_moons',('octagon','side'):'octagon_sides'}.get((p['entity'],p['property']))
+        if topic:
+            local=answer_why('Neden?',{'topic':topic,'ambiguous':False})
+            return dict(ok=True,answer=local['answer'],eagle_direct=True,web_search=False,teacher_mode='serve',research_status='local_explanation',research_sources=[],verification_status='local_knowledge',event_verified=False,place_gallery=False,media_images={'images':[]})
     if followup:
         # Followups may re-read confirmed public evidence, never initiate
         # another external request or inherit an answer from untrusted text.
