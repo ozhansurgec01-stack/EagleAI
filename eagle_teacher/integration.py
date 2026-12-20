@@ -131,7 +131,7 @@ def _first_planet(message,history):
         if not isinstance(q,str) or len(q)>240:continue
         slot=engine.slots(q)
         if slot and slot[0] in ('mars','venus','mercury'):
-            return dict(ok=True,answer=f'Bana ulaşan sohbet geçmişindeki tanıdığım gezegen sorularının ilki {LABELS[slot[0]]} hakkındaydı.',eagle_direct=True,web_search=False,teacher_mode='serve',teacher_context=True)
+            return dict(ok=True,answer=f'Bana ulaşan sohbet geçmişindeki tanıdığım gezegen sorularının ilki {LABELS[slot[0]]} hakkındaydı.',eagle_direct=True,web_search=False,teacher_mode='serve',teacher_context=True,place_gallery=False,media_images={'images':[]})
     return dict(ok=False,answer='Bana ulaşan sohbet geçmişinde hangi gezegeni ilk sorduğunu belirleyemedim.',eagle_direct=True,web_search=False,teacher_mode='serve',teacher_context=True)
 
 def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db_path=None,provider_factory=None):
@@ -146,6 +146,7 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
         return dict(ok=True,answer=local['answer'],eagle_direct=True,web_search=False,teacher_mode='serve',research_status='local_answer',research_sources=[],verification_status='local_knowledge',event_verified=False,place_gallery=False,media_images={'images':[]})
     context=_first_planet(message,history)
     if context is not None:return context if mode=='serve' else None
+    original_message=message
     proposed=engine.claim_question(message)
     if proposed:message,claim=proposed
     else:claim=None
@@ -178,7 +179,7 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
         # Shadow is strictly local/cache-only, doesn't change the old response.
         print('[EagleTeacher shadow] '+str(z.get('status','unknown')),flush=True)
         return None
-    if followup=='why' and z.get('status') in ('corroborated','remembered_verified'):
+    if followup=='why' and norm(original_message).strip().rstrip('?.!') in ('neden','niye') and z.get('status') in ('corroborated','remembered_verified'):
         topic={('mars','moon'):'mars_moons',('octagon','side'):'octagon_sides'}.get((p['entity'],p['property']))
         if topic:
             local=answer_why('Neden?',{'topic':topic,'ambiguous':False})
