@@ -208,7 +208,14 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
             z=engine.research(message,provider,permission=True,planner=pm,model=em,as_of=day)
             used_live=bool(z.get('provider_calls'));kind='live'
         except Exception:return _uncertain('provider_error')
-    if z.get('status') not in ('corroborated','remembered_verified'):return _uncertain(z.get('status'),used_live)
+    if z.get('status') not in ('corroborated','remembered_verified'):
+        # Only stable local knowledge, never override conflicting or stale evidence,
+        # explicit verification requests, or a ledger decision.
+        if kind=='seed' and not used_live and claim is None and not context_switch and z.get('status') in ('unknown','insufficient'):
+            local=answer_geometry(message) or answer_fact(message)
+            if local is not None:
+                return dict(ok=True,answer=local['answer'],eagle_direct=True,web_search=False,teacher_mode='serve',research_status='local_answer',research_sources=[],verification_status='local_knowledge',event_verified=False,place_gallery=False,media_images={'images':[]})
+        return _uncertain(z.get('status'),used_live)
     answer=_answer(p,z,kind,used_live)
     if context_switch:answer['teacher_context_switch']=True
     if claim is not None and answer.get('ok'):
