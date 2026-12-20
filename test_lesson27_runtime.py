@@ -180,3 +180,10 @@ class RuntimeArithmeticTests(unittest.TestCase):
         self.assertIsNone(answer_context_arithmetic('20 TL çıkar',h))
         self.assertIn('85 TL',answer_context_arithmetic('20 TL eklersek?',h)['answer'])
         self.assertIn('45 TL',answer_context_arithmetic('20 TL çıkarırsak?',h)['answer'])
+
+    def test_session_arithmetic_explicit_correction(self):
+        h=[{'role':'user','content':'100 TL borcum var, 35 TL ödersem ne kadar kalır?'},{'role':'assistant','content':'65 TL'},{'role':'user','content':'15 TL daha çıkar'},{'role':'assistant','content':'50 TL'}]
+        r=maybe_answer('Hayır, 15 TL değil, 10 TL olacaktı',history=h,mode='serve',web_enabled=False)
+        self.assertIn('55 TL',r['answer'])
+        r=maybe_answer('Hayır, 20 TL değil, 10 TL olacaktı',history=h,mode='serve',web_enabled=False)
+        self.assertIn('Hangi',r['answer'])

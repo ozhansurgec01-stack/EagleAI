@@ -10,13 +10,16 @@ def answer_context_arithmetic(message,history):
         q=norm(q).strip()
         m=re.fullmatch(pattern,q)
         return m if m and (' daha ' in q or m[2] in ('cikarirsak','eklersek')) else None
+    # Explicit hypothetical correction replaces the last step rather than adding another.
+    correction=re.fullmatch(r'(?:hayir,? )?(\d{1,12}) (?:tl|lira) degil,? (\d{1,12}) (?:tl|lira) (?:olacakti|olsa)\??',norm(message).strip())
     m=parse(message)
-    if not m:return None
+    if not m and not correction:return None
     clarify={'answer':'Hangi varsayımsal hesaplamayı sürdürmemi istiyorsun?','writes':False,'web_search':False}
     if not isinstance(history,list):return clarify
     rows=history[-9:]
     if rows and isinstance(rows[-1],dict) and rows[-1].get('role')=='user' and rows[-1].get('text',rows[-1].get('content'))==message:rows=rows[:-1]
-    pending=[m]
+    pending=[m] if m else []
+    replacement_pending=bool(correction)
     for i in range(0,min(len(rows)//2,4)):
         u,a=rows[-2-2*i],rows[-1-2*i]
         if not isinstance(u,dict) or not isinstance(a,dict) or u.get('role')!='user' or a.get('role') not in ('assistant','model'):return clarify
@@ -24,8 +27,13 @@ def answer_context_arithmetic(message,history):
         if not isinstance(q,str) or len(q)>240:return clarify
         prior=parse(q)
         if prior:
-            pending.append(prior)
+            if replacement_pending:
+                if int(prior[1])!=int(correction[1]):return clarify
+                pending.append((None,correction[2],prior[2]))
+                replacement_pending=False
+            else:pending.append(prior)
             continue
+        if replacement_pending:return clarify
         base=answer_arithmetic(q)
         if not base:return clarify
         match=re.search(r'=\s*(\d+)\s*TL',base['answer'])
