@@ -1,0 +1,357 @@
+{
+  "training": 112,
+  "tests": {
+    "fictional": {
+      "word_order": {
+        "correct": 12,
+        "total": 42,
+        "wrong_definite": 30,
+        "correct_definite": 12,
+        "confusion": [
+          [
+            6,
+            6,
+            0
+          ],
+          [
+            6,
+            6,
+            0
+          ],
+          [
+            18,
+            0,
+            0
+          ]
+        ],
+        "predictions": [
+          "reverse",
+          "forward",
+          "forward",
+          "reverse",
+          "forward",
+          "forward",
+          "forward",
+          "forward",
+          "reverse",
+          "reverse",
+          "forward",
+          "forward",
+          "forward",
+          "forward",
+          "reverse",
+          "forward",
+          "forward",
+          "reverse",
+          "forward",
+          "forward",
+          "forward",
+          "forward",
+          "reverse",
+          "reverse",
+          "forward",
+          "forward",
+          "forward",
+          "forward",
+          "reverse",
+          "forward",
+          "forward",
+          "reverse",
+          "forward",
+          "forward",
+          "forward",
+          "forward",
+          "reverse",
+          "reverse",
+          "forward",
+          "forward",
+          "forward",
+          "forward"
+        ]
+      },
+      "learned": {
+        "correct": 42,
+        "total": 42,
+        "wrong_definite": 0,
+        "correct_definite": 24,
+        "confusion": [
+          [
+            12,
+            0,
+            0
+          ],
+          [
+            0,
+            12,
+            0
+          ],
+          [
+            0,
+            0,
+            18
+          ]
+        ],
+        "predictions": [
+          "forward",
+          "reverse",
+          "reverse",
+          "forward",
+          "unknown",
+          "unknown",
+          "unknown",
+          "forward",
+          "reverse",
+          "reverse",
+          "forward",
+          "unknown",
+          "unknown",
+          "unknown",
+          "forward",
+          "reverse",
+          "reverse",
+          "forward",
+          "unknown",
+          "unknown",
+          "unknown",
+          "forward",
+          "reverse",
+          "reverse",
+          "forward",
+          "unknown",
+          "unknown",
+          "unknown",
+          "forward",
+          "reverse",
+          "reverse",
+          "forward",
+          "unknown",
+          "unknown",
+          "unknown",
+          "forward",
+          "reverse",
+          "reverse",
+          "forward",
+          "unknown",
+          "unknown",
+          "unknown"
+        ]
+      },
+      "gated": {
+        "correct": 42,
+        "total": 42,
+        "wrong_definite": 0,
+        "correct_definite": 24,
+        "confusion": [
+          [
+            12,
+            0,
+            0
+          ],
+          [
+            0,
+            12,
+            0
+          ],
+          [
+            0,
+            0,
+            18
+          ]
+        ],
+        "predictions": [
+          "forward",
+          "reverse",
+          "reverse",
+          "forward",
+          "unknown",
+          "unknown",
+          "unknown",
+          "forward",
+          "reverse",
+          "reverse",
+          "forward",
+          "unknown",
+          "unknown",
+          "unknown",
+          "forward",
+          "reverse",
+          "reverse",
+          "forward",
+          "unknown",
+          "unknown",
+          "unknown",
+          "forward",
+          "reverse",
+          "reverse",
+          "forward",
+          "unknown",
+          "unknown",
+          "unknown",
+          "forward",
+          "reverse",
+          "reverse",
+          "forward",
+          "unknown",
+          "unknown",
+          "unknown",
+          "forward",
+          "reverse",
+          "reverse",
+          "forward",
+          "unknown",
+          "unknown",
+          "unknown"
+        ]
+      }
+    },
+    "real": {
+      "word_order": {
+        "correct": 14,
+        "total": 24,
+        "wrong_definite": 10,
+        "correct_definite": 14,
+        "confusion": [
+          [
+            7,
+            1,
+            0
+          ],
+          [
+            1,
+            7,
+            0
+          ],
+          [
+            4,
+            4,
+            0
+          ]
+        ],
+        "predictions": [
+          "forward",
+          "reverse",
+          "forward",
+          "reverse",
+          "forward",
+          "forward",
+          "forward",
+          "reverse",
+          "forward",
+          "reverse",
+          "reverse",
+          "reverse",
+          "reverse",
+          "forward",
+          "forward",
+          "reverse",
+          "forward",
+          "reverse",
+          "forward",
+          "reverse",
+          "forward",
+          "reverse",
+          "forward",
+          "reverse"
+        ]
+      },
+      "learned": {
+        "correct": 13,
+        "total": 24,
+        "wrong_definite": 9,
+        "correct_definite": 13,
+        "confusion": [
+          [
+            6,
+            0,
+            2
+          ],
+          [
+            1,
+            7,
+            0
+          ],
+          [
+            7,
+            1,
+            0
+          ]
+        ],
+        "predictions": [
+          "forward",
+          "reverse",
+          "forward",
+          "reverse",
+          "reverse",
+          "forward",
+          "forward",
+          "reverse",
+          "forward",
+          "reverse",
+          "forward",
+          "forward",
+          "forward",
+          "reverse",
+          "unknown",
+          "forward",
+          "forward",
+          "forward",
+          "unknown",
+          "reverse",
+          "forward",
+          "reverse",
+          "forward",
+          "forward"
+        ]
+      },
+      "gated": {
+        "correct": 20,
+        "total": 24,
+        "wrong_definite": 1,
+        "correct_definite": 12,
+        "confusion": [
+          [
+            6,
+            0,
+            2
+          ],
+          [
+            1,
+            6,
+            1
+          ],
+          [
+            0,
+            0,
+            8
+          ]
+        ],
+        "predictions": [
+          "forward",
+          "reverse",
+          "forward",
+          "reverse",
+          "unknown",
+          "unknown",
+          "forward",
+          "reverse",
+          "forward",
+          "reverse",
+          "unknown",
+          "unknown",
+          "forward",
+          "reverse",
+          "unknown",
+          "forward",
+          "unknown",
+          "unknown",
+          "unknown",
+          "unknown",
+          "forward",
+          "reverse",
+          "unknown",
+          "unknown"
+        ]
+      }
+    }
+  }
+}

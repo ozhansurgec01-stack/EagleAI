@@ -1,0 +1,387 @@
+{
+  "correct": 21,
+  "total": 21,
+  "cases": [
+    {
+      "name": "off never intercepts",
+      "result": {
+        "handled": false,
+        "reason": "disabled",
+        "changed": false
+      },
+      "provider_calls": 0,
+      "ok": true
+    },
+    {
+      "name": "specialist unchanged debt",
+      "result": {
+        "handled": false,
+        "reason": "existing_route_priority",
+        "changed": false
+      },
+      "provider_calls": 0,
+      "ok": true
+    },
+    {
+      "name": "specialist unchanged alarm",
+      "result": {
+        "handled": false,
+        "reason": "existing_route_priority",
+        "changed": false
+      },
+      "provider_calls": 0,
+      "ok": true
+    },
+    {
+      "name": "specialist unchanged market",
+      "result": {
+        "handled": false,
+        "reason": "existing_route_priority",
+        "changed": false
+      },
+      "provider_calls": 0,
+      "ok": true
+    },
+    {
+      "name": "specialist unchanged EVA",
+      "result": {
+        "handled": false,
+        "reason": "existing_route_priority",
+        "changed": false
+      },
+      "provider_calls": 0,
+      "ok": true
+    },
+    {
+      "name": "specialist unchanged math",
+      "result": {
+        "handled": false,
+        "reason": "existing_route_priority",
+        "changed": false
+      },
+      "provider_calls": 0,
+      "ok": true
+    },
+    {
+      "name": "specialist unchanged visual",
+      "result": {
+        "handled": false,
+        "reason": "existing_route_priority",
+        "changed": false
+      },
+      "provider_calls": 0,
+      "ok": true
+    },
+    {
+      "name": "specialist unchanged personal_memory",
+      "result": {
+        "handled": false,
+        "reason": "existing_route_priority",
+        "changed": false
+      },
+      "provider_calls": 0,
+      "ok": true
+    },
+    {
+      "name": "specialist unchanged general_chat",
+      "result": {
+        "handled": false,
+        "reason": "existing_route_priority",
+        "changed": false
+      },
+      "provider_calls": 0,
+      "ok": true
+    },
+    {
+      "name": "attachment bypass",
+      "result": {
+        "handled": false,
+        "reason": "existing_route_priority",
+        "changed": false
+      },
+      "provider_calls": 0,
+      "ok": true
+    },
+    {
+      "name": "private query bypass",
+      "result": {
+        "handled": false,
+        "reason": "unsupported_public_scope",
+        "changed": false
+      },
+      "provider_calls": 0,
+      "ok": true
+    },
+    {
+      "name": "no outbound without permission",
+      "result": {
+        "handled": false,
+        "reason": "research_not_authorized_or_unavailable",
+        "changed": false
+      },
+      "provider_calls": 0,
+      "ok": true
+    },
+    {
+      "name": "shadow verified candidate",
+      "result": {
+        "handled": false,
+        "reason": "verified_candidate",
+        "candidate": {
+          "plan": {
+            "intent": "public",
+            "confidence": 0.9022638059966184,
+            "queries": [
+              "How many moons does Mars have?",
+              "Mars number of moons",
+              "mars moon official count"
+            ],
+            "status": "planned",
+            "entity": "mars",
+            "property": "moon"
+          },
+          "provider_calls": 2,
+          "queries_used": [
+            "How many moons does Mars have?",
+            "Mars number of moons"
+          ],
+          "provider_errors": [],
+          "status": "corroborated",
+          "value": 2,
+          "conflict": false,
+          "groups": {
+            "2": [
+              "ESA",
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/test-synthetic",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "https://www.esa.int/test-synthetic",
+              "publisher": "ESA",
+              "value": 2,
+              "reasons": []
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "changed": false
+      },
+      "provider_calls": 2,
+      "ok": true
+    },
+    {
+      "name": "serve verified candidate",
+      "result": {
+        "handled": true,
+        "reason": "verified_candidate",
+        "candidate": {
+          "plan": {
+            "intent": "public",
+            "confidence": 0.9022638059966184,
+            "queries": [
+              "How many moons does Mars have?",
+              "Mars number of moons",
+              "mars moon official count"
+            ],
+            "status": "planned",
+            "entity": "mars",
+            "property": "moon"
+          },
+          "provider_calls": 2,
+          "queries_used": [
+            "How many moons does Mars have?",
+            "Mars number of moons"
+          ],
+          "provider_errors": [],
+          "status": "corroborated",
+          "value": 2,
+          "conflict": false,
+          "groups": {
+            "2": [
+              "ESA",
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/test-synthetic",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "https://www.esa.int/test-synthetic",
+              "publisher": "ESA",
+              "value": 2,
+              "reasons": []
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "changed": false
+      },
+      "provider_calls": 2,
+      "ok": true
+    },
+    {
+      "name": "local approved memory no network",
+      "result": {
+        "handled": true,
+        "reason": "verified_candidate",
+        "candidate": {
+          "status": "remembered_verified",
+          "value": 2,
+          "conflict": false,
+          "groups": {
+            "2": [
+              "ESA",
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/test-synthetic",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "https://www.esa.int/test-synthetic",
+              "publisher": "ESA",
+              "value": 2,
+              "reasons": []
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count",
+          "plan": {
+            "intent": "public",
+            "confidence": 0.9022638059966184,
+            "queries": [
+              "How many moons does Mars have?",
+              "Mars number of moons"
+            ],
+            "status": "planned",
+            "entity": "mars",
+            "property": "moon"
+          },
+          "verified_at": "2026-12-20",
+          "revision": 1,
+          "research_needed": false
+        },
+        "changed": false
+      },
+      "provider_calls": 0,
+      "ok": true
+    },
+    {
+      "name": "private shadow",
+      "result": {
+        "handled": false,
+        "reason": "private_shadow_only",
+        "candidate": {
+          "suggested_intent": "none",
+          "command": null,
+          "changed": false,
+          "status": "supported",
+          "literal": "pano acik",
+          "answer": {
+            "status": "supported",
+            "support": {
+              "kind": "fact",
+              "literal": "pano acik"
+            },
+            "refutation": null
+          }
+        },
+        "changed": false
+      },
+      "ok": true
+    },
+    {
+      "name": "cross-owner no leak",
+      "result": {
+        "handled": false,
+        "reason": "private_shadow_only",
+        "candidate": {
+          "suggested_intent": "none",
+          "command": null,
+          "changed": false,
+          "status": "unknown",
+          "literal": "pano acik",
+          "answer": {
+            "status": "unknown",
+            "support": null,
+            "refutation": null
+          },
+          "research_needed": true
+        },
+        "changed": false
+      },
+      "ok": true
+    },
+    {
+      "name": "private session repeat",
+      "result": {
+        "handled": false,
+        "reason": "private_shadow_only",
+        "candidate": {
+          "suggested_intent": "none",
+          "command": null,
+          "changed": false,
+          "status": "supported",
+          "literal": "pano acik",
+          "answer": {
+            "status": "supported",
+            "support": {
+              "kind": "fact",
+              "literal": "pano acik"
+            },
+            "refutation": null
+          },
+          "explanation_kind": "proof",
+          "resolved": true,
+          "followup": "why"
+        },
+        "changed": false
+      },
+      "ok": true
+    },
+    {
+      "name": "no identity",
+      "result": {
+        "handled": false,
+        "reason": "disabled_or_scope",
+        "changed": false
+      },
+      "ok": true
+    },
+    {
+      "name": "external denied",
+      "result": {
+        "handled": false,
+        "reason": "disabled_or_scope",
+        "changed": false
+      },
+      "ok": true
+    },
+    {
+      "name": "no private write",
+      "result": {
+        "handled": false,
+        "reason": "mutation_not_supported",
+        "changed": false
+      },
+      "ok": true
+    }
+  ]
+}

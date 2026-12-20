@@ -1,0 +1,177 @@
+{
+  "training": 80,
+  "total": 24,
+  "raw_correct": 22,
+  "guarded_correct": 22,
+  "wrong_reference": 1,
+  "cases": [
+    {
+      "text": "Peki cevabın neydi?",
+      "expected": "repeat",
+      "prediction": "repeat",
+      "confidence": 0.9984132378909027,
+      "guarded": "repeat"
+    },
+    {
+      "text": "Bir kez daha söyle.",
+      "expected": "repeat",
+      "prediction": "repeat",
+      "confidence": 0.9423413460526332,
+      "guarded": "repeat"
+    },
+    {
+      "text": "Sonucu tekrar söyle.",
+      "expected": "repeat",
+      "prediction": "repeat",
+      "confidence": 0.9817813268592754,
+      "guarded": "repeat"
+    },
+    {
+      "text": "Önceki yanıt neydi?",
+      "expected": "repeat",
+      "prediction": "repeat",
+      "confidence": 0.7221968602453859,
+      "guarded": "repeat"
+    },
+    {
+      "text": "Tekrar hatırlatır mısın?",
+      "expected": "repeat",
+      "prediction": "repeat",
+      "confidence": 0.9842095739780691,
+      "guarded": "repeat"
+    },
+    {
+      "text": "Az önceki sonucu söyle.",
+      "expected": "repeat",
+      "prediction": "repeat",
+      "confidence": 0.9776935903112565,
+      "guarded": "repeat"
+    },
+    {
+      "text": "Niye?",
+      "expected": "why",
+      "prediction": "why",
+      "confidence": 0.5229065696509965,
+      "guarded": "why"
+    },
+    {
+      "text": "Gerekçe neydi?",
+      "expected": "why",
+      "prediction": "repeat",
+      "confidence": 0.468674528407255,
+      "guarded": "repeat"
+    },
+    {
+      "text": "Neye göre söylüyorsun?",
+      "expected": "why",
+      "prediction": "why",
+      "confidence": 0.9818593848642885,
+      "guarded": "why"
+    },
+    {
+      "text": "Bunu nasıl biliyorsun?",
+      "expected": "why",
+      "prediction": "why",
+      "confidence": 0.9577900383723724,
+      "guarded": "why"
+    },
+    {
+      "text": "Kanıtın nedir?",
+      "expected": "why",
+      "prediction": "why",
+      "confidence": 0.9757442137242033,
+      "guarded": "why"
+    },
+    {
+      "text": "Sebebi nedir?",
+      "expected": "why",
+      "prediction": "why",
+      "confidence": 0.9796617089984068,
+      "guarded": "why"
+    },
+    {
+      "text": "Ya öbürü?",
+      "expected": "ambiguous",
+      "prediction": "ambiguous",
+      "confidence": 0.9653684256094192,
+      "guarded": "ambiguous"
+    },
+    {
+      "text": "Peki ya başka biri?",
+      "expected": "ambiguous",
+      "prediction": "ambiguous",
+      "confidence": 0.9902857255035165,
+      "guarded": "ambiguous"
+    },
+    {
+      "text": "O hangisi?",
+      "expected": "ambiguous",
+      "prediction": "ambiguous",
+      "confidence": 0.9791232315677004,
+      "guarded": "ambiguous"
+    },
+    {
+      "text": "Peki bundan sonra?",
+      "expected": "ambiguous",
+      "prediction": "ambiguous",
+      "confidence": 0.9779515203678241,
+      "guarded": "ambiguous"
+    },
+    {
+      "text": "Ya diğer seçenek?",
+      "expected": "ambiguous",
+      "prediction": "ambiguous",
+      "confidence": 0.5915532392276198,
+      "guarded": "ambiguous"
+    },
+    {
+      "text": "O neydi?",
+      "expected": "ambiguous",
+      "prediction": "ambiguous",
+      "confidence": 0.5171398826666687,
+      "guarded": "ambiguous"
+    },
+    {
+      "text": "Neden kapı kapalı?",
+      "expected": "other",
+      "prediction": "other",
+      "confidence": 0.7441871508014529,
+      "guarded": "other"
+    },
+    {
+      "text": "En sevdiğim tatlı neydi?",
+      "expected": "other",
+      "prediction": "other",
+      "confidence": 0.5464098048644525,
+      "guarded": "other"
+    },
+    {
+      "text": "Raporu yeniden oluştur.",
+      "expected": "other",
+      "prediction": "other",
+      "confidence": 0.5689395811643108,
+      "guarded": "other"
+    },
+    {
+      "text": "Bunu hafızadan kaldır.",
+      "expected": "other",
+      "prediction": "other",
+      "confidence": 0.7432327524859403,
+      "guarded": "other"
+    },
+    {
+      "text": "Peki hava nedir?",
+      "expected": "other",
+      "prediction": "repeat",
+      "confidence": 0.3868202259612585,
+      "guarded": "ambiguous"
+    },
+    {
+      "text": "Sonuçları kaydet.",
+      "expected": "other",
+      "prediction": "other",
+      "confidence": 0.984008353683008,
+      "guarded": "other"
+    }
+  ]
+}

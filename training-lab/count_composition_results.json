@@ -1,0 +1,67 @@
+{
+  "training": 180,
+  "correct": 10,
+  "total": 12,
+  "cases": [
+    {
+      "text": "The terminal has four pairs of sockets.",
+      "expected": "exact",
+      "predicted": "exact"
+    },
+    {
+      "text": "The illustrated figure is an eleven-sided polygon.",
+      "expected": "exact",
+      "predicted": "uncertain"
+    },
+    {
+      "text": "The assemblies are a group of units that have three rails and two clamps.",
+      "expected": "exact",
+      "predicted": "uncertain"
+    },
+    {
+      "text": "The model has two pairs of handles.",
+      "expected": "exact",
+      "predicted": "exact"
+    },
+    {
+      "text": "The terminal has about four pairs of sockets.",
+      "expected": "uncertain",
+      "predicted": "uncertain"
+    },
+    {
+      "text": "The figure may be an eleven-sided polygon.",
+      "expected": "uncertain",
+      "predicted": "uncertain"
+    },
+    {
+      "text": "The assemblies allegedly have three rails.",
+      "expected": "uncertain",
+      "predicted": "uncertain"
+    },
+    {
+      "text": "The model has two or three pairs of handles.",
+      "expected": "uncertain",
+      "predicted": "uncertain"
+    },
+    {
+      "text": "The terminal has sockets.",
+      "expected": "other",
+      "predicted": "other"
+    },
+    {
+      "text": "The figure is a polygon.",
+      "expected": "other",
+      "predicted": "other"
+    },
+    {
+      "text": "The assemblies are units.",
+      "expected": "other",
+      "predicted": "other"
+    },
+    {
+      "text": "The model has handles.",
+      "expected": "other",
+      "predicted": "other"
+    }
+  ]
+}

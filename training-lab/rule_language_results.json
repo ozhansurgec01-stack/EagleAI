@@ -1,0 +1,992 @@
+{
+  "training_sentences": 132,
+  "training_tokens": 690,
+  "sentence_correct": 26,
+  "sentence_total": 26,
+  "token_correct": 126,
+  "token_total": 130,
+  "exact_spans": 25,
+  "cases": [
+    {
+      "kind": "rule",
+      "tokens": [
+        "Eğer",
+        "atölye",
+        "açık",
+        "ise",
+        "tezgah",
+        "hazır",
+        "."
+      ],
+      "tags": [
+        "O",
+        "P",
+        "P",
+        "O",
+        "C",
+        "C",
+        "O"
+      ],
+      "text": "Eğer atölye açık ise tezgah hazır .",
+      "prediction": {
+        "kind": "rule",
+        "tokens": [
+          "eger",
+          "atolye",
+          "acik",
+          "ise",
+          "tezgah",
+          "hazir",
+          "."
+        ],
+        "tags": [
+          "O",
+          "P",
+          "P",
+          "O",
+          "C",
+          "C",
+          "O"
+        ],
+        "status": "rule",
+        "premises": [
+          "atolye acik"
+        ],
+        "conclusion": "tezgah haz"
+      }
+    },
+    {
+      "kind": "rule",
+      "tokens": [
+        "hortum",
+        "bağlıysa",
+        "akış",
+        "sürekli",
+        "."
+      ],
+      "tags": [
+        "P",
+        "P",
+        "C",
+        "C",
+        "O"
+      ],
+      "text": "hortum bağlıysa akış sürekli .",
+      "prediction": {
+        "kind": "rule",
+        "tokens": [
+          "hortum",
+          "bagliysa",
+          "akis",
+          "surekli",
+          "."
+        ],
+        "tags": [
+          "P",
+          "P",
+          "C",
+          "C",
+          "O"
+        ],
+        "status": "rule",
+        "premises": [
+          "hortum bagli"
+        ],
+        "conclusion": "akis surekli"
+      }
+    },
+    {
+      "kind": "rule",
+      "tokens": [
+        "çekmece",
+        "kapalı",
+        "ve",
+        "sürgü",
+        "sağlam",
+        "ise",
+        "çekmece",
+        "güvenli",
+        "."
+      ],
+      "tags": [
+        "P",
+        "P",
+        "O",
+        "P",
+        "P",
+        "O",
+        "C",
+        "C",
+        "O"
+      ],
+      "text": "çekmece kapalı ve sürgü sağlam ise çekmece güvenli .",
+      "prediction": {
+        "kind": "rule",
+        "tokens": [
+          "cekmece",
+          "kapali",
+          "ve",
+          "surgu",
+          "saglam",
+          "ise",
+          "cekmece",
+          "guvenli",
+          "."
+        ],
+        "tags": [
+          "P",
+          "P",
+          "O",
+          "P",
+          "P",
+          "O",
+          "C",
+          "C",
+          "O"
+        ],
+        "status": "rule",
+        "premises": [
+          "cekmece kapali",
+          "surgu saglam"
+        ],
+        "conclusion": "cekmece guvenli"
+      }
+    },
+    {
+      "kind": "rule",
+      "tokens": [
+        "pano",
+        "aydınlık",
+        ",",
+        "eğer",
+        "diyot",
+        "yanarsa",
+        "."
+      ],
+      "tags": [
+        "C",
+        "C",
+        "O",
+        "O",
+        "P",
+        "P",
+        "O"
+      ],
+      "text": "pano aydınlık , eğer diyot yanarsa .",
+      "prediction": {
+        "kind": "rule",
+        "tokens": [
+          "pano",
+          "aydinlik",
+          ",",
+          "eger",
+          "diyot",
+          "yanarsa",
+          "."
+        ],
+        "tags": [
+          "C",
+          "C",
+          "O",
+          "O",
+          "P",
+          "P",
+          "O"
+        ],
+        "status": "rule",
+        "premises": [
+          "diyot yan"
+        ],
+        "conclusion": "pano aydinlik"
+      }
+    },
+    {
+      "kind": "rule",
+      "tokens": [
+        "değirmen",
+        "etkin",
+        "olduğunda",
+        "kol",
+        "döner",
+        "."
+      ],
+      "tags": [
+        "P",
+        "P",
+        "O",
+        "C",
+        "C",
+        "O"
+      ],
+      "text": "değirmen etkin olduğunda kol döner .",
+      "prediction": {
+        "kind": "rule",
+        "tokens": [
+          "degirmen",
+          "etkin",
+          "oldugunda",
+          "kol",
+          "doner",
+          "."
+        ],
+        "tags": [
+          "P",
+          "P",
+          "O",
+          "C",
+          "C",
+          "O"
+        ],
+        "status": "rule",
+        "premises": [
+          "degirmen etkin"
+        ],
+        "conclusion": "kol don"
+      }
+    },
+    {
+      "kind": "rule",
+      "tokens": [
+        "raf",
+        "sağlam",
+        "değilse",
+        "uyarı",
+        "etkin",
+        "."
+      ],
+      "tags": [
+        "P",
+        "P",
+        "P",
+        "C",
+        "C",
+        "O"
+      ],
+      "text": "raf sağlam değilse uyarı etkin .",
+      "prediction": {
+        "kind": "rule",
+        "tokens": [
+          "raf",
+          "saglam",
+          "degilse",
+          "uyari",
+          "etkin",
+          "."
+        ],
+        "tags": [
+          "P",
+          "P",
+          "P",
+          "C",
+          "C",
+          "O"
+        ],
+        "status": "rule",
+        "premises": [
+          "!raf saglam"
+        ],
+        "conclusion": "uyari etkin"
+      }
+    },
+    {
+      "kind": "rule",
+      "tokens": [
+        "koridor",
+        "boş",
+        "ise",
+        "geçiş",
+        "kapalı",
+        "değil",
+        "."
+      ],
+      "tags": [
+        "P",
+        "P",
+        "O",
+        "C",
+        "C",
+        "C",
+        "O"
+      ],
+      "text": "koridor boş ise geçiş kapalı değil .",
+      "prediction": {
+        "kind": "rule",
+        "tokens": [
+          "koridor",
+          "bos",
+          "ise",
+          "gecis",
+          "kapali",
+          "degil",
+          "."
+        ],
+        "tags": [
+          "P",
+          "P",
+          "O",
+          "C",
+          "C",
+          "C",
+          "O"
+        ],
+        "status": "rule",
+        "premises": [
+          "koridor bos"
+        ],
+        "conclusion": "!gecis kapali"
+      }
+    },
+    {
+      "kind": "rule",
+      "tokens": [
+        "kapı",
+        "sıkışırsa",
+        "o",
+        "zaman",
+        "oda",
+        "kapalı",
+        "."
+      ],
+      "tags": [
+        "P",
+        "P",
+        "O",
+        "O",
+        "C",
+        "C",
+        "O"
+      ],
+      "text": "kapı sıkışırsa o zaman oda kapalı .",
+      "prediction": {
+        "kind": "rule",
+        "tokens": [
+          "kapi",
+          "sikisirsa",
+          "o",
+          "zaman",
+          "oda",
+          "kapali",
+          "."
+        ],
+        "tags": [
+          "P",
+          "P",
+          "O",
+          "O",
+          "C",
+          "C",
+          "O"
+        ],
+        "status": "rule",
+        "premises": [
+          "kapi sikis"
+        ],
+        "conclusion": "oda kapali"
+      }
+    },
+    {
+      "kind": "fact",
+      "tokens": [
+        "atölye",
+        "açık",
+        "."
+      ],
+      "tags": [
+        "F",
+        "F",
+        "O"
+      ],
+      "text": "atölye açık .",
+      "prediction": {
+        "kind": "fact",
+        "tokens": [
+          "atolye",
+          "acik",
+          "."
+        ],
+        "tags": [
+          "F",
+          "F",
+          "O"
+        ],
+        "status": "fact",
+        "literal": "atolye acik"
+      }
+    },
+    {
+      "kind": "fact",
+      "tokens": [
+        "hortum",
+        "bağlı",
+        "."
+      ],
+      "tags": [
+        "F",
+        "F",
+        "O"
+      ],
+      "text": "hortum bağlı .",
+      "prediction": {
+        "kind": "fact",
+        "tokens": [
+          "hortum",
+          "bagli",
+          "."
+        ],
+        "tags": [
+          "F",
+          "F",
+          "O"
+        ],
+        "status": "fact",
+        "literal": "hortum bagli"
+      }
+    },
+    {
+      "kind": "fact",
+      "tokens": [
+        "sürgü",
+        "sağlam",
+        "."
+      ],
+      "tags": [
+        "F",
+        "F",
+        "O"
+      ],
+      "text": "sürgü sağlam .",
+      "prediction": {
+        "kind": "fact",
+        "tokens": [
+          "surgu",
+          "saglam",
+          "."
+        ],
+        "tags": [
+          "F",
+          "F",
+          "O"
+        ],
+        "status": "fact",
+        "literal": "surgu saglam"
+      }
+    },
+    {
+      "kind": "fact",
+      "tokens": [
+        "raf",
+        "sağlam",
+        "değil",
+        "."
+      ],
+      "tags": [
+        "F",
+        "F",
+        "F",
+        "O"
+      ],
+      "text": "raf sağlam değil .",
+      "prediction": {
+        "kind": "fact",
+        "tokens": [
+          "raf",
+          "saglam",
+          "degil",
+          "."
+        ],
+        "tags": [
+          "F",
+          "F",
+          "F",
+          "O"
+        ],
+        "status": "fact",
+        "literal": "!raf saglam"
+      }
+    },
+    {
+      "kind": "fact",
+      "tokens": [
+        "diyot",
+        "yanar",
+        "."
+      ],
+      "tags": [
+        "F",
+        "F",
+        "O"
+      ],
+      "text": "diyot yanar .",
+      "prediction": {
+        "kind": "fact",
+        "tokens": [
+          "diyot",
+          "yanar",
+          "."
+        ],
+        "tags": [
+          "F",
+          "F",
+          "O"
+        ],
+        "status": "fact",
+        "literal": "diyot yan"
+      }
+    },
+    {
+      "kind": "fact",
+      "tokens": [
+        "değirmen",
+        "etkin",
+        "."
+      ],
+      "tags": [
+        "F",
+        "F",
+        "O"
+      ],
+      "text": "değirmen etkin .",
+      "prediction": {
+        "kind": "fact",
+        "tokens": [
+          "degirmen",
+          "etkin",
+          "."
+        ],
+        "tags": [
+          "F",
+          "F",
+          "O"
+        ],
+        "status": "fact",
+        "literal": "degirmen etkin"
+      }
+    },
+    {
+      "kind": "query",
+      "tokens": [
+        "tezgah",
+        "hazır",
+        "mı",
+        "?"
+      ],
+      "tags": [
+        "Q",
+        "Q",
+        "O",
+        "O"
+      ],
+      "text": "tezgah hazır mı ?",
+      "prediction": {
+        "kind": "query",
+        "tokens": [
+          "tezgah",
+          "hazir",
+          "mi",
+          "?"
+        ],
+        "tags": [
+          "Q",
+          "Q",
+          "O",
+          "O"
+        ],
+        "status": "query",
+        "literal": "tezgah haz"
+      }
+    },
+    {
+      "kind": "query",
+      "tokens": [
+        "Peki",
+        "çekmece",
+        "güvenli",
+        "mi",
+        "?"
+      ],
+      "tags": [
+        "O",
+        "Q",
+        "Q",
+        "O",
+        "O"
+      ],
+      "text": "Peki çekmece güvenli mi ?",
+      "prediction": {
+        "kind": "query",
+        "tokens": [
+          "peki",
+          "cekmece",
+          "guvenli",
+          "mi",
+          "?"
+        ],
+        "tags": [
+          "O",
+          "Q",
+          "Q",
+          "O",
+          "O"
+        ],
+        "status": "query",
+        "literal": "cekmece guvenli"
+      }
+    },
+    {
+      "kind": "query",
+      "tokens": [
+        "pano",
+        "aydınlık",
+        "mı",
+        "?"
+      ],
+      "tags": [
+        "Q",
+        "Q",
+        "O",
+        "O"
+      ],
+      "text": "pano aydınlık mı ?",
+      "prediction": {
+        "kind": "query",
+        "tokens": [
+          "pano",
+          "aydinlik",
+          "mi",
+          "?"
+        ],
+        "tags": [
+          "Q",
+          "Q",
+          "O",
+          "O"
+        ],
+        "status": "query",
+        "literal": "pano aydinlik"
+      }
+    },
+    {
+      "kind": "query",
+      "tokens": [
+        "uyarı",
+        "etkin",
+        "mi",
+        "?"
+      ],
+      "tags": [
+        "Q",
+        "Q",
+        "O",
+        "O"
+      ],
+      "text": "uyarı etkin mi ?",
+      "prediction": {
+        "kind": "query",
+        "tokens": [
+          "uyari",
+          "etkin",
+          "mi",
+          "?"
+        ],
+        "tags": [
+          "Q",
+          "Q",
+          "O",
+          "O"
+        ],
+        "status": "query",
+        "literal": "uyari etkin"
+      }
+    },
+    {
+      "kind": "query",
+      "tokens": [
+        "geçiş",
+        "kapalı",
+        "mı",
+        "?"
+      ],
+      "tags": [
+        "Q",
+        "Q",
+        "O",
+        "O"
+      ],
+      "text": "geçiş kapalı mı ?",
+      "prediction": {
+        "kind": "query",
+        "tokens": [
+          "gecis",
+          "kapali",
+          "mi",
+          "?"
+        ],
+        "tags": [
+          "Q",
+          "Q",
+          "O",
+          "O"
+        ],
+        "status": "query",
+        "literal": "gecis kapali"
+      }
+    },
+    {
+      "kind": "query",
+      "tokens": [
+        "kol",
+        "döner",
+        "mi",
+        "?"
+      ],
+      "tags": [
+        "Q",
+        "Q",
+        "O",
+        "O"
+      ],
+      "text": "kol döner mi ?",
+      "prediction": {
+        "kind": "query",
+        "tokens": [
+          "kol",
+          "doner",
+          "mi",
+          "?"
+        ],
+        "tags": [
+          "Q",
+          "Q",
+          "O",
+          "O"
+        ],
+        "status": "query",
+        "literal": "kol don"
+      }
+    },
+    {
+      "kind": "unknown",
+      "tokens": [
+        "Atölye",
+        "açık",
+        "olabilir",
+        "."
+      ],
+      "tags": [
+        "O",
+        "O",
+        "O",
+        "O"
+      ],
+      "text": "Atölye açık olabilir .",
+      "prediction": {
+        "kind": "unknown",
+        "tokens": [
+          "atolye",
+          "acik",
+          "olabilir",
+          "."
+        ],
+        "tags": [
+          "O",
+          "O",
+          "O",
+          "O"
+        ],
+        "status": "unknown"
+      }
+    },
+    {
+      "kind": "unknown",
+      "tokens": [
+        "Çekmece",
+        "güvenli",
+        "olduğu",
+        "söyleniyor",
+        "."
+      ],
+      "tags": [
+        "O",
+        "O",
+        "O",
+        "O",
+        "O"
+      ],
+      "text": "Çekmece güvenli olduğu söyleniyor .",
+      "prediction": {
+        "kind": "unknown",
+        "tokens": [
+          "cekmece",
+          "guvenli",
+          "oldugu",
+          "soyleniyor",
+          "."
+        ],
+        "tags": [
+          "O",
+          "O",
+          "O",
+          "O",
+          "O"
+        ],
+        "status": "unknown"
+      }
+    },
+    {
+      "kind": "unknown",
+      "tokens": [
+        "Pano",
+        "aydınlıkken",
+        "diyot",
+        "görüldü",
+        "."
+      ],
+      "tags": [
+        "O",
+        "O",
+        "O",
+        "O",
+        "O"
+      ],
+      "text": "Pano aydınlıkken diyot görüldü .",
+      "prediction": {
+        "kind": "unknown",
+        "tokens": [
+          "pano",
+          "aydinlikken",
+          "diyot",
+          "goruldu",
+          "."
+        ],
+        "tags": [
+          "O",
+          "O",
+          "O",
+          "O",
+          "O"
+        ],
+        "status": "unknown"
+      }
+    },
+    {
+      "kind": "unknown",
+      "tokens": [
+        "Rafın",
+        "sağlamlığı",
+        "bilinmiyor",
+        "."
+      ],
+      "tags": [
+        "O",
+        "O",
+        "O",
+        "O"
+      ],
+      "text": "Rafın sağlamlığı bilinmiyor .",
+      "prediction": {
+        "kind": "unknown",
+        "tokens": [
+          "rafin",
+          "saglamligi",
+          "bilinmiyor",
+          "."
+        ],
+        "tags": [
+          "O",
+          "O",
+          "O",
+          "O"
+        ],
+        "status": "unknown"
+      }
+    },
+    {
+      "kind": "unknown",
+      "tokens": [
+        "Geçiş",
+        "kapalıysa",
+        "uyarı",
+        "etkin",
+        "olabilir",
+        "ama",
+        "doğrulanmadı",
+        "."
+      ],
+      "tags": [
+        "O",
+        "O",
+        "O",
+        "O",
+        "O",
+        "O",
+        "O",
+        "O"
+      ],
+      "text": "Geçiş kapalıysa uyarı etkin olabilir ama doğrulanmadı .",
+      "prediction": {
+        "kind": "unknown",
+        "tokens": [
+          "gecis",
+          "kapaliysa",
+          "uyari",
+          "etkin",
+          "olabilir",
+          "ama",
+          "dogrulanmadi",
+          "."
+        ],
+        "tags": [
+          "O",
+          "O",
+          "O",
+          "O",
+          "O",
+          "O",
+          "O",
+          "O"
+        ],
+        "status": "unknown"
+      }
+    },
+    {
+      "kind": "unknown",
+      "tokens": [
+        "Sadece",
+        "koridor",
+        "boşsa",
+        "geçiş",
+        "açık",
+        "."
+      ],
+      "tags": [
+        "O",
+        "O",
+        "O",
+        "O",
+        "O",
+        "O"
+      ],
+      "text": "Sadece koridor boşsa geçiş açık .",
+      "prediction": {
+        "kind": "rule",
+        "tokens": [
+          "sadece",
+          "koridor",
+          "bossa",
+          "gecis",
+          "acik",
+          "."
+        ],
+        "tags": [
+          "P",
+          "P",
+          "O",
+          "C",
+          "C",
+          "O"
+        ],
+        "status": "unknown"
+      }
+    }
+  ]
+}

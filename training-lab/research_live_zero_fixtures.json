@@ -1,0 +1,14 @@
+{
+ "description":"Second live web search, exact short excerpts selected by teacher. New linguistic variants, no gold values supplied to provider.",
+ "retrieved_at":"2026-12-20",
+ "cases":[
+ {"question":"Merkür'ün kaç uydusu vardır?","expected":0,"sources":[
+ {"url":"https://science.nasa.gov/mercury/facts/","passage":"Mercury doesn't have moons.","reviewed":true,"retrieved_at":"2026-12-20"},
+ {"url":"https://cesar.esa.int/upload/201905/jupiter_moons_booklet_pdf.pdf#page=5","passage":"Mercury does not have a moon.","reviewed":true,"retrieved_at":"2026-12-20"}
+ ]},
+ {"question":"Venüs'ün kaç uydusu var?","expected":0,"sources":[
+ {"url":"https://science.nasa.gov/svs/our-solar-system/","passage":"Mercury and Venus don't have any moons.","reviewed":true,"retrieved_at":"2026-12-20"},
+ {"url":"https://cesar.esa.int/upload/201905/jupiter_moons_booklet_pdf.pdf#page=6","passage":"Venus does not have a moon","reviewed":true,"retrieved_at":"2026-12-20"}
+ ]}
+ ]
+}

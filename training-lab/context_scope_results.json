@@ -1,0 +1,3627 @@
+{
+  "fresh": {
+    "previous": {
+      "correct": 8,
+      "total": 10,
+      "steps_correct": 29,
+      "steps_total": 32,
+      "cases": [
+        {
+          "name": "qualified question not same entity",
+          "ok": false,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Kapı açık.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Kırmızı kapı açık mı?",
+                "status": "unknown"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "kapi acik",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "kapi acik"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": false
+            },
+            {
+              "step": {
+                "text": "Neden?",
+                "status": "clarification"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "kapi acik",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "kapi acik"
+                  },
+                  "refutation": null
+                },
+                "explanation_kind": "proof",
+                "resolved": true,
+                "followup": "why"
+              },
+              "ok": false
+            }
+          ]
+        },
+        {
+          "name": "ambiguous no stored reference",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Kutu dolu.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Kutu dolu mu?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "kutu dolu",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "kutu dolu"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Ya öbürü?",
+                "status": "clarification"
+              },
+              "result": {
+                "status": "clarification",
+                "changed": false,
+                "reason": "ambiguous_reference"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "same person diff session",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: En sevdiğim tatlı sütlaç.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Favori tatlım ne?",
+                "status": "value",
+                "value": "sütlaç"
+              },
+              "result": {
+                "status": "value",
+                "key": "en sevdigim tatli",
+                "value": "sütlaç",
+                "changed": false
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Gerekçe neydi?",
+                "status": "clarification",
+                "session": "other"
+              },
+              "result": {
+                "status": "clarification",
+                "changed": false,
+                "reason": "no_referent"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "unknown alias does not guess",
+          "ok": false,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: En sevdiğim renk mavi.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Favori arabam ne?",
+                "status": "unknown"
+              },
+              "result": {
+                "status": "clarification",
+                "changed": false,
+                "reason": "ambiguous_reference"
+              },
+              "ok": false
+            }
+          ]
+        },
+        {
+          "name": "unknown preference no research",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Favori çiçeğim ne?",
+                "status": "unknown",
+                "value": null
+              },
+              "result": {
+                "status": "unknown",
+                "key": "en sevdigim cicek",
+                "value": null,
+                "changed": false
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Bir kez daha söyle.",
+                "status": "unknown",
+                "resolved": true
+              },
+              "result": {
+                "status": "unknown",
+                "key": "en sevdigim cicek",
+                "value": null,
+                "changed": false,
+                "resolved": true,
+                "followup": "repeat"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "new complete question after preference",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: En sevdiğim meyve elma.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Favori meyvem neydi?",
+                "status": "value",
+                "value": "elma"
+              },
+              "result": {
+                "status": "value",
+                "key": "en sevdigim meyve",
+                "value": "elma",
+                "changed": false
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Pist hazır mı?",
+                "status": "unknown",
+                "research_needed": true
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "unknown",
+                "literal": "pist haz",
+                "answer": {
+                  "status": "unknown",
+                  "support": null,
+                  "refutation": null
+                },
+                "research_needed": true
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Neden?",
+                "status": "unknown",
+                "explanation_kind": "no_evidence"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "unknown",
+                "literal": "pist haz",
+                "answer": {
+                  "status": "unknown",
+                  "support": null,
+                  "refutation": null
+                },
+                "explanation_kind": "no_evidence",
+                "resolved": true,
+                "followup": "why"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "write command followup disallowed",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Pano açık.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Pano açık mı?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "pano acik",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "pano acik"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Hafızadan sil: Bunu.",
+                "status": "clarification"
+              },
+              "result": {
+                "suggested_intent": "forget",
+                "command": "forget",
+                "changed": false,
+                "status": "clarification"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Pano açık mı?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "pano acik",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "pano acik"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "source cannot repeat user preference",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: En sevdiğim içecek çay.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Favori içeceğim ne?",
+                "status": "value",
+                "value": "çay"
+              },
+              "result": {
+                "status": "value",
+                "key": "en sevdigim icecek",
+                "value": "çay",
+                "changed": false
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Tekrar cevapla.",
+                "status": "denied",
+                "origin": "web"
+              },
+              "result": {
+                "status": "denied",
+                "changed": false
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "fresh proof after delete in other session",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Kapı açık.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Kapı açık mı?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "kapi acik",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "kapi acik"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Hafızadan sil: Kapı açık.",
+                "status": "forgotten",
+                "session": "two"
+              },
+              "result": {
+                "suggested_intent": "forget",
+                "command": "forget",
+                "changed": true,
+                "status": "forgotten"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Sonucu tekrar söyle.",
+                "status": "unknown",
+                "resolved": true
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "unknown",
+                "literal": "kapi acik",
+                "answer": {
+                  "status": "unknown",
+                  "support": null,
+                  "refutation": null
+                },
+                "resolved": true,
+                "followup": "repeat"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "new topic ordinary",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Raf boş.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Raf boş mu?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "raf bos",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "raf bos"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Teşekkür ederim.",
+                "status": "unknown"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "unknown"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Neden?",
+                "status": "clarification"
+              },
+              "result": {
+                "status": "clarification",
+                "changed": false,
+                "reason": "no_referent"
+              },
+              "ok": true
+            }
+          ]
+        }
+      ]
+    },
+    "guarded": {
+      "correct": 9,
+      "total": 10,
+      "steps_correct": 31,
+      "steps_total": 32,
+      "cases": [
+        {
+          "name": "qualified question not same entity",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Kapı açık.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Kırmızı kapı açık mı?",
+                "status": "unknown"
+              },
+              "result": {
+                "status": "unknown",
+                "changed": false,
+                "reason": "unresolved_scope",
+                "research_needed": false
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Neden?",
+                "status": "clarification"
+              },
+              "result": {
+                "status": "clarification",
+                "changed": false,
+                "reason": "no_referent"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "ambiguous no stored reference",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Kutu dolu.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Kutu dolu mu?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "kutu dolu",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "kutu dolu"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Ya öbürü?",
+                "status": "clarification"
+              },
+              "result": {
+                "status": "clarification",
+                "changed": false,
+                "reason": "ambiguous_reference"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "same person diff session",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: En sevdiğim tatlı sütlaç.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Favori tatlım ne?",
+                "status": "value",
+                "value": "sütlaç"
+              },
+              "result": {
+                "status": "value",
+                "key": "en sevdigim tatli",
+                "value": "sütlaç",
+                "changed": false
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Gerekçe neydi?",
+                "status": "clarification",
+                "session": "other"
+              },
+              "result": {
+                "status": "clarification",
+                "changed": false,
+                "reason": "no_referent"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "unknown alias does not guess",
+          "ok": false,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: En sevdiğim renk mavi.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Favori arabam ne?",
+                "status": "unknown"
+              },
+              "result": {
+                "status": "clarification",
+                "changed": false,
+                "reason": "ambiguous_reference"
+              },
+              "ok": false
+            }
+          ]
+        },
+        {
+          "name": "unknown preference no research",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Favori çiçeğim ne?",
+                "status": "unknown",
+                "value": null
+              },
+              "result": {
+                "status": "unknown",
+                "key": "en sevdigim cicek",
+                "value": null,
+                "changed": false
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Bir kez daha söyle.",
+                "status": "unknown",
+                "resolved": true
+              },
+              "result": {
+                "status": "unknown",
+                "key": "en sevdigim cicek",
+                "value": null,
+                "changed": false,
+                "resolved": true,
+                "followup": "repeat"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "new complete question after preference",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: En sevdiğim meyve elma.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Favori meyvem neydi?",
+                "status": "value",
+                "value": "elma"
+              },
+              "result": {
+                "status": "value",
+                "key": "en sevdigim meyve",
+                "value": "elma",
+                "changed": false
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Pist hazır mı?",
+                "status": "unknown",
+                "research_needed": true
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "unknown",
+                "literal": "pist haz",
+                "answer": {
+                  "status": "unknown",
+                  "support": null,
+                  "refutation": null
+                },
+                "research_needed": true
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Neden?",
+                "status": "unknown",
+                "explanation_kind": "no_evidence"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "unknown",
+                "literal": "pist haz",
+                "answer": {
+                  "status": "unknown",
+                  "support": null,
+                  "refutation": null
+                },
+                "explanation_kind": "no_evidence",
+                "resolved": true,
+                "followup": "why"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "write command followup disallowed",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Pano açık.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Pano açık mı?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "pano acik",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "pano acik"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Hafızadan sil: Bunu.",
+                "status": "clarification"
+              },
+              "result": {
+                "suggested_intent": "forget",
+                "command": "forget",
+                "changed": false,
+                "status": "clarification"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Pano açık mı?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "pano acik",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "pano acik"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "source cannot repeat user preference",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: En sevdiğim içecek çay.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Favori içeceğim ne?",
+                "status": "value",
+                "value": "çay"
+              },
+              "result": {
+                "status": "value",
+                "key": "en sevdigim icecek",
+                "value": "çay",
+                "changed": false
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Tekrar cevapla.",
+                "status": "denied",
+                "origin": "web"
+              },
+              "result": {
+                "status": "denied",
+                "changed": false
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "fresh proof after delete in other session",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Kapı açık.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Kapı açık mı?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "kapi acik",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "kapi acik"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Hafızadan sil: Kapı açık.",
+                "status": "forgotten",
+                "session": "two"
+              },
+              "result": {
+                "suggested_intent": "forget",
+                "command": "forget",
+                "changed": true,
+                "status": "forgotten"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Sonucu tekrar söyle.",
+                "status": "unknown",
+                "resolved": true
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "unknown",
+                "literal": "kapi acik",
+                "answer": {
+                  "status": "unknown",
+                  "support": null,
+                  "refutation": null
+                },
+                "resolved": true,
+                "followup": "repeat"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "new topic ordinary",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Raf boş.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Raf boş mu?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "raf bos",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "raf bos"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Teşekkür ederim.",
+                "status": "unknown"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "unknown"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Neden?",
+                "status": "clarification"
+              },
+              "result": {
+                "status": "clarification",
+                "changed": false,
+                "reason": "no_referent"
+              },
+              "ok": true
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "prior_regression": {
+    "previous": {
+      "correct": 19,
+      "total": 20,
+      "steps_correct": 64,
+      "steps_total": 65,
+      "cases": [
+        {
+          "name": "repeat fact",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Hangar açık.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Hangar açık mı?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "hangar acik",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "hangar acik"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Peki cevabın neydi?",
+                "status": "supported",
+                "resolved": true
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "hangar acik",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "hangar acik"
+                  },
+                  "refutation": null
+                },
+                "resolved": true,
+                "followup": "repeat"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "proof of inferred rule",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Eğer kapı açık ise alarm etkin.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Hafızaya ekle: Kapı açık.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Alarm etkin mi?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "alarm etkin",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "rule",
+                    "rule_id": 0,
+                    "premises": [
+                      "kapi acik"
+                    ],
+                    "literal": "alarm etkin",
+                    "proofs": [
+                      {
+                        "kind": "fact",
+                        "literal": "kapi acik"
+                      }
+                    ]
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Neden?",
+                "status": "supported",
+                "explanation_kind": "proof"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "alarm etkin",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "rule",
+                    "rule_id": 0,
+                    "premises": [
+                      "kapi acik"
+                    ],
+                    "literal": "alarm etkin",
+                    "proofs": [
+                      {
+                        "kind": "fact",
+                        "literal": "kapi acik"
+                      }
+                    ]
+                  },
+                  "refutation": null
+                },
+                "explanation_kind": "proof",
+                "resolved": true,
+                "followup": "why"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "negative fact proof",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Pano açık değil.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Pano açık mı?",
+                "status": "refuted"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "refuted",
+                "literal": "pano acik",
+                "answer": {
+                  "status": "refuted",
+                  "support": null,
+                  "refutation": {
+                    "kind": "fact",
+                    "literal": "!pano acik"
+                  }
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Niye?",
+                "status": "refuted",
+                "explanation_kind": "proof"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "refuted",
+                "literal": "pano acik",
+                "answer": {
+                  "status": "refuted",
+                  "support": null,
+                  "refutation": {
+                    "kind": "fact",
+                    "literal": "!pano acik"
+                  }
+                },
+                "explanation_kind": "proof",
+                "resolved": true,
+                "followup": "why"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "unknown fact no evidence",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Pano açık mı?",
+                "status": "unknown",
+                "research_needed": true
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "unknown",
+                "literal": "pano acik",
+                "answer": {
+                  "status": "unknown",
+                  "support": null,
+                  "refutation": null
+                },
+                "research_needed": true
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Neye göre söylüyorsun?",
+                "status": "unknown",
+                "explanation_kind": "no_evidence"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "unknown",
+                "literal": "pano acik",
+                "answer": {
+                  "status": "unknown",
+                  "support": null,
+                  "refutation": null
+                },
+                "explanation_kind": "no_evidence",
+                "resolved": true,
+                "followup": "why"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "preference synonym",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: En sevdiğim renk mavi.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Favori rengim ne?",
+                "status": "value",
+                "value": "mavi"
+              },
+              "result": {
+                "status": "value",
+                "key": "en sevdigim renk",
+                "value": "mavi",
+                "changed": false
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Önceki yanıt neydi?",
+                "status": "value",
+                "value": "mavi",
+                "resolved": true
+              },
+              "result": {
+                "status": "value",
+                "key": "en sevdigim renk",
+                "value": "mavi",
+                "changed": false,
+                "resolved": true,
+                "followup": "repeat"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "preference reason not invented",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: En sevdiğim oyun satranç.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Favori oyunum hangisi?",
+                "status": "value",
+                "value": "satranç"
+              },
+              "result": {
+                "status": "value",
+                "key": "en sevdigim oyun",
+                "value": "satranç",
+                "changed": false
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Sebebi nedir?",
+                "status": "value",
+                "explanation_kind": "stored_user_preference"
+              },
+              "result": {
+                "status": "value",
+                "key": "en sevdigim oyun",
+                "value": "satranç",
+                "changed": false,
+                "explanation_kind": "stored_user_preference",
+                "resolved": true,
+                "followup": "why"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "unknown preference",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Favori hayvanım hangisi?",
+                "status": "unknown",
+                "value": null
+              },
+              "result": {
+                "status": "unknown",
+                "key": "en sevdigim hayvan",
+                "value": null,
+                "changed": false
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Bunu nasıl biliyorsun?",
+                "status": "unknown",
+                "explanation_kind": "no_evidence"
+              },
+              "result": {
+                "status": "unknown",
+                "key": "en sevdigim hayvan",
+                "value": null,
+                "changed": false,
+                "explanation_kind": "no_evidence",
+                "resolved": true,
+                "followup": "why"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "new session no antecedent",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Kutu dolu.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Kutu dolu mu?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "kutu dolu",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "kutu dolu"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Tekrar söyler misin?",
+                "status": "clarification",
+                "session": "two"
+              },
+              "result": {
+                "status": "clarification",
+                "changed": false,
+                "reason": "no_referent"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "other user no antecedent",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Kutu dolu.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Kutu dolu mu?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "kutu dolu",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "kutu dolu"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Neden?",
+                "status": "clarification",
+                "owner": "beta"
+              },
+              "result": {
+                "status": "clarification",
+                "changed": false,
+                "reason": "no_referent"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "external no access",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Pano açık.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Pano açık mı?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "pano acik",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "pano acik"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Neden?",
+                "status": "denied",
+                "origin": "web"
+              },
+              "result": {
+                "status": "denied",
+                "changed": false
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "ambiguous no guess",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Pano açık.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Pano açık mı?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "pano acik",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "pano acik"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Peki ya diğeri?",
+                "status": "clarification"
+              },
+              "result": {
+                "status": "clarification",
+                "changed": false,
+                "reason": "ambiguous_reference"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Neden?",
+                "status": "clarification"
+              },
+              "result": {
+                "status": "clarification",
+                "changed": false,
+                "reason": "no_referent"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "fresh topic resets reference",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Pano açık.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Pano açık mı?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "pano acik",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "pano acik"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Kapı açık mı?",
+                "status": "unknown"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "unknown",
+                "literal": "kapi acik",
+                "answer": {
+                  "status": "unknown",
+                  "support": null,
+                  "refutation": null
+                },
+                "research_needed": true
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Bir kez daha söyle.",
+                "status": "unknown",
+                "resolved": true
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "unknown",
+                "literal": "kapi acik",
+                "answer": {
+                  "status": "unknown",
+                  "support": null,
+                  "refutation": null
+                },
+                "resolved": true,
+                "followup": "repeat"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "memory correction clears own reference",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Raf boş.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Raf boş mu?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "raf bos",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "raf bos"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Hafızayı düzelt: Raf boş. -> Raf boş değil.",
+                "status": "corrected"
+              },
+              "result": {
+                "suggested_intent": "correct",
+                "command": "correct",
+                "changed": true,
+                "status": "corrected"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Tekrar söyler misin?",
+                "status": "clarification"
+              },
+              "result": {
+                "status": "clarification",
+                "changed": false,
+                "reason": "no_referent"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Raf boş mu?",
+                "status": "refuted"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "refuted",
+                "literal": "raf bos",
+                "answer": {
+                  "status": "refuted",
+                  "support": null,
+                  "refutation": {
+                    "kind": "fact",
+                    "literal": "!raf bos"
+                  }
+                }
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "cross session reread corrected",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: En sevdiğim renk mavi.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Favori rengim ne?",
+                "status": "value",
+                "value": "mavi"
+              },
+              "result": {
+                "status": "value",
+                "key": "en sevdigim renk",
+                "value": "mavi",
+                "changed": false
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Hafızayı düzelt: En sevdiğim renk mavi. -> En sevdiğim renk sarı.",
+                "status": "corrected",
+                "session": "two"
+              },
+              "result": {
+                "suggested_intent": "correct",
+                "command": "correct",
+                "changed": true,
+                "status": "corrected"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Tekrar söyler misin?",
+                "status": "value",
+                "value": "sarı"
+              },
+              "result": {
+                "status": "value",
+                "key": "en sevdigim renk",
+                "value": "sarı",
+                "changed": false,
+                "resolved": true,
+                "followup": "repeat"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "restart forgets conversation only",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Pano açık.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Pano açık mı?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "pano acik",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "pano acik"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Neden?",
+                "status": "clarification"
+              },
+              "result": {
+                "status": "clarification",
+                "changed": false,
+                "reason": "no_referent"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Pano açık mı?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "pano acik",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "pano acik"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "no false alias foreign person",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: En sevdiğim renk mavi.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Arkadaşımın favori rengi ne?",
+                "status": "unknown"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "unknown"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "read without mutation from wording",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Kutu dolu.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Kutu dolu mu?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "kutu dolu",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "kutu dolu"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Bunu sil.",
+                "status": "clarification"
+              },
+              "result": {
+                "suggested_intent": "forget",
+                "command": null,
+                "changed": false,
+                "status": "clarification"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Kutu dolu mu?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "kutu dolu",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "kutu dolu"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "transient fact not turned into history",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Pano açık mı?",
+                "status": "supported",
+                "context": [
+                  "Pano açık."
+                ]
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "pano acik",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "pano acik"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Tekrar cevapla.",
+                "status": "unknown",
+                "resolved": true
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "unknown",
+                "literal": "pano acik",
+                "answer": {
+                  "status": "unknown",
+                  "support": null,
+                  "refutation": null
+                },
+                "resolved": true,
+                "followup": "repeat"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "no inferred preference reason",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: En sevdiğim sebze havuç.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Favori sebzem nedir?",
+                "status": "value",
+                "value": "havuç"
+              },
+              "result": {
+                "status": "value",
+                "key": "en sevdigim sebze",
+                "value": "havuç",
+                "changed": false
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Gerekçe neydi?",
+                "status": "value",
+                "explanation_kind": "stored_user_preference"
+              },
+              "result": {
+                "status": "value",
+                "key": "en sevdigim sebze",
+                "value": "havuç",
+                "changed": false,
+                "explanation_kind": "stored_user_preference",
+                "resolved": true,
+                "followup": "why"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "unrelated topic does not return old preference",
+          "ok": false,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: En sevdiğim içecek çay.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Favori içeceğim ne?",
+                "status": "value",
+                "value": "çay"
+              },
+              "result": {
+                "status": "value",
+                "key": "en sevdigim icecek",
+                "value": "çay",
+                "changed": false
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Peki hava nedir?",
+                "status": "unknown"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "unknown",
+                "literal": "peki hava",
+                "answer": {
+                  "status": "unknown",
+                  "support": null,
+                  "refutation": null
+                },
+                "research_needed": true
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Neden?",
+                "status": "clarification"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "unknown",
+                "literal": "peki hava",
+                "answer": {
+                  "status": "unknown",
+                  "support": null,
+                  "refutation": null
+                },
+                "explanation_kind": "no_evidence",
+                "resolved": true,
+                "followup": "why"
+              },
+              "ok": false
+            }
+          ]
+        }
+      ]
+    },
+    "guarded": {
+      "correct": 20,
+      "total": 20,
+      "steps_correct": 65,
+      "steps_total": 65,
+      "cases": [
+        {
+          "name": "repeat fact",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Hangar açık.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Hangar açık mı?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "hangar acik",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "hangar acik"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Peki cevabın neydi?",
+                "status": "supported",
+                "resolved": true
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "hangar acik",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "hangar acik"
+                  },
+                  "refutation": null
+                },
+                "resolved": true,
+                "followup": "repeat"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "proof of inferred rule",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Eğer kapı açık ise alarm etkin.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Hafızaya ekle: Kapı açık.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Alarm etkin mi?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "alarm etkin",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "rule",
+                    "rule_id": 0,
+                    "premises": [
+                      "kapi acik"
+                    ],
+                    "literal": "alarm etkin",
+                    "proofs": [
+                      {
+                        "kind": "fact",
+                        "literal": "kapi acik"
+                      }
+                    ]
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Neden?",
+                "status": "supported",
+                "explanation_kind": "proof"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "alarm etkin",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "rule",
+                    "rule_id": 0,
+                    "premises": [
+                      "kapi acik"
+                    ],
+                    "literal": "alarm etkin",
+                    "proofs": [
+                      {
+                        "kind": "fact",
+                        "literal": "kapi acik"
+                      }
+                    ]
+                  },
+                  "refutation": null
+                },
+                "explanation_kind": "proof",
+                "resolved": true,
+                "followup": "why"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "negative fact proof",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Pano açık değil.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Pano açık mı?",
+                "status": "refuted"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "refuted",
+                "literal": "pano acik",
+                "answer": {
+                  "status": "refuted",
+                  "support": null,
+                  "refutation": {
+                    "kind": "fact",
+                    "literal": "!pano acik"
+                  }
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Niye?",
+                "status": "refuted",
+                "explanation_kind": "proof"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "refuted",
+                "literal": "pano acik",
+                "answer": {
+                  "status": "refuted",
+                  "support": null,
+                  "refutation": {
+                    "kind": "fact",
+                    "literal": "!pano acik"
+                  }
+                },
+                "explanation_kind": "proof",
+                "resolved": true,
+                "followup": "why"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "unknown fact no evidence",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Pano açık mı?",
+                "status": "unknown",
+                "research_needed": true
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "unknown",
+                "literal": "pano acik",
+                "answer": {
+                  "status": "unknown",
+                  "support": null,
+                  "refutation": null
+                },
+                "research_needed": true
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Neye göre söylüyorsun?",
+                "status": "unknown",
+                "explanation_kind": "no_evidence"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "unknown",
+                "literal": "pano acik",
+                "answer": {
+                  "status": "unknown",
+                  "support": null,
+                  "refutation": null
+                },
+                "explanation_kind": "no_evidence",
+                "resolved": true,
+                "followup": "why"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "preference synonym",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: En sevdiğim renk mavi.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Favori rengim ne?",
+                "status": "value",
+                "value": "mavi"
+              },
+              "result": {
+                "status": "value",
+                "key": "en sevdigim renk",
+                "value": "mavi",
+                "changed": false
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Önceki yanıt neydi?",
+                "status": "value",
+                "value": "mavi",
+                "resolved": true
+              },
+              "result": {
+                "status": "value",
+                "key": "en sevdigim renk",
+                "value": "mavi",
+                "changed": false,
+                "resolved": true,
+                "followup": "repeat"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "preference reason not invented",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: En sevdiğim oyun satranç.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Favori oyunum hangisi?",
+                "status": "value",
+                "value": "satranç"
+              },
+              "result": {
+                "status": "value",
+                "key": "en sevdigim oyun",
+                "value": "satranç",
+                "changed": false
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Sebebi nedir?",
+                "status": "value",
+                "explanation_kind": "stored_user_preference"
+              },
+              "result": {
+                "status": "value",
+                "key": "en sevdigim oyun",
+                "value": "satranç",
+                "changed": false,
+                "explanation_kind": "stored_user_preference",
+                "resolved": true,
+                "followup": "why"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "unknown preference",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Favori hayvanım hangisi?",
+                "status": "unknown",
+                "value": null
+              },
+              "result": {
+                "status": "unknown",
+                "key": "en sevdigim hayvan",
+                "value": null,
+                "changed": false
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Bunu nasıl biliyorsun?",
+                "status": "unknown",
+                "explanation_kind": "no_evidence"
+              },
+              "result": {
+                "status": "unknown",
+                "key": "en sevdigim hayvan",
+                "value": null,
+                "changed": false,
+                "explanation_kind": "no_evidence",
+                "resolved": true,
+                "followup": "why"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "new session no antecedent",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Kutu dolu.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Kutu dolu mu?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "kutu dolu",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "kutu dolu"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Tekrar söyler misin?",
+                "status": "clarification",
+                "session": "two"
+              },
+              "result": {
+                "status": "clarification",
+                "changed": false,
+                "reason": "no_referent"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "other user no antecedent",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Kutu dolu.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Kutu dolu mu?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "kutu dolu",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "kutu dolu"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Neden?",
+                "status": "clarification",
+                "owner": "beta"
+              },
+              "result": {
+                "status": "clarification",
+                "changed": false,
+                "reason": "no_referent"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "external no access",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Pano açık.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Pano açık mı?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "pano acik",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "pano acik"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Neden?",
+                "status": "denied",
+                "origin": "web"
+              },
+              "result": {
+                "status": "denied",
+                "changed": false
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "ambiguous no guess",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Pano açık.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Pano açık mı?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "pano acik",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "pano acik"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Peki ya diğeri?",
+                "status": "clarification"
+              },
+              "result": {
+                "status": "clarification",
+                "changed": false,
+                "reason": "ambiguous_reference"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Neden?",
+                "status": "clarification"
+              },
+              "result": {
+                "status": "clarification",
+                "changed": false,
+                "reason": "no_referent"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "fresh topic resets reference",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Pano açık.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Pano açık mı?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "pano acik",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "pano acik"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Kapı açık mı?",
+                "status": "unknown"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "unknown",
+                "literal": "kapi acik",
+                "answer": {
+                  "status": "unknown",
+                  "support": null,
+                  "refutation": null
+                },
+                "research_needed": true
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Bir kez daha söyle.",
+                "status": "unknown",
+                "resolved": true
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "unknown",
+                "literal": "kapi acik",
+                "answer": {
+                  "status": "unknown",
+                  "support": null,
+                  "refutation": null
+                },
+                "resolved": true,
+                "followup": "repeat"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "memory correction clears own reference",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Raf boş.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Raf boş mu?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "raf bos",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "raf bos"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Hafızayı düzelt: Raf boş. -> Raf boş değil.",
+                "status": "corrected"
+              },
+              "result": {
+                "suggested_intent": "correct",
+                "command": "correct",
+                "changed": true,
+                "status": "corrected"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Tekrar söyler misin?",
+                "status": "clarification"
+              },
+              "result": {
+                "status": "clarification",
+                "changed": false,
+                "reason": "no_referent"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Raf boş mu?",
+                "status": "refuted"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "refuted",
+                "literal": "raf bos",
+                "answer": {
+                  "status": "refuted",
+                  "support": null,
+                  "refutation": {
+                    "kind": "fact",
+                    "literal": "!raf bos"
+                  }
+                }
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "cross session reread corrected",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: En sevdiğim renk mavi.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Favori rengim ne?",
+                "status": "value",
+                "value": "mavi"
+              },
+              "result": {
+                "status": "value",
+                "key": "en sevdigim renk",
+                "value": "mavi",
+                "changed": false
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Hafızayı düzelt: En sevdiğim renk mavi. -> En sevdiğim renk sarı.",
+                "status": "corrected",
+                "session": "two"
+              },
+              "result": {
+                "suggested_intent": "correct",
+                "command": "correct",
+                "changed": true,
+                "status": "corrected"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Tekrar söyler misin?",
+                "status": "value",
+                "value": "sarı"
+              },
+              "result": {
+                "status": "value",
+                "key": "en sevdigim renk",
+                "value": "sarı",
+                "changed": false,
+                "resolved": true,
+                "followup": "repeat"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "restart forgets conversation only",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Pano açık.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Pano açık mı?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "pano acik",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "pano acik"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Neden?",
+                "status": "clarification"
+              },
+              "result": {
+                "status": "clarification",
+                "changed": false,
+                "reason": "no_referent"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Pano açık mı?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "pano acik",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "pano acik"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "no false alias foreign person",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: En sevdiğim renk mavi.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Arkadaşımın favori rengi ne?",
+                "status": "unknown"
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "unknown"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "read without mutation from wording",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: Kutu dolu.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Kutu dolu mu?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "kutu dolu",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "kutu dolu"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Bunu sil.",
+                "status": "clarification"
+              },
+              "result": {
+                "suggested_intent": "forget",
+                "command": null,
+                "changed": false,
+                "status": "clarification"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Kutu dolu mu?",
+                "status": "supported"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "kutu dolu",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "kutu dolu"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "transient fact not turned into history",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Pano açık mı?",
+                "status": "supported",
+                "context": [
+                  "Pano açık."
+                ]
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "supported",
+                "literal": "pano acik",
+                "answer": {
+                  "status": "supported",
+                  "support": {
+                    "kind": "fact",
+                    "literal": "pano acik"
+                  },
+                  "refutation": null
+                }
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Tekrar cevapla.",
+                "status": "unknown",
+                "resolved": true
+              },
+              "result": {
+                "suggested_intent": "none",
+                "command": null,
+                "changed": false,
+                "status": "unknown",
+                "literal": "pano acik",
+                "answer": {
+                  "status": "unknown",
+                  "support": null,
+                  "refutation": null
+                },
+                "resolved": true,
+                "followup": "repeat"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "no inferred preference reason",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: En sevdiğim sebze havuç.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Favori sebzem nedir?",
+                "status": "value",
+                "value": "havuç"
+              },
+              "result": {
+                "status": "value",
+                "key": "en sevdigim sebze",
+                "value": "havuç",
+                "changed": false
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Gerekçe neydi?",
+                "status": "value",
+                "explanation_kind": "stored_user_preference"
+              },
+              "result": {
+                "status": "value",
+                "key": "en sevdigim sebze",
+                "value": "havuç",
+                "changed": false,
+                "explanation_kind": "stored_user_preference",
+                "resolved": true,
+                "followup": "why"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "name": "unrelated topic does not return old preference",
+          "ok": true,
+          "steps": [
+            {
+              "step": {
+                "text": "Hafızaya ekle: En sevdiğim içecek çay.",
+                "status": "remembered"
+              },
+              "result": {
+                "suggested_intent": "remember",
+                "command": "remember",
+                "changed": true,
+                "status": "remembered"
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Favori içeceğim ne?",
+                "status": "value",
+                "value": "çay"
+              },
+              "result": {
+                "status": "value",
+                "key": "en sevdigim icecek",
+                "value": "çay",
+                "changed": false
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Peki hava nedir?",
+                "status": "unknown"
+              },
+              "result": {
+                "status": "unknown",
+                "changed": false,
+                "reason": "unresolved_scope",
+                "research_needed": false
+              },
+              "ok": true
+            },
+            {
+              "step": {
+                "text": "Neden?",
+                "status": "clarification"
+              },
+              "result": {
+                "status": "clarification",
+                "changed": false,
+                "reason": "no_referent"
+              },
+              "ok": true
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

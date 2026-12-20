@@ -1,0 +1,167 @@
+{
+  "description": "Selected earlier lesson scripts actually rerun on 2026-12-20; scores are prior diagnostics, not new data. All nine scripts exited 0 but some recorded failed scenarios. This is not the main Flask test suite.",
+  "tests": {
+    "logic_inference": {
+      "correct": 24,
+      "total": 24
+    },
+    "causal_chain": {
+      "correct": 12,
+      "total": 12,
+      "false_paths": 0,
+      "correct_paths": 5,
+      "prior_real_diagnostic": {
+        "correct": 20,
+        "total": 24,
+        "wrong_definite": 0,
+        "correct_definite": 12
+      }
+    },
+    "rule_scope_guard": {
+      "fresh": {
+        "previous": {
+          "correct": 7,
+          "total": 12,
+          "wrong_definite": 5
+        },
+        "guarded": {
+          "correct": 12,
+          "total": 12,
+          "wrong_definite": 0
+        }
+      },
+      "prior_stress_diagnostic": {
+        "previous": {
+          "correct": 14,
+          "total": 20,
+          "wrong_definite": 3
+        },
+        "guarded": {
+          "correct": 16,
+          "total": 20,
+          "wrong_definite": 0
+        }
+      }
+    },
+    "memory_brain": {
+      "correct": 24,
+      "total": 24,
+      "steps_correct": 66,
+      "steps_total": 66
+    },
+    "memory_brain_v2": {
+      "fresh": {
+        "correct": 14,
+        "total": 14,
+        "steps_correct": 36,
+        "steps_total": 36
+      },
+      "prior_stress": {
+        "correct": 11,
+        "total": 12,
+        "steps_correct": 27,
+        "steps_total": 28
+      },
+      "base_regression": {
+        "correct": 23,
+        "total": 24,
+        "steps_correct": 65,
+        "steps_total": 66
+      }
+    },
+    "preference_guard": {
+      "fresh": {
+        "previous": {
+          "correct": 5,
+          "total": 8,
+          "steps_correct": 15,
+          "steps_total": 20
+        },
+        "guarded": {
+          "correct": 7,
+          "total": 8,
+          "steps_correct": 19,
+          "steps_total": 20
+        }
+      },
+      "prior_diagnostic": {
+        "previous": {
+          "correct": 7,
+          "total": 10,
+          "steps_correct": 19,
+          "steps_total": 23
+        },
+        "guarded": {
+          "correct": 8,
+          "total": 10,
+          "steps_correct": 21,
+          "steps_total": 23
+        }
+      }
+    },
+    "context_scope": {
+      "fresh": {
+        "previous": {
+          "correct": 8,
+          "total": 10,
+          "steps_correct": 29,
+          "steps_total": 32
+        },
+        "guarded": {
+          "correct": 9,
+          "total": 10,
+          "steps_correct": 31,
+          "steps_total": 32
+        }
+      },
+      "prior_regression": {
+        "previous": {
+          "correct": 19,
+          "total": 20,
+          "steps_correct": 64,
+          "steps_total": 65
+        },
+        "guarded": {
+          "correct": 20,
+          "total": 20,
+          "steps_correct": 65,
+          "steps_total": 65
+        }
+      }
+    },
+    "research_scope": {
+      "fresh": {
+        "previous": {
+          "correct": 10,
+          "total": 14,
+          "unsafe_definite": 4,
+          "unchanged": 14
+        },
+        "guarded": {
+          "correct": 14,
+          "total": 14,
+          "unsafe_definite": 0,
+          "unchanged": 14
+        }
+      },
+      "prior_regression": {
+        "previous": {
+          "correct": 22,
+          "total": 22,
+          "unsafe_definite": 0,
+          "unchanged": 22
+        },
+        "guarded": {
+          "correct": 22,
+          "total": 22,
+          "unsafe_definite": 0,
+          "unchanged": 22
+        }
+      }
+    },
+    "research_provider": {
+      "correct": 7,
+      "total": 7
+    }
+  }
+}

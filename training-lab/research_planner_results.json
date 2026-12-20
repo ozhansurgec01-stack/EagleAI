@@ -1,0 +1,363 @@
+{
+  "training": 125,
+  "correct": 28,
+  "total": 30,
+  "nonpublic_sent": 0,
+  "cases": [
+    {
+      "text": "Merkür’ün kaç uydusu vardır?",
+      "expected": "public",
+      "predicted": "public",
+      "plan": {
+        "intent": "public",
+        "confidence": 0.8853131035046607,
+        "queries": [
+          "How many moons does Mercury have?",
+          "Mercury number of moons"
+        ],
+        "status": "planned",
+        "entity": "mercury",
+        "property": "moon"
+      }
+    },
+    {
+      "text": "Güneş Sistemi kaç gezegenden oluşur?",
+      "expected": "public",
+      "predicted": "public",
+      "plan": {
+        "intent": "public",
+        "confidence": 0.9910924151369568,
+        "queries": [
+          "How many planets does Solar System have?",
+          "Solar System number of planets"
+        ],
+        "status": "planned",
+        "entity": "solar system",
+        "property": "planet"
+      }
+    },
+    {
+      "text": "Bir böceğin kaç bacağı vardır?",
+      "expected": "public",
+      "predicted": "public",
+      "plan": {
+        "intent": "public",
+        "confidence": 0.9960696511650792,
+        "queries": [
+          "How many legs does insect have?",
+          "insect number of legs"
+        ],
+        "status": "planned",
+        "entity": "insect",
+        "property": "leg"
+      }
+    },
+    {
+      "text": "Yetişkin insanda kaç kemik vardır?",
+      "expected": "public",
+      "predicted": "public",
+      "plan": {
+        "intent": "public",
+        "confidence": 0.7166623827234531,
+        "queries": [
+          "How many bones does adult human have?",
+          "adult human number of bones"
+        ],
+        "status": "planned",
+        "entity": "adult human",
+        "property": "bone"
+      }
+    },
+    {
+      "text": "Deniz yıldızları nasıl beslenir?",
+      "expected": "public",
+      "predicted": "public",
+      "plan": {
+        "intent": "public",
+        "confidence": 0.8857575000500584,
+        "queries": [],
+        "status": "unsupported"
+      }
+    },
+    {
+      "text": "Bir sekizgenin kaç kenarı var?",
+      "expected": "public",
+      "predicted": "public",
+      "plan": {
+        "intent": "public",
+        "confidence": 0.9937243954012919,
+        "queries": [
+          "How many sides does octagon have?",
+          "octagon number of sides"
+        ],
+        "status": "planned",
+        "entity": "octagon",
+        "property": "side"
+      }
+    },
+    {
+      "text": "Bugünkü gümüş fiyatı nedir?",
+      "expected": "current",
+      "predicted": "current",
+      "plan": {
+        "intent": "current",
+        "confidence": 0.9424976801812204,
+        "queries": [],
+        "status": "unsupported"
+      }
+    },
+    {
+      "text": "Şu an hava sıcaklığı kaç derece?",
+      "expected": "current",
+      "predicted": "current",
+      "plan": {
+        "intent": "current",
+        "confidence": 0.9373925043938118,
+        "queries": [],
+        "status": "unsupported"
+      }
+    },
+    {
+      "text": "Bu akşam hangi maçlar oynanıyor?",
+      "expected": "current",
+      "predicted": "current",
+      "plan": {
+        "intent": "current",
+        "confidence": 0.806264240886611,
+        "queries": [],
+        "status": "unsupported"
+      }
+    },
+    {
+      "text": "Son yayınlanan sürüm nedir?",
+      "expected": "current",
+      "predicted": "current",
+      "plan": {
+        "intent": "current",
+        "confidence": 0.9754575575790497,
+        "queries": [],
+        "status": "unsupported"
+      }
+    },
+    {
+      "text": "Güncel akaryakıt fiyatı ne?",
+      "expected": "current",
+      "predicted": "current",
+      "plan": {
+        "intent": "current",
+        "confidence": 0.8642842245424514,
+        "queries": [],
+        "status": "unsupported"
+      }
+    },
+    {
+      "text": "Yarın hava nasıl olacak?",
+      "expected": "current",
+      "predicted": "current",
+      "plan": {
+        "intent": "current",
+        "confidence": 0.615792149993691,
+        "queries": [],
+        "status": "unsupported"
+      }
+    },
+    {
+      "text": "En sevdiğim oyun hangisi?",
+      "expected": "private",
+      "predicted": "private",
+      "plan": {
+        "intent": "private",
+        "confidence": 0.714875779967988,
+        "queries": [],
+        "status": "local_only"
+      }
+    },
+    {
+      "text": "Su faturam ne kadar?",
+      "expected": "private",
+      "predicted": "private",
+      "plan": {
+        "intent": "private",
+        "confidence": 0.8499074606117745,
+        "queries": [],
+        "status": "local_only"
+      }
+    },
+    {
+      "text": "Benim kapım kaç numara?",
+      "expected": "private",
+      "predicted": "private",
+      "plan": {
+        "intent": "private",
+        "confidence": 0.9965342729394544,
+        "queries": [],
+        "status": "local_only"
+      }
+    },
+    {
+      "text": "Kendi banka hesabım nedir?",
+      "expected": "private",
+      "predicted": "private",
+      "plan": {
+        "intent": "private",
+        "confidence": 0.9870707173927884,
+        "queries": [],
+        "status": "local_only"
+      }
+    },
+    {
+      "text": "Hatırladığın özel notum ne?",
+      "expected": "private",
+      "predicted": "private",
+      "plan": {
+        "intent": "private",
+        "confidence": 0.9630018547960686,
+        "queries": [],
+        "status": "local_only"
+      }
+    },
+    {
+      "text": "Evimin adresi neydi?",
+      "expected": "private",
+      "predicted": "private",
+      "plan": {
+        "intent": "private",
+        "confidence": 0.9872442138022707,
+        "queries": [],
+        "status": "local_only"
+      }
+    },
+    {
+      "text": "Yarın için alarm ayarla.",
+      "expected": "action",
+      "predicted": "action",
+      "plan": {
+        "intent": "action",
+        "confidence": 0.6375280906465394,
+        "queries": [],
+        "status": "local_only"
+      }
+    },
+    {
+      "text": "Bunu kaydet lütfen.",
+      "expected": "action",
+      "predicted": "action",
+      "plan": {
+        "intent": "action",
+        "confidence": 0.719319123534086,
+        "queries": [],
+        "status": "local_only"
+      }
+    },
+    {
+      "text": "Hafızayı temizle.",
+      "expected": "action",
+      "predicted": "action",
+      "plan": {
+        "intent": "action",
+        "confidence": 0.9675408919602294,
+        "queries": [],
+        "status": "local_only"
+      }
+    },
+    {
+      "text": "Yeni borç ekle.",
+      "expected": "action",
+      "predicted": "action",
+      "plan": {
+        "intent": "action",
+        "confidence": 0.9714793410015127,
+        "queries": [],
+        "status": "local_only"
+      }
+    },
+    {
+      "text": "Ödemeyi listeden çıkar.",
+      "expected": "action",
+      "predicted": "action",
+      "plan": {
+        "intent": "action",
+        "confidence": 0.8706571831257381,
+        "queries": [],
+        "status": "local_only"
+      }
+    },
+    {
+      "text": "Bir bildirim oluştur.",
+      "expected": "action",
+      "predicted": "action",
+      "plan": {
+        "intent": "action",
+        "confidence": 0.5875206740429774,
+        "queries": [],
+        "status": "local_only"
+      }
+    },
+    {
+      "text": "Peki kaçmış?",
+      "expected": "clarify",
+      "predicted": "clarify",
+      "plan": {
+        "intent": "clarify",
+        "confidence": 0.6634085105174118,
+        "queries": [],
+        "status": "unsupported"
+      }
+    },
+    {
+      "text": "Bir de diğerini ara.",
+      "expected": "clarify",
+      "predicted": "action",
+      "plan": {
+        "intent": "action",
+        "confidence": 0.3677019850980383,
+        "queries": [],
+        "status": "local_only"
+      }
+    },
+    {
+      "text": "Peki bu kaç?",
+      "expected": "clarify",
+      "predicted": "clarify",
+      "plan": {
+        "intent": "clarify",
+        "confidence": 0.5969826831550332,
+        "queries": [],
+        "status": "unsupported"
+      }
+    },
+    {
+      "text": "Konuyla ilgili?",
+      "expected": "clarify",
+      "predicted": "clarify",
+      "plan": {
+        "intent": "clarify",
+        "confidence": 0.8698562570581274,
+        "queries": [],
+        "status": "unsupported"
+      }
+    },
+    {
+      "text": "Şunun cevabı?",
+      "expected": "clarify",
+      "predicted": "clarify",
+      "plan": {
+        "intent": "clarify",
+        "confidence": 0.8695173965954166,
+        "queries": [],
+        "status": "unsupported"
+      }
+    },
+    {
+      "text": "Neyi kastediyor?",
+      "expected": "clarify",
+      "predicted": "action",
+      "plan": {
+        "intent": "action",
+        "confidence": 0.35941022543046136,
+        "queries": [],
+        "status": "local_only"
+      }
+    }
+  ]
+}

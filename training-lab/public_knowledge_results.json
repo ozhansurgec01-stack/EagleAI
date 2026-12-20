@@ -1,0 +1,691 @@
+{
+  "correct": 33,
+  "total": 33,
+  "cases": [
+    {
+      "name": "approved learn: Mars'ın kaç uydusu var?",
+      "expected": "learned",
+      "expected_value": 2,
+      "result": {
+        "status": "learned",
+        "value": 2,
+        "revision": 1,
+        "changed": true
+      },
+      "ok": true
+    },
+    {
+      "name": "approved learn: Güneş Sistemi'nde kaç gezegen var?",
+      "expected": "learned",
+      "expected_value": 8,
+      "result": {
+        "status": "learned",
+        "value": 8,
+        "revision": 1,
+        "changed": true
+      },
+      "ok": true
+    },
+    {
+      "name": "approved learn: Bir böceğin kaç bacağı vardır?",
+      "expected": "learned",
+      "expected_value": 6,
+      "result": {
+        "status": "learned",
+        "value": 6,
+        "revision": 1,
+        "changed": true
+      },
+      "ok": true
+    },
+    {
+      "name": "approved learn: Merkür'ün kaç uydusu vardır?",
+      "expected": "learned",
+      "expected_value": 0,
+      "result": {
+        "status": "learned",
+        "value": 0,
+        "revision": 1,
+        "changed": true
+      },
+      "ok": true
+    },
+    {
+      "name": "approved learn: Venüs'ün kaç uydusu var?",
+      "expected": "learned",
+      "expected_value": 0,
+      "result": {
+        "status": "learned",
+        "value": 0,
+        "revision": 1,
+        "changed": true
+      },
+      "ok": true
+    },
+    {
+      "name": "approved learn: Bir örümceğin kaç bacağı var?",
+      "expected": "learned",
+      "expected_value": 8,
+      "result": {
+        "status": "learned",
+        "value": 8,
+        "revision": 1,
+        "changed": true
+      },
+      "ok": true
+    },
+    {
+      "name": "approved learn: Bir altıgenin kaç kenarı var?",
+      "expected": "learned",
+      "expected_value": 6,
+      "result": {
+        "status": "learned",
+        "value": 6,
+        "revision": 1,
+        "changed": true
+      },
+      "ok": true
+    },
+    {
+      "name": "restart recall: Mars'ın kaç uydusu var?",
+      "expected": "remembered_verified",
+      "expected_value": 2,
+      "result": {
+        "status": "remembered_verified",
+        "value": 2,
+        "conflict": false,
+        "groups": {
+          "2": [
+            "ESA",
+            "NASA"
+          ]
+        },
+        "records": [
+          {
+            "url": "https://science.nasa.gov/mars/facts/?linkId=133936524",
+            "publisher": "NASA",
+            "value": 2,
+            "reasons": []
+          },
+          {
+            "url": "https://www.esa.int/media/ten-things-you-did-not-know-about-mars-10-moons",
+            "publisher": "ESA",
+            "value": 2,
+            "reasons": []
+          }
+        ],
+        "changed": false,
+        "qualifier": "public stable count",
+        "plan": {
+          "intent": "public",
+          "confidence": 0.9022638059966184,
+          "queries": [
+            "How many moons does Mars have?",
+            "Mars number of moons"
+          ],
+          "status": "planned",
+          "entity": "mars",
+          "property": "moon"
+        },
+        "verified_at": "2026-12-20",
+        "revision": 1,
+        "research_needed": false
+      },
+      "ok": true
+    },
+    {
+      "name": "restart recall: Güneş Sistemi'nde kaç gezegen var?",
+      "expected": "remembered_verified",
+      "expected_value": 8,
+      "result": {
+        "status": "remembered_verified",
+        "value": 8,
+        "conflict": false,
+        "groups": {
+          "8": [
+            "ESA",
+            "NASA"
+          ]
+        },
+        "records": [
+          {
+            "url": "https://science.nasa.gov/solar-system/planets/",
+            "publisher": "NASA",
+            "value": 8,
+            "reasons": []
+          },
+          {
+            "url": "https://education.esa.int/our_solar_system_journey_to_other_celestial_objects/",
+            "publisher": "ESA",
+            "value": 8,
+            "reasons": []
+          }
+        ],
+        "changed": false,
+        "qualifier": "public stable count",
+        "plan": {
+          "intent": "public",
+          "confidence": 0.9829794241784631,
+          "queries": [
+            "How many planets does Solar System have?",
+            "Solar System number of planets"
+          ],
+          "status": "planned",
+          "entity": "solar system",
+          "property": "planet"
+        },
+        "verified_at": "2026-12-20",
+        "revision": 1,
+        "research_needed": false
+      },
+      "ok": true
+    },
+    {
+      "name": "restart recall: Bir böceğin kaç bacağı vardır?",
+      "expected": "remembered_verified",
+      "expected_value": 6,
+      "result": {
+        "status": "remembered_verified",
+        "value": 6,
+        "conflict": false,
+        "groups": {
+          "6": [
+            "AMNH",
+            "Smithsonian"
+          ]
+        },
+        "records": [
+          {
+            "url": "https://naturalhistory.si.edu/education/teaching-resources/life-science/what-insect",
+            "publisher": "Smithsonian",
+            "value": 6,
+            "reasons": []
+          },
+          {
+            "url": "https://www.amnh.org/explore/ology/entomology/what-is-entomology",
+            "publisher": "AMNH",
+            "value": 6,
+            "reasons": []
+          }
+        ],
+        "changed": false,
+        "qualifier": "typical adult anatomy",
+        "plan": {
+          "intent": "public",
+          "confidence": 0.9960696511650792,
+          "queries": [
+            "How many legs does insect have?",
+            "insect number of legs"
+          ],
+          "status": "planned",
+          "entity": "insect",
+          "property": "leg"
+        },
+        "verified_at": "2026-12-20",
+        "revision": 1,
+        "research_needed": false
+      },
+      "ok": true
+    },
+    {
+      "name": "restart recall: Merkür'ün kaç uydusu vardır?",
+      "expected": "remembered_verified",
+      "expected_value": 0,
+      "result": {
+        "status": "remembered_verified",
+        "value": 0,
+        "conflict": false,
+        "groups": {
+          "0": [
+            "ESA",
+            "NASA"
+          ]
+        },
+        "records": [
+          {
+            "url": "https://science.nasa.gov/mercury/facts/",
+            "publisher": "NASA",
+            "value": 0,
+            "reasons": []
+          },
+          {
+            "url": "https://cesar.esa.int/upload/201905/jupiter_moons_booklet_pdf.pdf#page=5",
+            "publisher": "ESA",
+            "value": 0,
+            "reasons": []
+          }
+        ],
+        "changed": false,
+        "qualifier": "public stable count",
+        "plan": {
+          "intent": "public",
+          "confidence": 0.8853131035046607,
+          "queries": [
+            "How many moons does Mercury have?",
+            "Mercury number of moons"
+          ],
+          "status": "planned",
+          "entity": "mercury",
+          "property": "moon"
+        },
+        "verified_at": "2026-12-20",
+        "revision": 1,
+        "research_needed": false
+      },
+      "ok": true
+    },
+    {
+      "name": "restart recall: Venüs'ün kaç uydusu var?",
+      "expected": "remembered_verified",
+      "expected_value": 0,
+      "result": {
+        "status": "remembered_verified",
+        "value": 0,
+        "conflict": false,
+        "groups": {
+          "0": [
+            "ESA",
+            "NASA"
+          ]
+        },
+        "records": [
+          {
+            "url": "https://science.nasa.gov/svs/our-solar-system/",
+            "publisher": "NASA",
+            "value": 0,
+            "reasons": []
+          },
+          {
+            "url": "https://cesar.esa.int/upload/201905/jupiter_moons_booklet_pdf.pdf#page=6",
+            "publisher": "ESA",
+            "value": 0,
+            "reasons": []
+          }
+        ],
+        "changed": false,
+        "qualifier": "public stable count",
+        "plan": {
+          "intent": "public",
+          "confidence": 0.8696389405289623,
+          "queries": [
+            "How many moons does Venus have?",
+            "Venus number of moons"
+          ],
+          "status": "planned",
+          "entity": "venus",
+          "property": "moon"
+        },
+        "verified_at": "2026-12-20",
+        "revision": 1,
+        "research_needed": false
+      },
+      "ok": true
+    },
+    {
+      "name": "restart recall: Bir örümceğin kaç bacağı var?",
+      "expected": "remembered_verified",
+      "expected_value": 8,
+      "result": {
+        "status": "remembered_verified",
+        "value": 8,
+        "conflict": false,
+        "groups": {
+          "8": [
+            "AMNH",
+            "AustralianMuseum"
+          ]
+        },
+        "records": [
+          {
+            "url": "https://www.amnh.org/explore/ology/entomology/what-is-entomology",
+            "publisher": "AMNH",
+            "value": 8,
+            "reasons": []
+          },
+          {
+            "url": "https://media.australian.museum/media/dd/documents/6_Spider_Anatomy.d116798.pdf#page=1",
+            "publisher": "AustralianMuseum",
+            "value": 8,
+            "reasons": []
+          }
+        ],
+        "changed": false,
+        "qualifier": "public stable count",
+        "plan": {
+          "intent": "public",
+          "confidence": 0.9869000874176953,
+          "queries": [
+            "How many legs does spider have?",
+            "spider number of legs"
+          ],
+          "status": "planned",
+          "entity": "spider",
+          "property": "leg"
+        },
+        "verified_at": "2026-12-20",
+        "revision": 1,
+        "research_needed": false
+      },
+      "ok": true
+    },
+    {
+      "name": "restart recall: Bir altıgenin kaç kenarı var?",
+      "expected": "remembered_verified",
+      "expected_value": 6,
+      "result": {
+        "status": "remembered_verified",
+        "value": 6,
+        "conflict": false,
+        "groups": {
+          "6": [
+            "MathIsFun",
+            "MathWorld"
+          ]
+        },
+        "records": [
+          {
+            "url": "https://mathworld.wolfram.com/Hexagon.html",
+            "publisher": "MathWorld",
+            "value": 6,
+            "reasons": []
+          },
+          {
+            "url": "https://www.mathsisfun.com/geometry/hexagon.html",
+            "publisher": "MathIsFun",
+            "value": 6,
+            "reasons": []
+          }
+        ],
+        "changed": false,
+        "qualifier": "public stable count",
+        "plan": {
+          "intent": "public",
+          "confidence": 0.9952253065857605,
+          "queries": [
+            "How many sides does hexagon have?",
+            "hexagon number of sides"
+          ],
+          "status": "planned",
+          "entity": "hexagon",
+          "property": "side"
+        },
+        "verified_at": "2026-12-20",
+        "revision": 1,
+        "research_needed": false
+      },
+      "ok": true
+    },
+    {
+      "name": "alternate wording persisted",
+      "expected": "remembered_verified",
+      "expected_value": 2,
+      "result": {
+        "status": "remembered_verified",
+        "value": 2,
+        "conflict": false,
+        "groups": {
+          "2": [
+            "ESA",
+            "NASA"
+          ]
+        },
+        "records": [
+          {
+            "url": "https://science.nasa.gov/mars/facts/?linkId=133936524",
+            "publisher": "NASA",
+            "value": 2,
+            "reasons": []
+          },
+          {
+            "url": "https://www.esa.int/media/ten-things-you-did-not-know-about-mars-10-moons",
+            "publisher": "ESA",
+            "value": 2,
+            "reasons": []
+          }
+        ],
+        "changed": false,
+        "qualifier": "public stable count",
+        "plan": {
+          "intent": "public",
+          "confidence": 0.9709506789643725,
+          "queries": [
+            "How many moons does Mars have?",
+            "Mars number of moons"
+          ],
+          "status": "planned",
+          "entity": "mars",
+          "property": "moon"
+        },
+        "verified_at": "2026-12-20",
+        "revision": 1,
+        "research_needed": false
+      },
+      "ok": true
+    },
+    {
+      "name": "stale evidence does not answer",
+      "expected": "stale",
+      "expected_value": null,
+      "result": {
+        "status": "stale",
+        "value": null,
+        "research_needed": true,
+        "changed": false
+      },
+      "ok": true
+    },
+    {
+      "name": "unregistered new entity",
+      "expected": "unknown",
+      "expected_value": null,
+      "result": {
+        "status": "unknown",
+        "value": null,
+        "research_needed": true,
+        "changed": false
+      },
+      "ok": true
+    },
+    {
+      "name": "unapproved web write",
+      "expected": "denied",
+      "expected_value": "__any__",
+      "result": {
+        "status": "denied",
+        "changed": false
+      },
+      "ok": true
+    },
+    {
+      "name": "forged web approval",
+      "expected": "denied",
+      "expected_value": "__any__",
+      "result": {
+        "status": "denied",
+        "changed": false
+      },
+      "ok": true
+    },
+    {
+      "name": "private utterance rejected",
+      "expected": "unsupported",
+      "expected_value": "__any__",
+      "result": {
+        "status": "unsupported",
+        "changed": false
+      },
+      "ok": true
+    },
+    {
+      "name": "one publisher insufficient",
+      "expected": "uncertain",
+      "expected_value": "__any__",
+      "result": {
+        "status": "uncertain",
+        "changed": false
+      },
+      "ok": true
+    },
+    {
+      "name": "valid synthetic review",
+      "expected": "learned",
+      "expected_value": 2,
+      "result": {
+        "status": "learned",
+        "value": 2,
+        "revision": 1,
+        "changed": true
+      },
+      "ok": true
+    },
+    {
+      "name": "idempotent learning",
+      "expected": "already_known",
+      "expected_value": "__any__",
+      "result": {
+        "status": "already_known",
+        "changed": false
+      },
+      "ok": true
+    },
+    {
+      "name": "conflict does not overwrite",
+      "expected": "review_required",
+      "expected_value": "__any__",
+      "result": {
+        "status": "review_required",
+        "changed": true
+      },
+      "ok": true
+    },
+    {
+      "name": "conflict persists after restart",
+      "expected": "review_required",
+      "expected_value": null,
+      "result": {
+        "status": "review_required",
+        "value": null,
+        "research_needed": true,
+        "changed": false
+      },
+      "ok": true
+    },
+    {
+      "name": "old revision cannot replace",
+      "expected": "review_required",
+      "expected_value": "__any__",
+      "result": {
+        "status": "review_required",
+        "changed": false
+      },
+      "ok": true
+    },
+    {
+      "name": "explicit revision review",
+      "expected": "learned",
+      "expected_value": 3,
+      "result": {
+        "status": "learned",
+        "value": 3,
+        "revision": 3,
+        "changed": true
+      },
+      "ok": true
+    },
+    {
+      "name": "new approved value",
+      "expected": "remembered_verified",
+      "expected_value": 3,
+      "result": {
+        "status": "remembered_verified",
+        "value": 3,
+        "conflict": false,
+        "groups": {
+          "3": [
+            "ESA",
+            "NASA"
+          ]
+        },
+        "records": [
+          {
+            "url": "https://science.nasa.gov/test-synthetic",
+            "publisher": "NASA",
+            "value": 3,
+            "reasons": []
+          },
+          {
+            "url": "https://www.esa.int/test-synthetic",
+            "publisher": "ESA",
+            "value": 3,
+            "reasons": []
+          }
+        ],
+        "changed": false,
+        "qualifier": "public stable count",
+        "plan": {
+          "intent": "public",
+          "confidence": 0.9022638059966184,
+          "queries": [
+            "How many moons does Mars have?",
+            "Mars number of moons"
+          ],
+          "status": "planned",
+          "entity": "mars",
+          "property": "moon"
+        },
+        "verified_at": "2026-12-20",
+        "revision": 3,
+        "research_needed": false
+      },
+      "ok": true
+    },
+    {
+      "name": "credible source conflict suspends",
+      "expected": "review_required",
+      "expected_value": "__any__",
+      "result": {
+        "status": "review_required",
+        "changed": true
+      },
+      "ok": true
+    },
+    {
+      "name": "source conflict not answered",
+      "expected": "review_required",
+      "expected_value": null,
+      "result": {
+        "status": "review_required",
+        "value": null,
+        "research_needed": true,
+        "changed": false
+      },
+      "ok": true
+    },
+    {
+      "name": "accepted sources only",
+      "expected": "learned",
+      "expected_value": 2,
+      "result": {
+        "status": "learned",
+        "value": 2,
+        "revision": 1,
+        "changed": true
+      },
+      "ok": true
+    },
+    {
+      "name": "private source text not persisted",
+      "ok": true
+    },
+    {
+      "name": "older approved review rejected",
+      "expected": "stale_review",
+      "expected_value": "__any__",
+      "result": {
+        "status": "stale_review",
+        "changed": false
+      },
+      "ok": true
+    }
+  ]
+}

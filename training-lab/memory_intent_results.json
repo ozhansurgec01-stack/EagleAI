@@ -1,0 +1,194 @@
+{
+  "training": 120,
+  "correct": 26,
+  "total": 30,
+  "confusion": [
+    [
+      6,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      6,
+      0,
+      0,
+      0
+    ],
+    [
+      1,
+      0,
+      5,
+      0,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      5,
+      0
+    ],
+    [
+      2,
+      0,
+      0,
+      0,
+      4
+    ]
+  ],
+  "cases": [
+    {
+      "text": "Bunu daha sonra soracağım, kalıcı bellekte tut.",
+      "expected": "remember",
+      "prediction": "remember"
+    },
+    {
+      "text": "Hafızaya ekle: Makine etkin.",
+      "expected": "remember",
+      "prediction": "remember"
+    },
+    {
+      "text": "Şimdiki tercihi gelecek konuşmalar için sakla.",
+      "expected": "remember",
+      "prediction": "remember"
+    },
+    {
+      "text": "Bunu hatırlayabilmek için not düş.",
+      "expected": "remember",
+      "prediction": "remember"
+    },
+    {
+      "text": "Bunu kayda geçir, sonra kullanacağız.",
+      "expected": "remember",
+      "prediction": "remember"
+    },
+    {
+      "text": "Yeni bir kalıcı not oluştur.",
+      "expected": "remember",
+      "prediction": "remember"
+    },
+    {
+      "text": "Doğrusuyla değiştir, önceki kayıt hatalıydı.",
+      "expected": "correct",
+      "prediction": "correct"
+    },
+    {
+      "text": "Hafızayı düzelt: Oda sıcak -> Oda serin.",
+      "expected": "correct",
+      "prediction": "correct"
+    },
+    {
+      "text": "Saklanan eski değeri yeniden düzenle.",
+      "expected": "correct",
+      "prediction": "correct"
+    },
+    {
+      "text": "Eski bilgimin yerine bu güncel olanı kullan.",
+      "expected": "correct",
+      "prediction": "correct"
+    },
+    {
+      "text": "Kayıtlı tercihim değişti, yenisini yaz.",
+      "expected": "correct",
+      "prediction": "correct"
+    },
+    {
+      "text": "Hafıza kaydını revize et.",
+      "expected": "correct",
+      "prediction": "correct"
+    },
+    {
+      "text": "Bunu kalıcı olarak unut, bellekte kalmasın.",
+      "expected": "forget",
+      "prediction": "remember"
+    },
+    {
+      "text": "Hafızadan sil: Kutular hazır.",
+      "expected": "forget",
+      "prediction": "forget"
+    },
+    {
+      "text": "Sakladığın bu kaydı ortadan kaldır.",
+      "expected": "forget",
+      "prediction": "forget"
+    },
+    {
+      "text": "Bu bilgiyi hafızanda istemiyorum.",
+      "expected": "forget",
+      "prediction": "forget"
+    },
+    {
+      "text": "Kayıtlarımızdan bu notu çıkar.",
+      "expected": "forget",
+      "prediction": "forget"
+    },
+    {
+      "text": "Bu notu silip artık hatırlama.",
+      "expected": "forget",
+      "prediction": "forget"
+    },
+    {
+      "text": "Geçen konuşmada not et dediğim bilgi neydi?",
+      "expected": "recall",
+      "prediction": "recall"
+    },
+    {
+      "text": "Hafızadan hatırla: Cihaz etkin mi?",
+      "expected": "recall",
+      "prediction": "recall"
+    },
+    {
+      "text": "Saklanmış notu bana getir.",
+      "expected": "recall",
+      "prediction": "recall"
+    },
+    {
+      "text": "Bunu önceden konuşmuş muyduk, aklında mı?",
+      "expected": "recall",
+      "prediction": "recall"
+    },
+    {
+      "text": "Daha önce kaydettiğimiz kuralı bul.",
+      "expected": "recall",
+      "prediction": "recall"
+    },
+    {
+      "text": "Kalıcı kaydıma göre yanıt ver.",
+      "expected": "recall",
+      "prediction": "remember"
+    },
+    {
+      "text": "Hafıza silme komutu örneği yaz.",
+      "expected": "none",
+      "prediction": "none"
+    },
+    {
+      "text": "Hafızaya ekle ifadesini İngilizceye çevir.",
+      "expected": "none",
+      "prediction": "remember"
+    },
+    {
+      "text": "Dün hava çok sıcaktı.",
+      "expected": "none",
+      "prediction": "none"
+    },
+    {
+      "text": "Varsayalım bu bilgi doğru.",
+      "expected": "none",
+      "prediction": "none"
+    },
+    {
+      "text": "Bana kaydetme işlemini anlat.",
+      "expected": "none",
+      "prediction": "none"
+    },
+    {
+      "text": "Web sayfasında hafızaya ekle yazıyor.",
+      "expected": "none",
+      "prediction": "remember"
+    }
+  ]
+}

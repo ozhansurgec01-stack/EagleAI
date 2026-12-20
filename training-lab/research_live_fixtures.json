@@ -1,0 +1,33 @@
+{
+  "description": "Short verbatim excerpts retrieved using live web search by the teaching assistant on 2026-12-20, then selected by the teacher for replay. The code receives text and URLs, not gold counts or pre-assessed stances. Selection and publisher review were manual. Not an autonomous live runtime.",
+  "retrieved_at": "2026-12-20",
+  "cases": [
+    {
+      "question": "Mars'ın kaç uydusu var?",
+      "expected": 2,
+      "sources": [
+        {"url":"https://science.nasa.gov/mars/facts/?linkId=133936524","passage":"Mars has two small moons, Phobos and Deimos","reviewed":true,"retrieved_at":"2026-12-20"},
+        {"url":"https://www.esa.int/media/ten-things-you-did-not-know-about-mars-10-moons","passage":"Mars has two moons, Phobos and Deimos","reviewed":true,"retrieved_at":"2026-12-20"},
+        {"url":"https://science.nasa.gov/mars/moons/","passage":"Mars has two moons, Phobos and Deimos.","reviewed":true,"retrieved_at":"2026-12-20"}
+      ]
+    },
+    {
+      "question":"Güneş Sistemi'nde kaç gezegen var?",
+      "expected":8,
+      "sources":[
+        {"url":"https://science.nasa.gov/solar-system/planets/","passage":"Our solar system has eight planets","reviewed":true,"retrieved_at":"2026-12-20"},
+        {"url":"https://education.esa.int/our_solar_system_journey_to_other_celestial_objects/","passage":"Our Solar System consists of the Sun, eight planets","reviewed":true,"retrieved_at":"2026-12-20"},
+        {"url":"https://science.nasa.gov/solar-system/planets/","passage":"There are five officially recognized dwarf planets in our solar system","reviewed":true,"retrieved_at":"2026-12-20"}
+      ]
+    },
+    {
+      "question":"Bir böceğin kaç bacağı vardır?",
+      "expected":6,
+      "sources":[
+        {"url":"https://naturalhistory.si.edu/education/teaching-resources/life-science/what-insect","passage":"all insects have six legs","reviewed":true,"retrieved_at":"2026-12-20"},
+        {"url":"https://www.amnh.org/explore/ology/entomology/what-is-entomology","passage":"All full-grown insects have six legs, three body segments, and two antennae.","reviewed":true,"retrieved_at":"2026-12-20"},
+        {"url":"https://australian.museum/learn/animals/insects/what-are-insects/","passage":"No insect has more than three pairs of legs, except for some immature forms such as caterpillars that have prolegs.","reviewed":true,"retrieved_at":"2026-12-20"}
+      ]
+    }
+  ]
+}

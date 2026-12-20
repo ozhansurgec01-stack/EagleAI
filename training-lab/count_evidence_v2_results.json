@@ -1,0 +1,57 @@
+{
+  "training": 120,
+  "correct": 9,
+  "total": 10,
+  "cases": [
+    {
+      "text": "All assembled racks have three bins, two feet, and a beam.",
+      "expected": "exact",
+      "predicted": "exact"
+    },
+    {
+      "text": "The machine has seven bolts, four gears, and one belt.",
+      "expected": "exact",
+      "predicted": "exact"
+    },
+    {
+      "text": "The wagon has no wheels.",
+      "expected": "exact",
+      "predicted": "exact"
+    },
+    {
+      "text": "The drawer contains zero coins.",
+      "expected": "exact",
+      "predicted": "exact"
+    },
+    {
+      "text": "The rack has three or four bins, two feet, and a beam.",
+      "expected": "uncertain",
+      "predicted": "exact"
+    },
+    {
+      "text": "The machine reportedly has seven bolts, four gears, and one belt.",
+      "expected": "uncertain",
+      "predicted": "uncertain"
+    },
+    {
+      "text": "The wagon might have no wheels.",
+      "expected": "uncertain",
+      "predicted": "uncertain"
+    },
+    {
+      "text": "The drawer has no more than two coins.",
+      "expected": "uncertain",
+      "predicted": "uncertain"
+    },
+    {
+      "text": "The rack has bins and feet.",
+      "expected": "other",
+      "predicted": "other"
+    },
+    {
+      "text": "The machine has gears and bolts.",
+      "expected": "other",
+      "predicted": "other"
+    }
+  ]
+}

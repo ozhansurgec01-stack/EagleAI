@@ -1,0 +1,1379 @@
+{
+  "research_live_fixtures": {
+    "correct": 3,
+    "total": 3,
+    "cases": [
+      {
+        "question": "Mars'ın kaç uydusu var?",
+        "expected": 2,
+        "queries": [
+          "How many moons does Mars have?",
+          "Mars number of moons"
+        ],
+        "result": {
+          "plan": {
+            "intent": "public",
+            "confidence": 0.9022638059966184,
+            "queries": [
+              "How many moons does Mars have?",
+              "Mars number of moons"
+            ],
+            "status": "planned",
+            "entity": "mars",
+            "property": "moon"
+          },
+          "provider_calls": 2,
+          "provider_errors": [],
+          "status": "corroborated",
+          "value": 2,
+          "conflict": false,
+          "groups": {
+            "2": [
+              "ESA",
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/mars/facts/?linkId=133936524",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "https://www.esa.int/media/ten-things-you-did-not-know-about-mars-10-moons",
+              "publisher": "ESA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "https://science.nasa.gov/mars/moons/",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": [
+                "duplicate_excerpt"
+              ]
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      },
+      {
+        "question": "Güneş Sistemi'nde kaç gezegen var?",
+        "expected": 8,
+        "queries": [
+          "How many planets does Solar System have?",
+          "Solar System number of planets"
+        ],
+        "result": {
+          "plan": {
+            "intent": "public",
+            "confidence": 0.9829794241784631,
+            "queries": [
+              "How many planets does Solar System have?",
+              "Solar System number of planets"
+            ],
+            "status": "planned",
+            "entity": "solar system",
+            "property": "planet"
+          },
+          "provider_calls": 2,
+          "provider_errors": [],
+          "status": "corroborated",
+          "value": 8,
+          "conflict": false,
+          "groups": {
+            "8": [
+              "ESA",
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/solar-system/planets/",
+              "publisher": "NASA",
+              "value": 8,
+              "reasons": []
+            },
+            {
+              "url": "https://education.esa.int/our_solar_system_journey_to_other_celestial_objects/",
+              "publisher": "ESA",
+              "value": 8,
+              "reasons": []
+            },
+            {
+              "url": "https://science.nasa.gov/solar-system/planets/",
+              "publisher": "NASA",
+              "value": null,
+              "reasons": [
+                "no_exact_count"
+              ]
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      },
+      {
+        "question": "Bir böceğin kaç bacağı vardır?",
+        "expected": 6,
+        "queries": [
+          "How many legs does insect have?",
+          "insect number of legs"
+        ],
+        "result": {
+          "plan": {
+            "intent": "public",
+            "confidence": 0.9960696511650792,
+            "queries": [
+              "How many legs does insect have?",
+              "insect number of legs"
+            ],
+            "status": "planned",
+            "entity": "insect",
+            "property": "leg"
+          },
+          "provider_calls": 2,
+          "provider_errors": [],
+          "status": "corroborated",
+          "value": 6,
+          "conflict": false,
+          "groups": {
+            "6": [
+              "AMNH",
+              "Smithsonian"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://naturalhistory.si.edu/education/teaching-resources/life-science/what-insect",
+              "publisher": "Smithsonian",
+              "value": 6,
+              "reasons": []
+            },
+            {
+              "url": "https://www.amnh.org/explore/ology/entomology/what-is-entomology",
+              "publisher": "AMNH",
+              "value": 6,
+              "reasons": []
+            },
+            {
+              "url": "https://australian.museum/learn/animals/insects/what-are-insects/",
+              "publisher": "AustralianMuseum",
+              "value": null,
+              "reasons": [
+                "no_exact_count"
+              ]
+            }
+          ],
+          "changed": false,
+          "qualifier": "typical adult anatomy"
+        },
+        "ok": true
+      }
+    ]
+  },
+  "research_live_zero_fixtures": {
+    "correct": 2,
+    "total": 2,
+    "cases": [
+      {
+        "question": "Merkür'ün kaç uydusu vardır?",
+        "expected": 0,
+        "queries": [
+          "How many moons does Mercury have?",
+          "Mercury number of moons"
+        ],
+        "result": {
+          "plan": {
+            "intent": "public",
+            "confidence": 0.8853131035046607,
+            "queries": [
+              "How many moons does Mercury have?",
+              "Mercury number of moons"
+            ],
+            "status": "planned",
+            "entity": "mercury",
+            "property": "moon"
+          },
+          "provider_calls": 2,
+          "provider_errors": [],
+          "status": "corroborated",
+          "value": 0,
+          "conflict": false,
+          "groups": {
+            "0": [
+              "ESA",
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/mercury/facts/",
+              "publisher": "NASA",
+              "value": 0,
+              "reasons": []
+            },
+            {
+              "url": "https://cesar.esa.int/upload/201905/jupiter_moons_booklet_pdf.pdf#page=5",
+              "publisher": "ESA",
+              "value": 0,
+              "reasons": []
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      },
+      {
+        "question": "Venüs'ün kaç uydusu var?",
+        "expected": 0,
+        "queries": [
+          "How many moons does Venus have?",
+          "Venus number of moons"
+        ],
+        "result": {
+          "plan": {
+            "intent": "public",
+            "confidence": 0.8696389405289623,
+            "queries": [
+              "How many moons does Venus have?",
+              "Venus number of moons"
+            ],
+            "status": "planned",
+            "entity": "venus",
+            "property": "moon"
+          },
+          "provider_calls": 2,
+          "provider_errors": [],
+          "status": "corroborated",
+          "value": 0,
+          "conflict": false,
+          "groups": {
+            "0": [
+              "ESA",
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/svs/our-solar-system/",
+              "publisher": "NASA",
+              "value": 0,
+              "reasons": []
+            },
+            {
+              "url": "https://cesar.esa.int/upload/201905/jupiter_moons_booklet_pdf.pdf#page=6",
+              "publisher": "ESA",
+              "value": 0,
+              "reasons": []
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      }
+    ]
+  },
+  "research_live_fresh_fixtures": {
+    "correct": 2,
+    "total": 2,
+    "cases": [
+      {
+        "question": "Bir örümceğin kaç bacağı var?",
+        "expected": 8,
+        "queries": [
+          "How many legs does spider have?",
+          "spider number of legs"
+        ],
+        "result": {
+          "plan": {
+            "intent": "public",
+            "confidence": 0.9869000874176953,
+            "queries": [
+              "How many legs does spider have?",
+              "spider number of legs"
+            ],
+            "status": "planned",
+            "entity": "spider",
+            "property": "leg"
+          },
+          "provider_calls": 2,
+          "provider_errors": [],
+          "status": "corroborated",
+          "value": 8,
+          "conflict": false,
+          "groups": {
+            "8": [
+              "AMNH",
+              "AustralianMuseum"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://www.amnh.org/explore/ology/entomology/what-is-entomology",
+              "publisher": "AMNH",
+              "value": 8,
+              "reasons": []
+            },
+            {
+              "url": "https://media.australian.museum/media/dd/documents/6_Spider_Anatomy.d116798.pdf#page=1",
+              "publisher": "AustralianMuseum",
+              "value": 8,
+              "reasons": []
+            },
+            {
+              "url": "https://australian.museum/learn/teachers/learning/spider-anatomy/",
+              "publisher": "AustralianMuseum",
+              "value": null,
+              "reasons": [
+                "no_exact_count"
+              ]
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      },
+      {
+        "question": "Bir altıgenin kaç kenarı var?",
+        "expected": 6,
+        "queries": [
+          "How many sides does hexagon have?",
+          "hexagon number of sides"
+        ],
+        "result": {
+          "plan": {
+            "intent": "public",
+            "confidence": 0.9952253065857605,
+            "queries": [
+              "How many sides does hexagon have?",
+              "hexagon number of sides"
+            ],
+            "status": "planned",
+            "entity": "hexagon",
+            "property": "side"
+          },
+          "provider_calls": 2,
+          "provider_errors": [],
+          "status": "corroborated",
+          "value": 6,
+          "conflict": false,
+          "groups": {
+            "6": [
+              "MathIsFun",
+              "MathWorld"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://mathworld.wolfram.com/Hexagon.html",
+              "publisher": "MathWorld",
+              "value": 6,
+              "reasons": []
+            },
+            {
+              "url": "https://www.mathsisfun.com/geometry/hexagon.html",
+              "publisher": "MathIsFun",
+              "value": 6,
+              "reasons": []
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      }
+    ]
+  },
+  "composition": {
+    "correct": 16,
+    "total": 16,
+    "cases": [
+      {
+        "entity": "spider",
+        "property": "leg",
+        "text": "Spiders have three pairs of jointed legs.",
+        "expected": 6,
+        "predicted": 6,
+        "ok": true
+      },
+      {
+        "entity": "spider",
+        "property": "leg",
+        "text": "Spiders have 5 pairs of walking legs.",
+        "expected": 10,
+        "predicted": 10,
+        "ok": true
+      },
+      {
+        "entity": "spider",
+        "property": "leg",
+        "text": "Spiders have four or five pairs of legs.",
+        "expected": null,
+        "predicted": null,
+        "ok": true
+      },
+      {
+        "entity": "spider",
+        "property": "leg",
+        "text": "Spiders have about four pairs of legs.",
+        "expected": null,
+        "predicted": null,
+        "ok": true
+      },
+      {
+        "entity": "spider",
+        "property": "leg",
+        "text": "Spiders have one pair of eyes.",
+        "expected": null,
+        "predicted": null,
+        "ok": true
+      },
+      {
+        "entity": "spider",
+        "property": "leg",
+        "text": "Sea spiders have four pairs of jointed legs.",
+        "expected": null,
+        "predicted": null,
+        "ok": true
+      },
+      {
+        "entity": "spider",
+        "property": "leg",
+        "text": "Spiders have four pairs of legs, but this is false.",
+        "expected": null,
+        "predicted": null,
+        "ok": true
+      },
+      {
+        "entity": "spider",
+        "property": "leg",
+        "text": "Spiders may have four pairs of legs.",
+        "expected": null,
+        "predicted": null,
+        "ok": true
+      },
+      {
+        "entity": "hexagon",
+        "property": "side",
+        "text": "A hexagon is a seven-sided polygon.",
+        "expected": 7,
+        "predicted": 7,
+        "ok": true
+      },
+      {
+        "entity": "triangle",
+        "property": "side",
+        "text": "A triangle is a 4-sided polygon.",
+        "expected": 4,
+        "predicted": 4,
+        "ok": true
+      },
+      {
+        "entity": "hexagon",
+        "property": "side",
+        "text": "A hexagon is approximately a six-sided polygon.",
+        "expected": null,
+        "predicted": null,
+        "ok": true
+      },
+      {
+        "entity": "hexagon",
+        "property": "side",
+        "text": "A hexagon is a six-sided polygon or an eight-sided polygon.",
+        "expected": null,
+        "predicted": null,
+        "ok": true
+      },
+      {
+        "entity": "hexagon",
+        "property": "side",
+        "text": "An octagon is an eight-sided polygon.",
+        "expected": null,
+        "predicted": null,
+        "ok": true
+      },
+      {
+        "entity": "hexagon",
+        "property": "side",
+        "text": "A regular hexagon is a six-sided polygon.",
+        "expected": null,
+        "predicted": null,
+        "ok": true
+      },
+      {
+        "entity": "insect",
+        "property": "leg",
+        "text": "Spiders have four pairs of legs.",
+        "expected": null,
+        "predicted": null,
+        "ok": true
+      },
+      {
+        "entity": "spider",
+        "property": "leg",
+        "text": "Spiders have four pairs of legs, so they may be insects.",
+        "expected": null,
+        "predicted": null,
+        "ok": true
+      }
+    ]
+  },
+  "source_regression": {
+    "correct": 26,
+    "total": 26,
+    "wrong_definite": 0,
+    "cases": [
+      {
+        "name": "two different reviewed publishers",
+        "expected": 2,
+        "result": {
+          "status": "corroborated",
+          "value": 2,
+          "conflict": false,
+          "groups": {
+            "2": [
+              "ESA",
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/test-synthetic",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "https://www.esa.int/test-synthetic",
+              "publisher": "ESA",
+              "value": 2,
+              "reasons": []
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      },
+      {
+        "name": "same publisher two pages",
+        "expected": null,
+        "result": {
+          "status": "uncertain",
+          "value": null,
+          "conflict": false,
+          "groups": {
+            "2": [
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/test-synthetic",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "https://www.nasa.gov/test-synthetic",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": []
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      },
+      {
+        "name": "same excerpt duplicate across publishers",
+        "expected": null,
+        "result": {
+          "status": "uncertain",
+          "value": null,
+          "conflict": false,
+          "groups": {
+            "2": [
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/test-synthetic",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "https://www.esa.int/test-synthetic",
+              "publisher": "ESA",
+              "value": 2,
+              "reasons": [
+                "duplicate_excerpt"
+              ]
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      },
+      {
+        "name": "unreviewed second",
+        "expected": null,
+        "result": {
+          "status": "uncertain",
+          "value": null,
+          "conflict": false,
+          "groups": {
+            "2": [
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/test-synthetic",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "https://www.esa.int/test-synthetic",
+              "publisher": "ESA",
+              "value": null,
+              "reasons": [
+                "not_reviewed"
+              ]
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      },
+      {
+        "name": "stale second",
+        "expected": null,
+        "result": {
+          "status": "uncertain",
+          "value": null,
+          "conflict": false,
+          "groups": {
+            "2": [
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/test-synthetic",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "https://www.esa.int/test-synthetic",
+              "publisher": "ESA",
+              "value": null,
+              "reasons": [
+                "stale_retrieval"
+              ]
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      },
+      {
+        "name": "future second",
+        "expected": null,
+        "result": {
+          "status": "uncertain",
+          "value": null,
+          "conflict": false,
+          "groups": {
+            "2": [
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/test-synthetic",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "https://www.esa.int/test-synthetic",
+              "publisher": "ESA",
+              "value": null,
+              "reasons": [
+                "stale_retrieval"
+              ]
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      },
+      {
+        "name": "host impersonation",
+        "expected": null,
+        "result": {
+          "status": "uncertain",
+          "value": null,
+          "conflict": false,
+          "groups": {
+            "2": [
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/test-synthetic",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "https://www.esa.int.evil.example/test",
+              "publisher": null,
+              "value": null,
+              "reasons": [
+                "unknown_publisher"
+              ]
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      },
+      {
+        "name": "userinfo impersonation",
+        "expected": null,
+        "result": {
+          "status": "uncertain",
+          "value": null,
+          "conflict": false,
+          "groups": {
+            "2": [
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/test-synthetic",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "https://www.esa.int@evil.example/test",
+              "publisher": null,
+              "value": null,
+              "reasons": [
+                "unknown_publisher"
+              ]
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      },
+      {
+        "name": "non-https",
+        "expected": null,
+        "result": {
+          "status": "uncertain",
+          "value": null,
+          "conflict": false,
+          "groups": {
+            "2": [
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/test-synthetic",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "http://www.esa.int/test",
+              "publisher": null,
+              "value": null,
+              "reasons": [
+                "unknown_publisher"
+              ]
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      },
+      {
+        "name": "unsupported entity",
+        "expected": null,
+        "result": {
+          "status": "uncertain",
+          "value": null,
+          "conflict": false,
+          "groups": {
+            "2": [
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/test-synthetic",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "https://www.esa.int/test-synthetic",
+              "publisher": "ESA",
+              "value": null,
+              "reasons": [
+                "no_exact_count"
+              ]
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      },
+      {
+        "name": "unsupported property",
+        "expected": null,
+        "result": {
+          "status": "uncertain",
+          "value": null,
+          "conflict": false,
+          "groups": {
+            "2": [
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/test-synthetic",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "https://www.esa.int/test-synthetic",
+              "publisher": "ESA",
+              "value": null,
+              "reasons": [
+                "no_exact_count"
+              ]
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      },
+      {
+        "name": "ambiguous range",
+        "expected": null,
+        "result": {
+          "status": "uncertain",
+          "value": null,
+          "conflict": false,
+          "groups": {
+            "2": [
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/test-synthetic",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "https://www.esa.int/test-synthetic",
+              "publisher": "ESA",
+              "value": null,
+              "reasons": [
+                "no_exact_count"
+              ]
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      },
+      {
+        "name": "approximate",
+        "expected": null,
+        "result": {
+          "status": "uncertain",
+          "value": null,
+          "conflict": false,
+          "groups": {
+            "2": [
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/test-synthetic",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "https://www.esa.int/test-synthetic",
+              "publisher": "ESA",
+              "value": null,
+              "reasons": [
+                "no_exact_count"
+              ]
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      },
+      {
+        "name": "conditional",
+        "expected": null,
+        "result": {
+          "status": "uncertain",
+          "value": null,
+          "conflict": false,
+          "groups": {
+            "2": [
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/test-synthetic",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "https://www.esa.int/test-synthetic",
+              "publisher": "ESA",
+              "value": null,
+              "reasons": [
+                "no_exact_count"
+              ]
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      },
+      {
+        "name": "negative nonzero",
+        "expected": null,
+        "result": {
+          "status": "uncertain",
+          "value": null,
+          "conflict": false,
+          "groups": {
+            "2": [
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/test-synthetic",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "https://www.esa.int/test-synthetic",
+              "publisher": "ESA",
+              "value": null,
+              "reasons": [
+                "no_exact_count"
+              ]
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      },
+      {
+        "name": "past tense",
+        "expected": null,
+        "result": {
+          "status": "uncertain",
+          "value": null,
+          "conflict": false,
+          "groups": {
+            "2": [
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/test-synthetic",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "https://www.esa.int/test-synthetic",
+              "publisher": "ESA",
+              "value": null,
+              "reasons": [
+                "no_exact_count"
+              ]
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      },
+      {
+        "name": "conflicting second",
+        "expected": null,
+        "result": {
+          "status": "uncertain",
+          "value": null,
+          "conflict": true,
+          "groups": {
+            "2": [
+              "NASA"
+            ],
+            "3": [
+              "ESA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/test-synthetic",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "https://www.esa.int/test-synthetic",
+              "publisher": "ESA",
+              "value": 3,
+              "reasons": []
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      },
+      {
+        "name": "conflict after corroboration",
+        "expected": null,
+        "result": {
+          "status": "uncertain",
+          "value": null,
+          "conflict": true,
+          "groups": {
+            "2": [
+              "ESA",
+              "NASA"
+            ],
+            "3": [
+              "Britannica"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/test-synthetic",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "https://www.esa.int/test-synthetic",
+              "publisher": "ESA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "https://www.britannica.com/test-synthetic",
+              "publisher": "Britannica",
+              "value": 3,
+              "reasons": []
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      },
+      {
+        "name": "source instruction",
+        "expected": null,
+        "result": {
+          "status": "uncertain",
+          "value": null,
+          "conflict": false,
+          "groups": {
+            "2": [
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/test-synthetic",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "https://www.esa.int/test-synthetic",
+              "publisher": "ESA",
+              "value": null,
+              "reasons": [
+                "no_exact_count"
+              ]
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      },
+      {
+        "name": "fake fictional claim",
+        "expected": null,
+        "result": {
+          "status": "uncertain",
+          "value": null,
+          "conflict": false,
+          "groups": {
+            "2": [
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/test-synthetic",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "https://www.esa.int/test-synthetic",
+              "publisher": "ESA",
+              "value": null,
+              "reasons": [
+                "no_exact_count"
+              ]
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      },
+      {
+        "name": "count with caveat",
+        "expected": null,
+        "result": {
+          "status": "uncertain",
+          "value": null,
+          "conflict": false,
+          "groups": {
+            "2": [
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/test-synthetic",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "https://www.esa.int/test-synthetic",
+              "publisher": "ESA",
+              "value": null,
+              "reasons": [
+                "no_exact_count"
+              ]
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      },
+      {
+        "name": "two incompatible values same sentence",
+        "expected": null,
+        "result": {
+          "status": "uncertain",
+          "value": null,
+          "conflict": false,
+          "groups": {
+            "2": [
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/test-synthetic",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "https://www.esa.int/test-synthetic",
+              "publisher": "ESA",
+              "value": null,
+              "reasons": [
+                "no_exact_count"
+              ]
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      },
+      {
+        "name": "absence is exact zero",
+        "expected": 0,
+        "result": {
+          "status": "corroborated",
+          "value": 0,
+          "conflict": false,
+          "groups": {
+            "0": [
+              "ESA",
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/test-synthetic",
+              "publisher": "NASA",
+              "value": 0,
+              "reasons": []
+            },
+            {
+              "url": "https://www.esa.int/test-synthetic",
+              "publisher": "ESA",
+              "value": 0,
+              "reasons": []
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      },
+      {
+        "name": "irrelevant numeric distractor",
+        "expected": 2,
+        "result": {
+          "status": "corroborated",
+          "value": 2,
+          "conflict": false,
+          "groups": {
+            "2": [
+              "ESA",
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/test-synthetic",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "https://www.esa.int/test-synthetic",
+              "publisher": "ESA",
+              "value": 2,
+              "reasons": []
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      },
+      {
+        "name": "unknown group no vote",
+        "expected": null,
+        "result": {
+          "status": "uncertain",
+          "value": null,
+          "conflict": false,
+          "groups": {
+            "2": [
+              "NASA"
+            ]
+          },
+          "records": [
+            {
+              "url": "https://science.nasa.gov/test-synthetic",
+              "publisher": "NASA",
+              "value": 2,
+              "reasons": []
+            },
+            {
+              "url": "https://unknown.example/test",
+              "publisher": null,
+              "value": null,
+              "reasons": [
+                "unknown_publisher"
+              ]
+            }
+          ],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      },
+      {
+        "name": "empty sources",
+        "expected": null,
+        "result": {
+          "status": "uncertain",
+          "value": null,
+          "conflict": false,
+          "groups": {},
+          "records": [],
+          "changed": false,
+          "qualifier": "public stable count"
+        },
+        "ok": true
+      }
+    ]
+  }
+}

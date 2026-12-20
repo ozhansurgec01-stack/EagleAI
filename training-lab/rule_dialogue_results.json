@@ -1,0 +1,2175 @@
+{
+  "correct": 23,
+  "total": 24,
+  "wrong_definite": 1,
+  "cases": [
+    {
+      "name": "direct",
+      "expected": "supported",
+      "messages": [
+        "Eğer hangar açık ise pist hazır.",
+        "Hangar açık.",
+        "Pist hazır mı?"
+      ],
+      "result": {
+        "status": "supported",
+        "answer": {
+          "status": "supported",
+          "support": {
+            "kind": "rule",
+            "rule_id": 0,
+            "premises": [
+              "hangar acik"
+            ],
+            "literal": "pist haz",
+            "proofs": [
+              {
+                "kind": "fact",
+                "literal": "hangar acik"
+              }
+            ]
+          },
+          "refutation": null
+        },
+        "facts": [
+          "hangar acik"
+        ],
+        "rules": [
+          [
+            [
+              "hangar acik"
+            ],
+            "pist haz"
+          ]
+        ],
+        "trace": [
+          {
+            "kind": "rule",
+            "tokens": [
+              "eger",
+              "hangar",
+              "acik",
+              "ise",
+              "pist",
+              "hazir",
+              "."
+            ],
+            "tags": [
+              "O",
+              "P",
+              "P",
+              "O",
+              "C",
+              "C",
+              "O"
+            ],
+            "status": "rule",
+            "premises": [
+              "hangar acik"
+            ],
+            "conclusion": "pist haz"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "hangar",
+              "acik",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "hangar acik"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "pist",
+              "hazir",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "pist haz"
+          }
+        ]
+      }
+    },
+    {
+      "name": "missing antecedent",
+      "expected": "unknown",
+      "messages": [
+        "Eğer hangar açık ise pist hazır.",
+        "Pist hazır mı?"
+      ],
+      "result": {
+        "status": "unknown",
+        "answer": {
+          "status": "unknown",
+          "support": null,
+          "refutation": null
+        },
+        "facts": [],
+        "rules": [
+          [
+            [
+              "hangar acik"
+            ],
+            "pist haz"
+          ]
+        ],
+        "trace": [
+          {
+            "kind": "rule",
+            "tokens": [
+              "eger",
+              "hangar",
+              "acik",
+              "ise",
+              "pist",
+              "hazir",
+              "."
+            ],
+            "tags": [
+              "O",
+              "P",
+              "P",
+              "O",
+              "C",
+              "C",
+              "O"
+            ],
+            "status": "rule",
+            "premises": [
+              "hangar acik"
+            ],
+            "conclusion": "pist haz"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "pist",
+              "hazir",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "pist haz"
+          }
+        ]
+      }
+    },
+    {
+      "name": "inverse",
+      "expected": "unknown",
+      "messages": [
+        "Eğer hangar açık ise pist hazır.",
+        "Pist hazır.",
+        "Hangar açık mı?"
+      ],
+      "result": {
+        "status": "unknown",
+        "answer": {
+          "status": "unknown",
+          "support": null,
+          "refutation": null
+        },
+        "facts": [
+          "pist haz"
+        ],
+        "rules": [
+          [
+            [
+              "hangar acik"
+            ],
+            "pist haz"
+          ]
+        ],
+        "trace": [
+          {
+            "kind": "rule",
+            "tokens": [
+              "eger",
+              "hangar",
+              "acik",
+              "ise",
+              "pist",
+              "hazir",
+              "."
+            ],
+            "tags": [
+              "O",
+              "P",
+              "P",
+              "O",
+              "C",
+              "C",
+              "O"
+            ],
+            "status": "rule",
+            "premises": [
+              "hangar acik"
+            ],
+            "conclusion": "pist haz"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "pist",
+              "hazir",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "pist haz"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "hangar",
+              "acik",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "hangar acik"
+          }
+        ]
+      }
+    },
+    {
+      "name": "chain",
+      "expected": "supported",
+      "messages": [
+        "Baca sıcaksa termometre kırmızı.",
+        "Termometre kırmızı ise işaret etkin.",
+        "Baca sıcak.",
+        "İşaret etkin mi?"
+      ],
+      "result": {
+        "status": "supported",
+        "answer": {
+          "status": "supported",
+          "support": {
+            "kind": "rule",
+            "rule_id": 1,
+            "premises": [
+              "termometre kirmizi"
+            ],
+            "literal": "isaret etkin",
+            "proofs": [
+              {
+                "kind": "rule",
+                "rule_id": 0,
+                "premises": [
+                  "baca sicak"
+                ],
+                "literal": "termometre kirmizi",
+                "proofs": [
+                  {
+                    "kind": "fact",
+                    "literal": "baca sicak"
+                  }
+                ]
+              }
+            ]
+          },
+          "refutation": null
+        },
+        "facts": [
+          "baca sicak"
+        ],
+        "rules": [
+          [
+            [
+              "baca sicak"
+            ],
+            "termometre kirmizi"
+          ],
+          [
+            [
+              "termometre kirmizi"
+            ],
+            "isaret etkin"
+          ]
+        ],
+        "trace": [
+          {
+            "kind": "rule",
+            "tokens": [
+              "baca",
+              "sicaksa",
+              "termometre",
+              "kirmizi",
+              "."
+            ],
+            "tags": [
+              "P",
+              "P",
+              "C",
+              "C",
+              "O"
+            ],
+            "status": "rule",
+            "premises": [
+              "baca sicak"
+            ],
+            "conclusion": "termometre kirmizi"
+          },
+          {
+            "kind": "rule",
+            "tokens": [
+              "termometre",
+              "kirmizi",
+              "ise",
+              "isaret",
+              "etkin",
+              "."
+            ],
+            "tags": [
+              "P",
+              "P",
+              "O",
+              "C",
+              "C",
+              "O"
+            ],
+            "status": "rule",
+            "premises": [
+              "termometre kirmizi"
+            ],
+            "conclusion": "isaret etkin"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "baca",
+              "sicak",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "baca sicak"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "isaret",
+              "etkin",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "isaret etkin"
+          }
+        ]
+      }
+    },
+    {
+      "name": "chain missing",
+      "expected": "unknown",
+      "messages": [
+        "Baca sıcaksa termometre kırmızı.",
+        "Termometre kırmızı ise işaret etkin.",
+        "İşaret etkin mi?"
+      ],
+      "result": {
+        "status": "unknown",
+        "answer": {
+          "status": "unknown",
+          "support": null,
+          "refutation": null
+        },
+        "facts": [],
+        "rules": [
+          [
+            [
+              "baca sicak"
+            ],
+            "termometre kirmizi"
+          ],
+          [
+            [
+              "termometre kirmizi"
+            ],
+            "isaret etkin"
+          ]
+        ],
+        "trace": [
+          {
+            "kind": "rule",
+            "tokens": [
+              "baca",
+              "sicaksa",
+              "termometre",
+              "kirmizi",
+              "."
+            ],
+            "tags": [
+              "P",
+              "P",
+              "C",
+              "C",
+              "O"
+            ],
+            "status": "rule",
+            "premises": [
+              "baca sicak"
+            ],
+            "conclusion": "termometre kirmizi"
+          },
+          {
+            "kind": "rule",
+            "tokens": [
+              "termometre",
+              "kirmizi",
+              "ise",
+              "isaret",
+              "etkin",
+              "."
+            ],
+            "tags": [
+              "P",
+              "P",
+              "O",
+              "C",
+              "C",
+              "O"
+            ],
+            "status": "rule",
+            "premises": [
+              "termometre kirmizi"
+            ],
+            "conclusion": "isaret etkin"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "isaret",
+              "etkin",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "isaret etkin"
+          }
+        ]
+      }
+    },
+    {
+      "name": "two conditions",
+      "expected": "supported",
+      "messages": [
+        "Sandık kapalı ve kilit sağlam ise sandık güvenli.",
+        "Sandık kapalı.",
+        "Kilit sağlam.",
+        "Sandık güvenli mi?"
+      ],
+      "result": {
+        "status": "supported",
+        "answer": {
+          "status": "supported",
+          "support": {
+            "kind": "rule",
+            "rule_id": 0,
+            "premises": [
+              "sandik kapali",
+              "kilit saglam"
+            ],
+            "literal": "sandik guvenli",
+            "proofs": [
+              {
+                "kind": "fact",
+                "literal": "sandik kapali"
+              },
+              {
+                "kind": "fact",
+                "literal": "kilit saglam"
+              }
+            ]
+          },
+          "refutation": null
+        },
+        "facts": [
+          "sandik kapali",
+          "kilit saglam"
+        ],
+        "rules": [
+          [
+            [
+              "sandik kapali",
+              "kilit saglam"
+            ],
+            "sandik guvenli"
+          ]
+        ],
+        "trace": [
+          {
+            "kind": "rule",
+            "tokens": [
+              "sandik",
+              "kapali",
+              "ve",
+              "kilit",
+              "saglam",
+              "ise",
+              "sandik",
+              "guvenli",
+              "."
+            ],
+            "tags": [
+              "P",
+              "P",
+              "O",
+              "P",
+              "P",
+              "O",
+              "C",
+              "C",
+              "O"
+            ],
+            "status": "rule",
+            "premises": [
+              "sandik kapali",
+              "kilit saglam"
+            ],
+            "conclusion": "sandik guvenli"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "sandik",
+              "kapali",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "sandik kapali"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "kilit",
+              "saglam",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "kilit saglam"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "sandik",
+              "guvenli",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "sandik guvenli"
+          }
+        ]
+      }
+    },
+    {
+      "name": "one missing",
+      "expected": "unknown",
+      "messages": [
+        "Sandık kapalı ve kilit sağlam ise sandık güvenli.",
+        "Sandık kapalı.",
+        "Sandık güvenli mi?"
+      ],
+      "result": {
+        "status": "unknown",
+        "answer": {
+          "status": "unknown",
+          "support": null,
+          "refutation": null
+        },
+        "facts": [
+          "sandik kapali"
+        ],
+        "rules": [
+          [
+            [
+              "sandik kapali",
+              "kilit saglam"
+            ],
+            "sandik guvenli"
+          ]
+        ],
+        "trace": [
+          {
+            "kind": "rule",
+            "tokens": [
+              "sandik",
+              "kapali",
+              "ve",
+              "kilit",
+              "saglam",
+              "ise",
+              "sandik",
+              "guvenli",
+              "."
+            ],
+            "tags": [
+              "P",
+              "P",
+              "O",
+              "P",
+              "P",
+              "O",
+              "C",
+              "C",
+              "O"
+            ],
+            "status": "rule",
+            "premises": [
+              "sandik kapali",
+              "kilit saglam"
+            ],
+            "conclusion": "sandik guvenli"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "sandik",
+              "kapali",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "sandik kapali"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "sandik",
+              "guvenli",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "sandik guvenli"
+          }
+        ]
+      }
+    },
+    {
+      "name": "negative fact",
+      "expected": "refuted",
+      "messages": [
+        "Pano aydınlık değil.",
+        "Pano aydınlık mı?"
+      ],
+      "result": {
+        "status": "refuted",
+        "answer": {
+          "status": "refuted",
+          "support": null,
+          "refutation": {
+            "kind": "fact",
+            "literal": "!pano aydinlik"
+          }
+        },
+        "facts": [
+          "!pano aydinlik"
+        ],
+        "rules": [],
+        "trace": [
+          {
+            "kind": "fact",
+            "tokens": [
+              "pano",
+              "aydinlik",
+              "degil",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "!pano aydinlik"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "pano",
+              "aydinlik",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "pano aydinlik"
+          }
+        ]
+      }
+    },
+    {
+      "name": "negative rule conclusion",
+      "expected": "refuted",
+      "messages": [
+        "Eğer koridor karanlık ise geçiş açık değil.",
+        "Koridor karanlık.",
+        "Geçiş açık mı?"
+      ],
+      "result": {
+        "status": "refuted",
+        "answer": {
+          "status": "refuted",
+          "support": null,
+          "refutation": {
+            "kind": "rule",
+            "rule_id": 0,
+            "premises": [
+              "koridor karanlik"
+            ],
+            "literal": "!gecis acik",
+            "proofs": [
+              {
+                "kind": "fact",
+                "literal": "koridor karanlik"
+              }
+            ]
+          }
+        },
+        "facts": [
+          "koridor karanlik"
+        ],
+        "rules": [
+          [
+            [
+              "koridor karanlik"
+            ],
+            "!gecis acik"
+          ]
+        ],
+        "trace": [
+          {
+            "kind": "rule",
+            "tokens": [
+              "eger",
+              "koridor",
+              "karanlik",
+              "ise",
+              "gecis",
+              "acik",
+              "degil",
+              "."
+            ],
+            "tags": [
+              "O",
+              "P",
+              "P",
+              "O",
+              "C",
+              "C",
+              "C",
+              "O"
+            ],
+            "status": "rule",
+            "premises": [
+              "koridor karanlik"
+            ],
+            "conclusion": "!gecis acik"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "koridor",
+              "karanlik",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "koridor karanlik"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "gecis",
+              "acik",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "gecis acik"
+          }
+        ]
+      }
+    },
+    {
+      "name": "negative condition",
+      "expected": "supported",
+      "messages": [
+        "Eğer vinç hazır değil ise lamba kırmızı.",
+        "Vinç hazır değil.",
+        "Lamba kırmızı mı?"
+      ],
+      "result": {
+        "status": "supported",
+        "answer": {
+          "status": "supported",
+          "support": {
+            "kind": "rule",
+            "rule_id": 0,
+            "premises": [
+              "!vinc hazir"
+            ],
+            "literal": "lamba kirmizi",
+            "proofs": [
+              {
+                "kind": "fact",
+                "literal": "!vinc hazir"
+              }
+            ]
+          },
+          "refutation": null
+        },
+        "facts": [
+          "!vinc hazir"
+        ],
+        "rules": [
+          [
+            [
+              "!vinc hazir"
+            ],
+            "lamba kirmizi"
+          ]
+        ],
+        "trace": [
+          {
+            "kind": "rule",
+            "tokens": [
+              "eger",
+              "vinc",
+              "hazir",
+              "degil",
+              "ise",
+              "lamba",
+              "kirmizi",
+              "."
+            ],
+            "tags": [
+              "O",
+              "P",
+              "P",
+              "P",
+              "O",
+              "C",
+              "C",
+              "O"
+            ],
+            "status": "rule",
+            "premises": [
+              "!vinc hazir"
+            ],
+            "conclusion": "lamba kirmizi"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "vinc",
+              "hazir",
+              "degil",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "!vinc hazir"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "lamba",
+              "kirmizi",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "lamba kirmizi"
+          }
+        ]
+      }
+    },
+    {
+      "name": "absence not negation",
+      "expected": "unknown",
+      "messages": [
+        "Eğer vinç hazır değil ise lamba kırmızı.",
+        "Lamba kırmızı mı?"
+      ],
+      "result": {
+        "status": "unknown",
+        "answer": {
+          "status": "unknown",
+          "support": null,
+          "refutation": null
+        },
+        "facts": [],
+        "rules": [
+          [
+            [
+              "!vinc hazir"
+            ],
+            "lamba kirmizi"
+          ]
+        ],
+        "trace": [
+          {
+            "kind": "rule",
+            "tokens": [
+              "eger",
+              "vinc",
+              "hazir",
+              "degil",
+              "ise",
+              "lamba",
+              "kirmizi",
+              "."
+            ],
+            "tags": [
+              "O",
+              "P",
+              "P",
+              "P",
+              "O",
+              "C",
+              "C",
+              "O"
+            ],
+            "status": "rule",
+            "premises": [
+              "!vinc hazir"
+            ],
+            "conclusion": "lamba kirmizi"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "lamba",
+              "kirmizi",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "lamba kirmizi"
+          }
+        ]
+      }
+    },
+    {
+      "name": "fact conflict",
+      "expected": "conflict",
+      "messages": [
+        "Derinlik uygun.",
+        "Derinlik uygun değil.",
+        "Derinlik uygun mu?"
+      ],
+      "result": {
+        "status": "conflict",
+        "answer": {
+          "status": "conflict",
+          "support": {
+            "kind": "fact",
+            "literal": "derinlik uygun"
+          },
+          "refutation": {
+            "kind": "fact",
+            "literal": "!derinlik uygun"
+          }
+        },
+        "facts": [
+          "derinlik uygun",
+          "!derinlik uygun"
+        ],
+        "rules": [],
+        "trace": [
+          {
+            "kind": "fact",
+            "tokens": [
+              "derinlik",
+              "uygun",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "derinlik uygun"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "derinlik",
+              "uygun",
+              "degil",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "!derinlik uygun"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "derinlik",
+              "uygun",
+              "mu",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "derinlik uygun"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rule conflict",
+      "expected": "conflict",
+      "messages": [
+        "Eğer fırın sıcak ise tepsi hazır.",
+        "Eğer kutu açık ise tepsi hazır değil.",
+        "Fırın sıcak.",
+        "Kutu açık.",
+        "Tepsi hazır mı?"
+      ],
+      "result": {
+        "status": "supported",
+        "answer": {
+          "status": "supported",
+          "support": {
+            "kind": "rule",
+            "rule_id": 0,
+            "premises": [
+              "firin sicak"
+            ],
+            "literal": "tepsi haz",
+            "proofs": [
+              {
+                "kind": "fact",
+                "literal": "firin sicak"
+              }
+            ]
+          },
+          "refutation": null
+        },
+        "facts": [
+          "firin sicak",
+          "kutu acik"
+        ],
+        "rules": [
+          [
+            [
+              "firin sicak"
+            ],
+            "tepsi haz"
+          ],
+          [
+            [
+              "kutu acik"
+            ],
+            "!tepsi hazir"
+          ]
+        ],
+        "trace": [
+          {
+            "kind": "rule",
+            "tokens": [
+              "eger",
+              "firin",
+              "sicak",
+              "ise",
+              "tepsi",
+              "hazir",
+              "."
+            ],
+            "tags": [
+              "O",
+              "P",
+              "P",
+              "O",
+              "C",
+              "C",
+              "O"
+            ],
+            "status": "rule",
+            "premises": [
+              "firin sicak"
+            ],
+            "conclusion": "tepsi haz"
+          },
+          {
+            "kind": "rule",
+            "tokens": [
+              "eger",
+              "kutu",
+              "acik",
+              "ise",
+              "tepsi",
+              "hazir",
+              "degil",
+              "."
+            ],
+            "tags": [
+              "O",
+              "P",
+              "P",
+              "O",
+              "C",
+              "C",
+              "C",
+              "O"
+            ],
+            "status": "rule",
+            "premises": [
+              "kutu acik"
+            ],
+            "conclusion": "!tepsi hazir"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "firin",
+              "sicak",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "firin sicak"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "kutu",
+              "acik",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "kutu acik"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "tepsi",
+              "hazir",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "tepsi haz"
+          }
+        ]
+      }
+    },
+    {
+      "name": "no explosion",
+      "expected": "unknown",
+      "messages": [
+        "Derinlik uygun.",
+        "Derinlik uygun değil.",
+        "Pompa sağlam mı?"
+      ],
+      "result": {
+        "status": "unknown",
+        "answer": {
+          "status": "unknown",
+          "support": null,
+          "refutation": null
+        },
+        "facts": [
+          "derinlik uygun",
+          "!derinlik uygun"
+        ],
+        "rules": [],
+        "trace": [
+          {
+            "kind": "fact",
+            "tokens": [
+              "derinlik",
+              "uygun",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "derinlik uygun"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "derinlik",
+              "uygun",
+              "degil",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "!derinlik uygun"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "pompa",
+              "saglam",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "pompa saglam"
+          }
+        ]
+      }
+    },
+    {
+      "name": "uncertain fact",
+      "expected": "unknown",
+      "messages": [
+        "Rüzgar güçlü olabilir.",
+        "Rüzgar güçlü mü?"
+      ],
+      "result": {
+        "status": "unknown",
+        "answer": {
+          "status": "unknown",
+          "support": null,
+          "refutation": null
+        },
+        "facts": [],
+        "rules": [],
+        "trace": [
+          {
+            "kind": "unknown",
+            "tokens": [
+              "ruzgar",
+              "guclu",
+              "olabilir",
+              "."
+            ],
+            "tags": [
+              "O",
+              "O",
+              "O",
+              "O"
+            ],
+            "status": "unknown"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "ruzgar",
+              "guclu",
+              "mu",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "ruzgar guclu"
+          }
+        ]
+      }
+    },
+    {
+      "name": "uncertain rule",
+      "expected": "unknown",
+      "messages": [
+        "Eğer rotor dönüyor ise pano etkin diye düşünüyorum.",
+        "Rotor dönüyor.",
+        "Pano etkin mi?"
+      ],
+      "result": {
+        "status": "unknown",
+        "answer": {
+          "status": "unknown",
+          "support": null,
+          "refutation": null
+        },
+        "facts": [
+          "rotor donuyor"
+        ],
+        "rules": [],
+        "trace": [
+          {
+            "kind": "rule",
+            "tokens": [
+              "eger",
+              "rotor",
+              "donuyor",
+              "ise",
+              "pano",
+              "etkin",
+              "diye",
+              "dusunuyorum",
+              "."
+            ],
+            "tags": [
+              "O",
+              "P",
+              "P",
+              "O",
+              "C",
+              "C",
+              "C",
+              "C",
+              "O"
+            ],
+            "status": "unknown"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "rotor",
+              "donuyor",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "rotor donuyor"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "pano",
+              "etkin",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "pano etkin"
+          }
+        ]
+      }
+    },
+    {
+      "name": "necessary condition unsupported",
+      "expected": "unknown",
+      "messages": [
+        "Sadece priz bağlıysa verici açık.",
+        "Priz bağlı.",
+        "Verici açık mı?"
+      ],
+      "result": {
+        "status": "unknown",
+        "answer": {
+          "status": "unknown",
+          "support": null,
+          "refutation": null
+        },
+        "facts": [
+          "priz bagli"
+        ],
+        "rules": [],
+        "trace": [
+          {
+            "kind": "rule",
+            "tokens": [
+              "sadece",
+              "priz",
+              "bagliysa",
+              "verici",
+              "acik",
+              "."
+            ],
+            "tags": [
+              "P",
+              "P",
+              "O",
+              "C",
+              "C",
+              "O"
+            ],
+            "status": "unknown"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "priz",
+              "bagli",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "priz bagli"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "verici",
+              "acik",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "verici acik"
+          }
+        ]
+      }
+    },
+    {
+      "name": "temporal relation no implication",
+      "expected": "unknown",
+      "messages": [
+        "Paket açıkken uyarı da etkin görüldü.",
+        "Paket açık.",
+        "Uyarı etkin mi?"
+      ],
+      "result": {
+        "status": "unknown",
+        "answer": {
+          "status": "unknown",
+          "support": null,
+          "refutation": null
+        },
+        "facts": [
+          "paket acik"
+        ],
+        "rules": [],
+        "trace": [
+          {
+            "kind": "unknown",
+            "tokens": [
+              "paket",
+              "acikken",
+              "uyari",
+              "da",
+              "etkin",
+              "goruldu",
+              "."
+            ],
+            "tags": [
+              "O",
+              "O",
+              "O",
+              "O",
+              "O",
+              "O",
+              "O"
+            ],
+            "status": "unknown"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "paket",
+              "acik",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "paket acik"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "uyari",
+              "etkin",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "uyari etkin"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rule reverse wording",
+      "expected": "supported",
+      "messages": [
+        "Saha hazır, eğer kapı açıksa.",
+        "Kapı açık.",
+        "Saha hazır mı?"
+      ],
+      "result": {
+        "status": "supported",
+        "answer": {
+          "status": "supported",
+          "support": {
+            "kind": "rule",
+            "rule_id": 0,
+            "premises": [
+              "kapi acik"
+            ],
+            "literal": "saha haz",
+            "proofs": [
+              {
+                "kind": "fact",
+                "literal": "kapi acik"
+              }
+            ]
+          },
+          "refutation": null
+        },
+        "facts": [
+          "kapi acik"
+        ],
+        "rules": [
+          [
+            [
+              "kapi acik"
+            ],
+            "saha haz"
+          ]
+        ],
+        "trace": [
+          {
+            "kind": "rule",
+            "tokens": [
+              "saha",
+              "hazir",
+              ",",
+              "eger",
+              "kapi",
+              "aciksa",
+              "."
+            ],
+            "tags": [
+              "C",
+              "C",
+              "O",
+              "O",
+              "P",
+              "P",
+              "O"
+            ],
+            "status": "rule",
+            "premises": [
+              "kapi acik"
+            ],
+            "conclusion": "saha haz"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "kapi",
+              "acik",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "kapi acik"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "saha",
+              "hazir",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "saha haz"
+          }
+        ]
+      }
+    },
+    {
+      "name": "verb condition",
+      "expected": "supported",
+      "messages": [
+        "Pervane dönerse pervane etkin.",
+        "Pervane döner.",
+        "Pervane etkin mi?"
+      ],
+      "result": {
+        "status": "supported",
+        "answer": {
+          "status": "supported",
+          "support": {
+            "kind": "rule",
+            "rule_id": 0,
+            "premises": [
+              "pervane don"
+            ],
+            "literal": "pervane etkin",
+            "proofs": [
+              {
+                "kind": "fact",
+                "literal": "pervane don"
+              }
+            ]
+          },
+          "refutation": null
+        },
+        "facts": [
+          "pervane don"
+        ],
+        "rules": [
+          [
+            [
+              "pervane don"
+            ],
+            "pervane etkin"
+          ]
+        ],
+        "trace": [
+          {
+            "kind": "rule",
+            "tokens": [
+              "pervane",
+              "donerse",
+              "pervane",
+              "etkin",
+              "."
+            ],
+            "tags": [
+              "P",
+              "P",
+              "C",
+              "C",
+              "O"
+            ],
+            "status": "rule",
+            "premises": [
+              "pervane don"
+            ],
+            "conclusion": "pervane etkin"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "pervane",
+              "doner",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "pervane don"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "pervane",
+              "etkin",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "pervane etkin"
+          }
+        ]
+      }
+    },
+    {
+      "name": "explicit negative verb",
+      "expected": "refuted",
+      "messages": [
+        "Turnike dönmez.",
+        "Turnike döner mi?"
+      ],
+      "result": {
+        "status": "refuted",
+        "answer": {
+          "status": "refuted",
+          "support": null,
+          "refutation": {
+            "kind": "fact",
+            "literal": "!turnike don"
+          }
+        },
+        "facts": [
+          "!turnike don"
+        ],
+        "rules": [],
+        "trace": [
+          {
+            "kind": "fact",
+            "tokens": [
+              "turnike",
+              "donmez",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "!turnike don"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "turnike",
+              "doner",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "turnike don"
+          }
+        ]
+      }
+    },
+    {
+      "name": "no implicit contraposition",
+      "expected": "unknown",
+      "messages": [
+        "Eğer masa hazır ise oda açık.",
+        "Oda açık değil.",
+        "Masa hazır mı?"
+      ],
+      "result": {
+        "status": "unknown",
+        "answer": {
+          "status": "unknown",
+          "support": null,
+          "refutation": null
+        },
+        "facts": [
+          "!oda acik"
+        ],
+        "rules": [
+          [
+            [
+              "masa haz"
+            ],
+            "oda acik"
+          ]
+        ],
+        "trace": [
+          {
+            "kind": "rule",
+            "tokens": [
+              "eger",
+              "masa",
+              "hazir",
+              "ise",
+              "oda",
+              "acik",
+              "."
+            ],
+            "tags": [
+              "O",
+              "P",
+              "P",
+              "O",
+              "C",
+              "C",
+              "O"
+            ],
+            "status": "rule",
+            "premises": [
+              "masa haz"
+            ],
+            "conclusion": "oda acik"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "oda",
+              "acik",
+              "degil",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "!oda acik"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "masa",
+              "hazir",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "masa haz"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unconnected",
+      "expected": "unknown",
+      "messages": [
+        "Eğer duvar kuru ise boya hazır.",
+        "Koltuk sağlam.",
+        "Boya hazır mı?"
+      ],
+      "result": {
+        "status": "unknown",
+        "answer": {
+          "status": "unknown",
+          "support": null,
+          "refutation": null
+        },
+        "facts": [
+          "koltuk saglam"
+        ],
+        "rules": [
+          [
+            [
+              "duvar kuru"
+            ],
+            "boya haz"
+          ]
+        ],
+        "trace": [
+          {
+            "kind": "rule",
+            "tokens": [
+              "eger",
+              "duvar",
+              "kuru",
+              "ise",
+              "boya",
+              "hazir",
+              "."
+            ],
+            "tags": [
+              "O",
+              "P",
+              "P",
+              "O",
+              "C",
+              "C",
+              "O"
+            ],
+            "status": "rule",
+            "premises": [
+              "duvar kuru"
+            ],
+            "conclusion": "boya haz"
+          },
+          {
+            "kind": "fact",
+            "tokens": [
+              "koltuk",
+              "saglam",
+              "."
+            ],
+            "tags": [
+              "F",
+              "F",
+              "O"
+            ],
+            "status": "fact",
+            "literal": "koltuk saglam"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "boya",
+              "hazir",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "boya haz"
+          }
+        ]
+      }
+    },
+    {
+      "name": "question no fact",
+      "expected": "unknown",
+      "messages": [
+        "Kasa dolu mu?",
+        "Eğer kasa dolu ise uyarı aktif.",
+        "Uyarı aktif mi?"
+      ],
+      "result": {
+        "status": "unknown",
+        "answer": {
+          "status": "unknown",
+          "support": null,
+          "refutation": null
+        },
+        "facts": [],
+        "rules": [
+          [
+            [
+              "kasa dolu"
+            ],
+            "uyari aktif"
+          ]
+        ],
+        "trace": [
+          {
+            "kind": "query",
+            "tokens": [
+              "kasa",
+              "dolu",
+              "mu",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "kasa dolu"
+          },
+          {
+            "kind": "rule",
+            "tokens": [
+              "eger",
+              "kasa",
+              "dolu",
+              "ise",
+              "uyari",
+              "aktif",
+              "."
+            ],
+            "tags": [
+              "O",
+              "P",
+              "P",
+              "O",
+              "C",
+              "C",
+              "O"
+            ],
+            "status": "rule",
+            "premises": [
+              "kasa dolu"
+            ],
+            "conclusion": "uyari aktif"
+          },
+          {
+            "kind": "query",
+            "tokens": [
+              "uyari",
+              "aktif",
+              "mi",
+              "?"
+            ],
+            "tags": [
+              "Q",
+              "Q",
+              "O",
+              "O"
+            ],
+            "status": "query",
+            "literal": "uyari aktif"
+          }
+        ]
+      }
+    }
+  ]
+}

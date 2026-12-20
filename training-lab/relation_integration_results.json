@@ -1,0 +1,266 @@
+{
+  "fresh_integrated": {
+    "exact": {
+      "correct": 8,
+      "total": 24,
+      "wrong_definite": 0,
+      "correct_definite": 0,
+      "confusion": [
+        [
+          0,
+          0,
+          8
+        ],
+        [
+          0,
+          0,
+          8
+        ],
+        [
+          0,
+          0,
+          8
+        ]
+      ],
+      "predictions": [
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient"
+      ]
+    },
+    "learned": {
+      "correct": 15,
+      "total": 24,
+      "wrong_definite": 1,
+      "correct_definite": 8,
+      "confusion": [
+        [
+          4,
+          0,
+          4
+        ],
+        [
+          0,
+          4,
+          4
+        ],
+        [
+          1,
+          0,
+          7
+        ]
+      ],
+      "predictions": [
+        "support",
+        "contradict",
+        "insufficient",
+        "support",
+        "contradict",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "support",
+        "contradict",
+        "support",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "support",
+        "contradict",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient"
+      ]
+    }
+  },
+  "prior_real_diagnostic": {
+    "exact": {
+      "correct": 18,
+      "total": 56,
+      "wrong_definite": 0,
+      "correct_definite": 4,
+      "confusion": [
+        [
+          3,
+          0,
+          25
+        ],
+        [
+          0,
+          1,
+          13
+        ],
+        [
+          0,
+          0,
+          14
+        ]
+      ],
+      "predictions": [
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "support",
+        "insufficient",
+        "contradict",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "support",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "support",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient"
+      ]
+    },
+    "learned": {
+      "correct": 20,
+      "total": 56,
+      "wrong_definite": 0,
+      "correct_definite": 6,
+      "confusion": [
+        [
+          4,
+          0,
+          24
+        ],
+        [
+          0,
+          2,
+          12
+        ],
+        [
+          0,
+          0,
+          14
+        ]
+      ],
+      "predictions": [
+        "insufficient",
+        "support",
+        "insufficient",
+        "contradict",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "support",
+        "insufficient",
+        "contradict",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "support",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "support",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient",
+        "insufficient"
+      ]
+    }
+  }
+}

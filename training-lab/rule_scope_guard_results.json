@@ -1,0 +1,98 @@
+{
+  "fresh": {
+    "previous": {
+      "correct": 7,
+      "total": 12,
+      "wrong_definite": 5,
+      "predictions": [
+        "supported",
+        "supported",
+        "unknown",
+        "supported",
+        "supported",
+        "supported",
+        "unknown",
+        "supported",
+        "conflict",
+        "supported",
+        "supported",
+        "conflict"
+      ]
+    },
+    "guarded": {
+      "correct": 12,
+      "total": 12,
+      "wrong_definite": 0,
+      "predictions": [
+        "unknown",
+        "supported",
+        "unknown",
+        "supported",
+        "unknown",
+        "supported",
+        "unknown",
+        "supported",
+        "unknown",
+        "unknown",
+        "supported",
+        "supported"
+      ]
+    }
+  },
+  "prior_stress_diagnostic": {
+    "previous": {
+      "correct": 14,
+      "total": 20,
+      "wrong_definite": 3,
+      "predictions": [
+        "unknown",
+        "unknown",
+        "unknown",
+        "unknown",
+        "supported",
+        "unknown",
+        "unknown",
+        "unknown",
+        "supported",
+        "supported",
+        "conflict",
+        "unknown",
+        "unknown",
+        "supported",
+        "refuted",
+        "unknown",
+        "unknown",
+        "supported",
+        "unknown",
+        "unknown"
+      ]
+    },
+    "guarded": {
+      "correct": 16,
+      "total": 20,
+      "wrong_definite": 0,
+      "predictions": [
+        "unknown",
+        "unknown",
+        "unknown",
+        "unknown",
+        "supported",
+        "unknown",
+        "unknown",
+        "unknown",
+        "unknown",
+        "unknown",
+        "unknown",
+        "unknown",
+        "unknown",
+        "supported",
+        "refuted",
+        "unknown",
+        "unknown",
+        "supported",
+        "unknown",
+        "unknown"
+      ]
+    }
+  }
+}

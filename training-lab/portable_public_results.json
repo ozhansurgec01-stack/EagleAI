@@ -1,0 +1,98 @@
+{
+  "correct": 14,
+  "total": 14,
+  "stdlib_only": true,
+  "cases": [
+    {
+      "question": "Mars'ın kaç uydusu var?",
+      "research": "corroborated",
+      "value": 2,
+      "learn": "learned",
+      "ok": true
+    },
+    {
+      "question": "Güneş Sistemi'nde kaç gezegen var?",
+      "research": "corroborated",
+      "value": 8,
+      "learn": "learned",
+      "ok": true
+    },
+    {
+      "question": "Bir böceğin kaç bacağı vardır?",
+      "research": "corroborated",
+      "value": 6,
+      "learn": "learned",
+      "ok": true
+    },
+    {
+      "question": "Merkür'ün kaç uydusu vardır?",
+      "research": "corroborated",
+      "value": 0,
+      "learn": "learned",
+      "ok": true
+    },
+    {
+      "question": "Venüs'ün kaç uydusu var?",
+      "research": "corroborated",
+      "value": 0,
+      "learn": "learned",
+      "ok": true
+    },
+    {
+      "question": "Bir örümceğin kaç bacağı var?",
+      "research": "corroborated",
+      "value": 8,
+      "learn": "learned",
+      "ok": true
+    },
+    {
+      "question": "Bir altıgenin kaç kenarı var?",
+      "research": "corroborated",
+      "value": 6,
+      "learn": "learned",
+      "ok": true
+    },
+    {
+      "question": "Mars'ın kaç uydusu var?",
+      "recall": "remembered_verified",
+      "value": 2,
+      "ok": true
+    },
+    {
+      "question": "Güneş Sistemi'nde kaç gezegen var?",
+      "recall": "remembered_verified",
+      "value": 8,
+      "ok": true
+    },
+    {
+      "question": "Bir böceğin kaç bacağı vardır?",
+      "recall": "remembered_verified",
+      "value": 6,
+      "ok": true
+    },
+    {
+      "question": "Merkür'ün kaç uydusu vardır?",
+      "recall": "remembered_verified",
+      "value": 0,
+      "ok": true
+    },
+    {
+      "question": "Venüs'ün kaç uydusu var?",
+      "recall": "remembered_verified",
+      "value": 0,
+      "ok": true
+    },
+    {
+      "question": "Bir örümceğin kaç bacağı var?",
+      "recall": "remembered_verified",
+      "value": 8,
+      "ok": true
+    },
+    {
+      "question": "Bir altıgenin kaç kenarı var?",
+      "recall": "remembered_verified",
+      "value": 6,
+      "ok": true
+    }
+  ]
+}

@@ -1,0 +1,581 @@
+{
+  "training": 88,
+  "correct": 20,
+  "total": 20,
+  "cases": [
+    {
+      "kind": "value",
+      "text": "en sevdiğim sebze havuç .",
+      "tags": [
+        "K",
+        "K",
+        "K",
+        "V",
+        "O"
+      ],
+      "prediction": {
+        "kind": "value",
+        "tokens": [
+          "en",
+          "sevdigim",
+          "sebze",
+          "havuc",
+          "."
+        ],
+        "tags": [
+          "K",
+          "K",
+          "K",
+          "V",
+          "O"
+        ],
+        "key": "en sevdigim sebze",
+        "value": "havuc"
+      },
+      "ok": true
+    },
+    {
+      "kind": "query",
+      "text": "en sevdiğim sebze hangisi ?",
+      "tags": [
+        "K",
+        "K",
+        "K",
+        "O",
+        "O"
+      ],
+      "prediction": {
+        "kind": "query",
+        "tokens": [
+          "en",
+          "sevdigim",
+          "sebze",
+          "hangisi",
+          "?"
+        ],
+        "tags": [
+          "K",
+          "K",
+          "K",
+          "O",
+          "O"
+        ],
+        "key": "en sevdigim sebze",
+        "value": null
+      },
+      "ok": true
+    },
+    {
+      "kind": "value",
+      "text": "tercih ettiğim yazı tipi serif .",
+      "tags": [
+        "K",
+        "K",
+        "K",
+        "K",
+        "V",
+        "O"
+      ],
+      "prediction": {
+        "kind": "value",
+        "tokens": [
+          "tercih",
+          "ettigim",
+          "yazi",
+          "tipi",
+          "serif",
+          "."
+        ],
+        "tags": [
+          "K",
+          "K",
+          "K",
+          "K",
+          "V",
+          "O"
+        ],
+        "key": "tercih ettigim yazi tipi",
+        "value": "serif"
+      },
+      "ok": true
+    },
+    {
+      "kind": "query",
+      "text": "tercih ettiğim yazı tipi ne ?",
+      "tags": [
+        "K",
+        "K",
+        "K",
+        "K",
+        "O",
+        "O"
+      ],
+      "prediction": {
+        "kind": "query",
+        "tokens": [
+          "tercih",
+          "ettigim",
+          "yazi",
+          "tipi",
+          "ne",
+          "?"
+        ],
+        "tags": [
+          "K",
+          "K",
+          "K",
+          "K",
+          "O",
+          "O"
+        ],
+        "key": "tercih ettigim yazi tipi",
+        "value": null
+      },
+      "ok": true
+    },
+    {
+      "kind": "value",
+      "text": "en sevdiğim oyun satranç .",
+      "tags": [
+        "K",
+        "K",
+        "K",
+        "V",
+        "O"
+      ],
+      "prediction": {
+        "kind": "value",
+        "tokens": [
+          "en",
+          "sevdigim",
+          "oyun",
+          "satranc",
+          "."
+        ],
+        "tags": [
+          "K",
+          "K",
+          "K",
+          "V",
+          "O"
+        ],
+        "key": "en sevdigim oyun",
+        "value": "satranc"
+      },
+      "ok": true
+    },
+    {
+      "kind": "query",
+      "text": "en sevdiğim oyun neydi ?",
+      "tags": [
+        "K",
+        "K",
+        "K",
+        "O",
+        "O"
+      ],
+      "prediction": {
+        "kind": "query",
+        "tokens": [
+          "en",
+          "sevdigim",
+          "oyun",
+          "neydi",
+          "?"
+        ],
+        "tags": [
+          "K",
+          "K",
+          "K",
+          "O",
+          "O"
+        ],
+        "key": "en sevdigim oyun",
+        "value": null
+      },
+      "ok": true
+    },
+    {
+      "kind": "value",
+      "text": "telefon temam açık .",
+      "tags": [
+        "K",
+        "K",
+        "V",
+        "O"
+      ],
+      "prediction": {
+        "kind": "value",
+        "tokens": [
+          "telefon",
+          "temam",
+          "acik",
+          "."
+        ],
+        "tags": [
+          "K",
+          "K",
+          "V",
+          "O"
+        ],
+        "key": "telefon temam",
+        "value": "acik"
+      },
+      "ok": true
+    },
+    {
+      "kind": "query",
+      "text": "telefon temam nedir ?",
+      "tags": [
+        "K",
+        "K",
+        "O",
+        "O"
+      ],
+      "prediction": {
+        "kind": "query",
+        "tokens": [
+          "telefon",
+          "temam",
+          "nedir",
+          "?"
+        ],
+        "tags": [
+          "K",
+          "K",
+          "O",
+          "O"
+        ],
+        "key": "telefon temam",
+        "value": null
+      },
+      "ok": true
+    },
+    {
+      "kind": "value",
+      "text": "yürüyüş tercihim park .",
+      "tags": [
+        "K",
+        "K",
+        "V",
+        "O"
+      ],
+      "prediction": {
+        "kind": "value",
+        "tokens": [
+          "yuruyus",
+          "tercihim",
+          "park",
+          "."
+        ],
+        "tags": [
+          "K",
+          "K",
+          "V",
+          "O"
+        ],
+        "key": "yuruyus tercihim",
+        "value": "park"
+      },
+      "ok": true
+    },
+    {
+      "kind": "query",
+      "text": "yürüyüş tercihim ne ?",
+      "tags": [
+        "K",
+        "K",
+        "O",
+        "O"
+      ],
+      "prediction": {
+        "kind": "query",
+        "tokens": [
+          "yuruyus",
+          "tercihim",
+          "ne",
+          "?"
+        ],
+        "tags": [
+          "K",
+          "K",
+          "O",
+          "O"
+        ],
+        "key": "yuruyus tercihim",
+        "value": null
+      },
+      "ok": true
+    },
+    {
+      "kind": "value",
+      "text": "ses tercihim düşük .",
+      "tags": [
+        "K",
+        "K",
+        "V",
+        "O"
+      ],
+      "prediction": {
+        "kind": "value",
+        "tokens": [
+          "ses",
+          "tercihim",
+          "dusuk",
+          "."
+        ],
+        "tags": [
+          "K",
+          "K",
+          "V",
+          "O"
+        ],
+        "key": "ses tercihim",
+        "value": "dusuk"
+      },
+      "ok": true
+    },
+    {
+      "kind": "query",
+      "text": "ses tercihim neydi ?",
+      "tags": [
+        "K",
+        "K",
+        "O",
+        "O"
+      ],
+      "prediction": {
+        "kind": "query",
+        "tokens": [
+          "ses",
+          "tercihim",
+          "neydi",
+          "?"
+        ],
+        "tags": [
+          "K",
+          "K",
+          "O",
+          "O"
+        ],
+        "key": "ses tercihim",
+        "value": null
+      },
+      "ok": true
+    },
+    {
+      "kind": "value",
+      "text": "en sevdiğim göl Abant .",
+      "tags": [
+        "K",
+        "K",
+        "K",
+        "V",
+        "O"
+      ],
+      "prediction": {
+        "kind": "value",
+        "tokens": [
+          "en",
+          "sevdigim",
+          "gol",
+          "abant",
+          "."
+        ],
+        "tags": [
+          "K",
+          "K",
+          "K",
+          "V",
+          "O"
+        ],
+        "key": "en sevdigim gol",
+        "value": "abant"
+      },
+      "ok": true
+    },
+    {
+      "kind": "query",
+      "text": "en sevdiğim göl hangisi ?",
+      "tags": [
+        "K",
+        "K",
+        "K",
+        "O",
+        "O"
+      ],
+      "prediction": {
+        "kind": "query",
+        "tokens": [
+          "en",
+          "sevdigim",
+          "gol",
+          "hangisi",
+          "?"
+        ],
+        "tags": [
+          "K",
+          "K",
+          "K",
+          "O",
+          "O"
+        ],
+        "key": "en sevdigim gol",
+        "value": null
+      },
+      "ok": true
+    },
+    {
+      "kind": "value",
+      "text": "tercih ettiğim klavye Türkçe Q .",
+      "tags": [
+        "K",
+        "K",
+        "K",
+        "V",
+        "V",
+        "O"
+      ],
+      "prediction": {
+        "kind": "value",
+        "tokens": [
+          "tercih",
+          "ettigim",
+          "klavye",
+          "turkce",
+          "q",
+          "."
+        ],
+        "tags": [
+          "K",
+          "K",
+          "K",
+          "V",
+          "V",
+          "O"
+        ],
+        "key": "tercih ettigim klavye",
+        "value": "turkce q"
+      },
+      "ok": true
+    },
+    {
+      "kind": "query",
+      "text": "tercih ettiğim klavye nedir ?",
+      "tags": [
+        "K",
+        "K",
+        "K",
+        "O",
+        "O"
+      ],
+      "prediction": {
+        "kind": "query",
+        "tokens": [
+          "tercih",
+          "ettigim",
+          "klavye",
+          "nedir",
+          "?"
+        ],
+        "tags": [
+          "K",
+          "K",
+          "K",
+          "O",
+          "O"
+        ],
+        "key": "tercih ettigim klavye",
+        "value": null
+      },
+      "ok": true
+    },
+    {
+      "kind": "other",
+      "text": "Varsayalım telefon temam koyu .",
+      "tags": [
+        "O",
+        "O",
+        "O",
+        "O",
+        "O"
+      ],
+      "prediction": {
+        "kind": "other"
+      },
+      "ok": true
+    },
+    {
+      "kind": "other",
+      "text": "En sevdiğim oyun henüz belli değil .",
+      "tags": [
+        "O",
+        "O",
+        "O",
+        "O",
+        "O",
+        "O",
+        "O"
+      ],
+      "prediction": {
+        "kind": "other"
+      },
+      "ok": true
+    },
+    {
+      "kind": "other",
+      "text": "Kapı açık mı ?",
+      "tags": [
+        "O",
+        "O",
+        "O",
+        "O"
+      ],
+      "prediction": {
+        "kind": "other",
+        "tokens": [
+          "kapi",
+          "acik",
+          "mi",
+          "?"
+        ],
+        "tags": [
+          "O",
+          "O",
+          "O",
+          "O"
+        ]
+      },
+      "ok": true
+    },
+    {
+      "kind": "other",
+      "text": "Bir arkadaşım satranç seviyor .",
+      "tags": [
+        "O",
+        "O",
+        "O",
+        "O",
+        "O"
+      ],
+      "prediction": {
+        "kind": "other",
+        "tokens": [
+          "bir",
+          "arkadasim",
+          "satranc",
+          "seviyor",
+          "."
+        ],
+        "tags": [
+          "O",
+          "O",
+          "O",
+          "O",
+          "O"
+        ]
+      },
+      "ok": true
+    }
+  ]
+}

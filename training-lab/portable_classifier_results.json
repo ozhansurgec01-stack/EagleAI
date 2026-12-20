@@ -1,0 +1,17 @@
+{
+  "research_intent": {
+    "label_matches": 155,
+    "total": 155,
+    "max_probability_difference": 3.3306690738754696e-16
+  },
+  "count_evidence": {
+    "label_matches": 220,
+    "total": 220,
+    "max_probability_difference": 7.216449660063518e-16
+  },
+  "stdlib_only": {
+    "exit_code": 0,
+    "output": "public",
+    "stderr": ""
+  }
+}
