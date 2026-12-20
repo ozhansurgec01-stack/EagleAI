@@ -21,6 +21,7 @@ from .causal_language import answer_causal
 from .verify_language import answer_verify
 from .context_arithmetic import answer_context_arithmetic
 from .lesson30 import answer_reasoning
+from .dialogue import transition,apply_transition,public_antecedent,source_requested
 
 ROOT=Path(__file__).resolve().parent
 LABELS={'mars':'Mars','mercury':'Merkür','venus':'Venüs','solar system':'Güneş Sistemi','insect':'Tipik yetişkin böcek','spider':'Tipik örümcek','hexagon':'Altıgen','octagon':'Sekizgen','triangle':'Üçgen','adult human':'Tipik yetişkin insan'}
@@ -94,55 +95,6 @@ def _failure_reason(z,used_live=False):
     return z.get('status','insufficient')
 
 
-def _history_field(row):
-    if not isinstance(row,dict):return None
-    t=row.get('text',row.get('content'))
-    return t.strip() if isinstance(t,str) and len(t)<=240 else None
-
-def _named_topic(text):
-    """Only explicit topic changes, never anonymous pronouns or private data."""
-    if not isinstance(text,str) or len(text)>100 or re.search(r'[\n\r:;"/\\@]',text):return None
-    t=norm(text).strip()
-    m=re.fullmatch(r'(?:peki(?: ya)?|ya),? ([a-z ]+)\?',t)
-    if not m:return None
-    keys=[key for key,(aliases,_,_) in engine.TOPICS.items() if m[1] in aliases]
-    return keys[0] if len(keys)==1 else None
-
-def _switch(question,target):
-    slot=engine.slots(question)
-    if not slot or target not in engine.TOPICS:return None
-    aliases,_,properties=engine.TOPICS[target]
-    if slot[1] not in properties:return None
-    q=f"{aliases[0]} kac {engine.PROPS[slot[1]][0]} var?"
-    return q if engine.slots(q) else None
-
-def _public_antecedent(message,history):
-    """Resolve at most four contiguous public turns. Assistant content is
-    untrusted and never evidence. Stop at private, ambiguous or malformed turn.
-    """
-    if not isinstance(history,list):return None
-    recent=history[-9:]
-    if recent and isinstance(recent[-1],dict) and recent[-1].get('role')=='user' and _history_field(recent[-1])==message.strip():recent=recent[:-1]
-    pending=[]
-    for i in range(0,min(len(recent)//2,4)):
-        prior,answer=recent[-2-2*i],recent[-1-2*i]
-        if not isinstance(prior,dict) or not isinstance(answer,dict) or prior.get('role')!='user' or answer.get('role') not in ('assistant','model'):return None
-        q=_history_field(prior)
-        if not q:return None
-        claim=engine.claim_question(q)
-        if claim:q=claim[0]
-        if engine.slots(q):
-            for target in reversed(pending):
-                if target is not None:
-                    q=_switch(q,target)
-                    if not q:return None
-            return q
-        target=_named_topic(q)
-        if target:pending.append(target)
-        elif engine.refresh_followup_requested(q) or classify_followup(q) in ('why','repeat'):pending.append(None)
-        else:return None
-    return None
-
 def _clarify_context():
     return dict(ok=False,answer='Hangi konuyu veya özelliği kastettiğini açıkça yazar mısın? Tahmin etmek istemiyorum.',eagle_direct=True,web_search=False,teacher_mode='serve',teacher_context=True,teacher_followup_kind='ambiguous')
 
@@ -174,7 +126,7 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
     if context is not None:return context if mode=='serve' else None
     original_message=message
     if engine.refresh_followup_requested(message):
-        previous=_public_antecedent(message,history)
+        previous=public_antecedent(message,history)
         slot=engine.slots(previous) if previous else None
         if not slot:return None
         entity,prop,_=slot
@@ -187,14 +139,14 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
     followup=None
     context_switch=False
     if not engine.slots(message):
-        target=_named_topic(message)
-        intent='switch' if target else classify_followup(message)
+        edit=transition(message)
+        intent='switch' if edit else 'sources' if source_requested(message) else classify_followup(message)
         if intent=='other':return None
-        previous=_public_antecedent(message,history)
+        previous=public_antecedent(message,history)
         if not previous:return None
         if intent=='ambiguous':return _clarify_context() if mode=='serve' else None
         if intent=='switch':
-            question=_switch(previous,target)
+            question=apply_transition(previous,edit)
             if not question:return _clarify_context() if mode=='serve' else None
             message=question;context_switch=True
         else:
@@ -255,7 +207,9 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
             answer['error']=answer['answer']
         else:
             answer=_answer(p,z,kind,False)
-            if followup=='why' and answer.get('ok'):
+            if followup=='sources' and answer.get('ok'):
+                answer['answer']+='\nKullandığım kaynak kayıtları:\n'+ '\n'.join(f"• {r['title']}: {r['url']}" for r in answer['research_sources'])+'\nBu kayıtlar aynı sayı ve kapsamı destekliyor; yeni web araştırması yapılmadı.'
+            elif followup=='why' and answer.get('ok'):
                 answer['answer']='Doğrulama gerekçem: aynı sayı ve kapsamı destekleyen iki farklı yayıncı kaydını karşılaştırdım. '+answer['answer']
         answer['teacher_followup']=True;answer['teacher_followup_kind']=followup
         return answer

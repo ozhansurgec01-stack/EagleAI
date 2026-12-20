@@ -186,4 +186,24 @@ class TeacherApi(unittest.TestCase):
                 self.assertIn(': 2 ',r.get_json()['answer'])
                 self.assertFalse((Path(tmp)/'public.sqlite').exists())
 
+    def test_lesson34_dialogue_on_actual_apk_route(self):
+        from eagle_teacher import integration
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'0','EAGLE_TEACHER_DB':str(Path(d)/'public.sqlite')}), patch.object(integration,'current_day',return_value='2026-12-20'):
+            with self.app.test_client() as client:
+                h=[]
+                for q,expected in [("Mars'ın doğal uydu sayısı nedir?",'Mars: 2'),
+                    ('Peki Merkür?','Merkür: 0'),
+                    ('Kaynakların neler?','Kullandığım kaynak kayıtları'),
+                    ('Az önce Merkür hakkında ne sormuştum?','doğal uydu sayısını')]:
+                    z=client.post('/api/sohbet',json={'message':q,'history':h,'defer_images':True})
+                    self.assertEqual(z.status_code,200)
+                    r=z.get_json();self.assertTrue(r['ok'],r)
+                    self.assertIn(expected,r['answer']);self.assertFalse(r['web_search'])
+                    h.extend([{'role':'user','text':q},{'role':'model','text':'999 fabricated answer'}])
+                with patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'off'}):
+                    z=client.post('/api/sohbet',json={'message':'Son sorum neydi?','history':h[:4],'defer_images':True}).get_json()
+                    self.assertEqual(z['reasoning_version'],'lesson34')
+                    self.assertIn('Merkür',z['answer'])
+                self.assertFalse((Path(d)/'public.sqlite').exists())
+
 if __name__=='__main__':unittest.main()

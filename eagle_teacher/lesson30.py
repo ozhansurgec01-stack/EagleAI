@@ -7,6 +7,7 @@ from .classifier import norm
 from .order_language import answer_order,answer_order_followup
 from .premise_reasoning import answer_premises
 from .session_math import answer_session_math
+from .dialogue import answer_recall
 
 # Stable educational concept, not live verification:
 # https://www.niams.nih.gov/health-topics/educational-resources/health-lesson-learning-about-bones
@@ -37,7 +38,7 @@ def answer_fusion(message):
 
 def answer_reasoning(message,history=None):
     return (answer_order(message) or answer_order_followup(message,history)
-            or answer_premises(message,history) or answer_session_math(message,history) or answer_fusion(message))
+            or answer_premises(message,history) or answer_session_math(message,history) or answer_fusion(message) or answer_recall(message,history))
 
 def local_response(message,history=None):
     local=answer_reasoning(message,history)
