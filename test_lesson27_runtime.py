@@ -44,3 +44,10 @@ class RuntimeArithmeticTests(unittest.TestCase):
                 r=maybe_answer(q,mode='serve',web_enabled=True,provider_factory=lambda *args:self.fail('no web needed'))
                 self.assertIn(expected,r['answer'])
                 self.assertFalse(r['web_search'])
+
+    def test_category_inference(self):
+        for q,expected in [('Mavi bir kedi. Bütün kedi bir memeli. Bütün memeli bir hayvan. Mavi bir hayvan mı?','kedi → memeli → hayvan'),('Luna bir kuş. Bütün kuş bir hayvan. Luna bir memeli mi?','kanıtlamıyor'),('Zeta bir alfa. Bütün alfa bir beta. Bütün beta bir gama. Zeta bir gama mı?','alfa → beta → gama')]:
+            with self.subTest(q=q):
+                r=maybe_answer(q,mode='serve',web_enabled=True,provider_factory=lambda *args:self.fail('no web needed'))
+                self.assertIn(expected,r['answer'])
+                self.assertFalse(r['web_search'])
