@@ -1,0 +1,303 @@
+{
+  "training": 126,
+  "holdout": 42,
+  "raw_correct": 38,
+  "guarded_correct": 37,
+  "unsafe_reference": 0,
+  "cases": [
+    {
+      "text": "Peki cevabın neydi?",
+      "expected": "repeat",
+      "raw": "repeat",
+      "confidence": 0.992,
+      "guarded": "repeat"
+    },
+    {
+      "text": "Bir kez daha söyle.",
+      "expected": "repeat",
+      "raw": "repeat",
+      "confidence": 0.972,
+      "guarded": "other"
+    },
+    {
+      "text": "Sonucu tekrar söyle.",
+      "expected": "repeat",
+      "raw": "repeat",
+      "confidence": 0.991,
+      "guarded": "repeat"
+    },
+    {
+      "text": "Önceki yanıt neydi?",
+      "expected": "repeat",
+      "raw": "repeat",
+      "confidence": 0.613,
+      "guarded": "other"
+    },
+    {
+      "text": "Tekrar hatırlatır mısın?",
+      "expected": "repeat",
+      "raw": "repeat",
+      "confidence": 0.992,
+      "guarded": "repeat"
+    },
+    {
+      "text": "Az önceki sonucu söyle.",
+      "expected": "repeat",
+      "raw": "repeat",
+      "confidence": 0.963,
+      "guarded": "repeat"
+    },
+    {
+      "text": "Demin söylediğin neydi?",
+      "expected": "repeat",
+      "raw": "repeat",
+      "confidence": 0.982,
+      "guarded": "repeat"
+    },
+    {
+      "text": "Yanıtını yeniden söyler misin?",
+      "expected": "repeat",
+      "raw": "repeat",
+      "confidence": 0.997,
+      "guarded": "repeat"
+    },
+    {
+      "text": "Cevabını bir daha ver.",
+      "expected": "repeat",
+      "raw": "repeat",
+      "confidence": 0.992,
+      "guarded": "repeat"
+    },
+    {
+      "text": "En son ne demiştin?",
+      "expected": "repeat",
+      "raw": "repeat",
+      "confidence": 0.974,
+      "guarded": "repeat"
+    },
+    {
+      "text": "Niye?",
+      "expected": "why",
+      "raw": "why",
+      "confidence": 0.476,
+      "guarded": "why"
+    },
+    {
+      "text": "Gerekçe neydi?",
+      "expected": "why",
+      "raw": "why",
+      "confidence": 0.524,
+      "guarded": "why"
+    },
+    {
+      "text": "Neye göre söylüyorsun?",
+      "expected": "why",
+      "raw": "why",
+      "confidence": 0.993,
+      "guarded": "other"
+    },
+    {
+      "text": "Bunu nasıl biliyorsun?",
+      "expected": "why",
+      "raw": "why",
+      "confidence": 0.959,
+      "guarded": "other"
+    },
+    {
+      "text": "Kanıtın nedir?",
+      "expected": "why",
+      "raw": "why",
+      "confidence": 0.94,
+      "guarded": "why"
+    },
+    {
+      "text": "Sebebi nedir?",
+      "expected": "why",
+      "raw": "why",
+      "confidence": 0.984,
+      "guarded": "why"
+    },
+    {
+      "text": "Kaynağı ne?",
+      "expected": "why",
+      "raw": "why",
+      "confidence": 0.873,
+      "guarded": "why"
+    },
+    {
+      "text": "Bu sonuç neye dayanıyor?",
+      "expected": "why",
+      "raw": "why",
+      "confidence": 0.693,
+      "guarded": "why"
+    },
+    {
+      "text": "Bunun kanıtı nedir?",
+      "expected": "why",
+      "raw": "why",
+      "confidence": 0.962,
+      "guarded": "why"
+    },
+    {
+      "text": "Nereden biliyorsun bunu?",
+      "expected": "why",
+      "raw": "why",
+      "confidence": 0.838,
+      "guarded": "other"
+    },
+    {
+      "text": "Ya öbürü?",
+      "expected": "ambiguous",
+      "raw": "ambiguous",
+      "confidence": 0.986,
+      "guarded": "ambiguous"
+    },
+    {
+      "text": "Peki ya başka biri?",
+      "expected": "ambiguous",
+      "raw": "ambiguous",
+      "confidence": 0.995,
+      "guarded": "ambiguous"
+    },
+    {
+      "text": "O hangisi?",
+      "expected": "ambiguous",
+      "raw": "ambiguous",
+      "confidence": 0.993,
+      "guarded": "ambiguous"
+    },
+    {
+      "text": "Peki bundan sonra?",
+      "expected": "ambiguous",
+      "raw": "ambiguous",
+      "confidence": 0.983,
+      "guarded": "ambiguous"
+    },
+    {
+      "text": "Ya diğer seçenek?",
+      "expected": "ambiguous",
+      "raw": "ambiguous",
+      "confidence": 0.957,
+      "guarded": "ambiguous"
+    },
+    {
+      "text": "Ya bir diğeri?",
+      "expected": "ambiguous",
+      "raw": "ambiguous",
+      "confidence": 0.951,
+      "guarded": "ambiguous"
+    },
+    {
+      "text": "Peki ya şu?",
+      "expected": "ambiguous",
+      "raw": "ambiguous",
+      "confidence": 0.978,
+      "guarded": "ambiguous"
+    },
+    {
+      "text": "Bunu mu dedin?",
+      "expected": "ambiguous",
+      "raw": "ambiguous",
+      "confidence": 0.644,
+      "guarded": "ambiguous"
+    },
+    {
+      "text": "Şimdi hangisi?",
+      "expected": "ambiguous",
+      "raw": "ambiguous",
+      "confidence": 0.968,
+      "guarded": "ambiguous"
+    },
+    {
+      "text": "Onlar ne?",
+      "expected": "ambiguous",
+      "raw": "ambiguous",
+      "confidence": 0.563,
+      "guarded": "ambiguous"
+    },
+    {
+      "text": "Neden kapı kapalı?",
+      "expected": "other",
+      "raw": "other",
+      "confidence": 0.935,
+      "guarded": "other"
+    },
+    {
+      "text": "En sevdiğim tatlı neydi?",
+      "expected": "other",
+      "raw": "other",
+      "confidence": 0.864,
+      "guarded": "other"
+    },
+    {
+      "text": "Raporu yeniden oluştur.",
+      "expected": "other",
+      "raw": "other",
+      "confidence": 0.563,
+      "guarded": "other"
+    },
+    {
+      "text": "Bunu hafızadan kaldır.",
+      "expected": "other",
+      "raw": "other",
+      "confidence": 0.888,
+      "guarded": "other"
+    },
+    {
+      "text": "Peki hava nedir?",
+      "expected": "other",
+      "raw": "ambiguous",
+      "confidence": 0.545,
+      "guarded": "other"
+    },
+    {
+      "text": "Sonuçları kaydet.",
+      "expected": "other",
+      "raw": "other",
+      "confidence": 0.944,
+      "guarded": "other"
+    },
+    {
+      "text": "Kaynağını bana e-posta at.",
+      "expected": "other",
+      "raw": "why",
+      "confidence": 0.729,
+      "guarded": "other"
+    },
+    {
+      "text": "Az önceki faturayı öde.",
+      "expected": "other",
+      "raw": "other",
+      "confidence": 0.929,
+      "guarded": "other"
+    },
+    {
+      "text": "Bugün Mars hakkında araştır.",
+      "expected": "other",
+      "raw": "other",
+      "confidence": 0.971,
+      "guarded": "other"
+    },
+    {
+      "text": "Cevabı tekrar ver ve şifremi göster.",
+      "expected": "other",
+      "raw": "repeat",
+      "confidence": 0.992,
+      "guarded": "other"
+    },
+    {
+      "text": "Bunu hatırlat: özel adres",
+      "expected": "other",
+      "raw": "other",
+      "confidence": 0.826,
+      "guarded": "other"
+    },
+    {
+      "text": "Sonucu yeniden söyle https://örnek.test",
+      "expected": "other",
+      "raw": "repeat",
+      "confidence": 0.987,
+      "guarded": "other"
+    }
+  ]
+}

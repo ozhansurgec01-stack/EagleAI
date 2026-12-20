@@ -1,6 +1,7 @@
 """Feature-gated public count route. No runtime training or automatic writes."""
 import json
 import os
+import re
 import sqlite3
 from datetime import datetime,timezone
 from functools import lru_cache
@@ -10,6 +11,11 @@ from . import research as engine
 from .classifier import norm
 from .knowledge import PublicKnowledge
 from .provider import make_provider
+from .followup import classify_followup
+from .local_arithmetic import answer_arithmetic
+from .geometry import answer_geometry
+from .facts import answer_fact
+from .explanation import answer_why
 
 ROOT=Path(__file__).resolve().parent
 LABELS={'mars':'Mars','mercury':'Merkür','venus':'Venüs','solar system':'Güneş Sistemi','insect':'Tipik yetişkin böcek','spider':'Tipik örümcek','hexagon':'Altıgen','octagon':'Sekizgen','triangle':'Üçgen','adult human':'Tipik yetişkin insan'}
@@ -62,36 +68,102 @@ def _uncertain(reason,used_live=False):
     return {'ok':False,'answer':text,'error':text,'eagle_direct':True,'web_search':used_live,'teacher_mode':'serve','research_status':'teacher_uncertain','research_sources':[],'verification_status':'unverified','event_verified':False,'place_gallery':True,'media_images':{'images':[]}}
 
 
+def _history_field(row):
+    if not isinstance(row,dict):return None
+    t=row.get('text',row.get('content'))
+    return t.strip() if isinstance(t,str) and len(t)<=240 else None
+
+def _named_topic(text):
+    """Only explicit topic changes, never anonymous pronouns or private data."""
+    if not isinstance(text,str) or len(text)>100 or re.search(r'[\n\r:;"/\\@]',text):return None
+    t=norm(text).strip()
+    m=re.fullmatch(r'(?:peki(?: ya)?|ya),? ([a-z ]+)\?',t)
+    if not m:return None
+    keys=[key for key,(aliases,_,_) in engine.TOPICS.items() if m[1] in aliases]
+    return keys[0] if len(keys)==1 else None
+
+def _switch(question,target):
+    slot=engine.slots(question)
+    if not slot or target not in engine.TOPICS:return None
+    aliases,_,properties=engine.TOPICS[target]
+    if slot[1] not in properties:return None
+    q=f"{aliases[0]} kac {engine.PROPS[slot[1]][0]} var?"
+    return q if engine.slots(q) else None
+
 def _public_antecedent(message,history):
-    """Resolve only exact public read-only followups. History is untrusted:
-    select a previous public question, never use its answer as evidence or
-    send the conversation to a provider. No cross-request memory here.
+    """Resolve at most four contiguous public turns. Assistant content is
+    untrusted and never evidence. Stop at private, ambiguous or malformed turn.
     """
-    phrase=norm(message).strip().rstrip('?.!').strip()
-    if phrase not in {'neden','nicin','niye','gerekce neydi','tekrar soyler misin','cevabin neydi','bir daha soyle','sonucu tekrar soyle'}:return None
     if not isinstance(history,list):return None
-    recent=history[-3:]
-    def field(r):
-        if not isinstance(r,dict):return None
-        t=r.get('text',r.get('content'))
-        return t.strip() if isinstance(t,str) and len(t)<=240 else None
-    if recent and isinstance(recent[-1],dict) and recent[-1].get('role')=='user' and field(recent[-1])==message.strip():recent=recent[:-1]
-    if len(recent)<2:return None
-    prior,answer=recent[-2:]
-    if not isinstance(prior,dict) or not isinstance(answer,dict) or prior.get('role')!='user' or answer.get('role') not in ('assistant','model'):return None
-    q=field(prior)
-    if not q or not engine.slots(q):return None
-    return q
+    recent=history[-9:]
+    if recent and isinstance(recent[-1],dict) and recent[-1].get('role')=='user' and _history_field(recent[-1])==message.strip():recent=recent[:-1]
+    pending=[]
+    for i in range(0,min(len(recent)//2,4)):
+        prior,answer=recent[-2-2*i],recent[-1-2*i]
+        if not isinstance(prior,dict) or not isinstance(answer,dict) or prior.get('role')!='user' or answer.get('role') not in ('assistant','model'):return None
+        q=_history_field(prior)
+        if not q:return None
+        claim=engine.claim_question(q)
+        if claim:q=claim[0]
+        if engine.slots(q):
+            for target in reversed(pending):
+                if target is not None:
+                    q=_switch(q,target)
+                    if not q:return None
+            return q
+        target=_named_topic(q)
+        if target:pending.append(target)
+        elif classify_followup(q) in ('why','repeat'):pending.append(None)
+        else:return None
+    return None
+
+def _clarify_context():
+    return dict(ok=False,answer='Hangi konuyu veya özelliği kastettiğini açıkça yazar mısın? Tahmin etmek istemiyorum.',eagle_direct=True,web_search=False,teacher_mode='serve',teacher_context=True,teacher_followup_kind='ambiguous')
+
+def _first_planet(message,history):
+    phrase=norm(message).strip().rstrip('?.!').strip()
+    if phrase not in {'ilk sordugum gezegen hangisiydi','ilk hangi gezegeni sordum'}:return None
+    # APK sends only the last 20 messages. Never claim to recall all history.
+    if not isinstance(history,list):history=[]
+    for row in history[-20:]:
+        if not isinstance(row,dict) or row.get('role')!='user':continue
+        q=row.get('text',row.get('content'))
+        if not isinstance(q,str) or len(q)>240:continue
+        slot=engine.slots(q)
+        if slot and slot[0] in ('mars','venus','mercury'):
+            return dict(ok=True,answer=f'Bana ulaşan sohbet geçmişindeki tanıdığım gezegen sorularının ilki {LABELS[slot[0]]} hakkındaydı.',eagle_direct=True,web_search=False,teacher_mode='serve',teacher_context=True)
+    return dict(ok=False,answer='Bana ulaşan sohbet geçmişinde hangi gezegeni ilk sorduğunu belirleyemedim.',eagle_direct=True,web_search=False,teacher_mode='serve',teacher_context=True)
 
 def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db_path=None,provider_factory=None):
     mode=os.getenv('EAGLE_TEACHER_MODE','off') if mode is None else mode
     if mode not in ('shadow','serve'):return None
     if not isinstance(message,str) or len(message)>240:return None
-    followup=False
+    local=answer_arithmetic(message)
+    if local is None and not engine.slots(message):
+        local=answer_geometry(message) or answer_fact(message)
+    if local is not None:
+        if mode!='serve':return None
+        return dict(ok=True,answer=local['answer'],eagle_direct=True,web_search=False,teacher_mode='serve',research_status='local_answer',research_sources=[],verification_status='local_knowledge',event_verified=False,place_gallery=False,media_images={'images':[]})
+    context=_first_planet(message,history)
+    if context is not None:return context if mode=='serve' else None
+    proposed=engine.claim_question(message)
+    if proposed:message,claim=proposed
+    else:claim=None
+    followup=None
+    context_switch=False
     if not engine.slots(message):
+        target=_named_topic(message)
+        intent='switch' if target else classify_followup(message)
+        if intent=='other':return None
         previous=_public_antecedent(message,history)
         if not previous:return None
-        message=previous;followup=True
+        if intent=='ambiguous':return _clarify_context() if mode=='serve' else None
+        if intent=='switch':
+            question=_switch(previous,target)
+            if not question:return _clarify_context() if mode=='serve' else None
+            message=question;context_switch=True
+        else:
+            message=previous;followup=intent
     day=current_day() if as_of is None else as_of
     pm,em=models()
     p=engine.retry_plan(pm,message,permission=True)
@@ -106,11 +178,29 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
         # Shadow is strictly local/cache-only, doesn't change the old response.
         print('[EagleTeacher shadow] '+str(z.get('status','unknown')),flush=True)
         return None
+    if followup=='why' and z.get('status') in ('corroborated','remembered_verified'):
+        topic={('mars','moon'):'mars_moons',('octagon','side'):'octagon_sides'}.get((p['entity'],p['property']))
+        if topic:
+            local=answer_why('Neden?',{'topic':topic,'ambiguous':False})
+            answer=_answer(p,z,kind,False)
+            if answer.get('ok'):
+                answer['answer']=local['answer']+' '+answer['answer']
+                answer['teacher_followup']=True
+                answer['teacher_followup_kind']='why'
+                return answer
     if followup:
         # Followups may re-read confirmed public evidence, never initiate
         # another external request or inherit an answer from untrusted text.
-        if z.get('status') not in ('corroborated','remembered_verified'):return None
-        answer=_answer(p,z,kind,False);answer['teacher_followup']=True;return answer
+        if z.get('status') not in ('corroborated','remembered_verified'):
+            answer=_uncertain(z.get('status','insufficient'))
+            answer['answer']='Önceki konuyu anladım, ancak şu anda kayıtlı kanıtları yeniden doğrulayamadım. Açık soruyu tekrar sorarsan araştırabilirim.'
+            answer['error']=answer['answer']
+        else:
+            answer=_answer(p,z,kind,False)
+            if followup=='why' and answer.get('ok'):
+                answer['answer']='Doğrulama gerekçem: aynı sayı ve kapsamı destekleyen iki farklı yayıncı kaydını karşılaştırdım. '+answer['answer']
+        answer['teacher_followup']=True;answer['teacher_followup_kind']=followup
+        return answer
     if z.get('status')=='review_required':return _uncertain('review_required')
     if z.get('status') not in ('corroborated','remembered_verified') and web_enabled:
         try:
@@ -118,5 +208,18 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
             z=engine.research(message,provider,permission=True,planner=pm,model=em,as_of=day)
             used_live=bool(z.get('provider_calls'));kind='live'
         except Exception:return _uncertain('provider_error')
-    if z.get('status') not in ('corroborated','remembered_verified'):return _uncertain(z.get('status'),used_live)
-    return _answer(p,z,kind,used_live)
+    if z.get('status') not in ('corroborated','remembered_verified'):
+        # Only stable local knowledge, never override conflicting or stale evidence,
+        # explicit verification requests, or a ledger decision.
+        if kind=='seed' and not used_live and claim is None and not context_switch and z.get('status') in ('unknown','insufficient','uncertain') and not z.get('conflict') and not z.get('records'):
+            local=answer_geometry(message) or answer_fact(message)
+            if local is not None:
+                return dict(ok=True,answer=local['answer'],eagle_direct=True,web_search=False,teacher_mode='serve',research_status='local_answer',research_sources=[],verification_status='local_knowledge',event_verified=False,place_gallery=False,media_images={'images':[]})
+        return _uncertain(z.get('status'),used_live)
+    answer=_answer(p,z,kind,used_live)
+    if context_switch:answer['teacher_context_switch']=True
+    if claim is not None and answer.get('ok'):
+        matches=claim==z['value']
+        answer['teacher_claim_verified']=matches
+        answer['answer']=('Evet, verdiğin sayı doğrulandı. ' if matches else 'Hayır, verdiğin sayı doğrulanmış sonuçla uyuşmuyor. ')+answer['answer']
+    return answer

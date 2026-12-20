@@ -38,6 +38,8 @@ def slots(text):
     # arbitrary suffix trimming, extra private words, URLs or instructions.
     t=norm(text).strip()
     t=re.sub(r"(?<=\w)['’](?=\w)",'',t)
+    # Conversational marker only; the remaining phrase must still exactly match.
+    t=re.sub(r'^peki,? ', '', t, count=1)
     found=[]
     for key,(aliases,en,props) in TOPICS.items():
         for a in aliases:
@@ -45,6 +47,23 @@ def slots(text):
                 for b in PROPS[prop]:
                     if re.fullmatch(re.escape(a)+r' kac '+re.escape(b)+r' '+TAIL+r'\??',t):found.append((key,prop,en))
     return next(iter(set(found))) if len(set(found))==1 else None
+
+def claim_question(text):
+    """Return a canonical public question and the *untrusted* proposed count.
+    Never use the proposed number as evidence or send it as a search query.
+    """
+    if not isinstance(text,str) or len(text)>240:return None
+    t=re.sub(r"(?<=\w)['’](?=\w)",'',norm(text).strip())
+    t=re.sub(r'^peki,? ', '', t, count=1)
+    for key,(aliases,en,props) in TOPICS.items():
+        for a in aliases:
+            for prop in props:
+                for b in PROPS[prop]:
+                    m=re.fullmatch(re.escape(a)+r' (\d{1,4}) '+re.escape(b)+r' oldugu dogru mu\??',t)
+                    if m:
+                        q=f'{a} kac {b} var?'
+                        if slots(q):return q,int(m[1])
+    return None
 
 def plan(model,text,*,permission=False):
     if not isinstance(text,str) or len(text)>240:return dict(status='clarification',queries=[])
@@ -60,7 +79,7 @@ ENT={
 'mars':r'mars','mercury':r'mercury','venus':r'venus',
 'solar system':r'(?:our|the) solar system',
 'insect':r'(?:all )?(?:full-grown |adult )?insects|an insect',
-'spider':r'spiders|a spider','hexagon':r'a hexagon|hexagons','octagon':r'an octagon|octagons','triangle':r'a triangle|triangles',
+'spider':r'spiders|a spider','hexagon':r'a hexagon|hexagons','octagon':r'an octagon|octagons','triangle':r'(?:a|every) triangle|triangles',
 'adult human':r'(?:an |the )?adult human(?:s| body)?',
 }
 PROP={'moon':r'moons?','planet':r'planets?','leg':r'legs?','side':r'sides?','bone':r'bones?','tooth':r'teeth|tooth'}
@@ -94,6 +113,16 @@ def extract(entity,prop,passage,model):
             count=int(w) if w.isdigit() else WORDS[w]
             if count==2 and names[0]!=names[1] and all(re.fullmatch(r'[A-Z][a-z]+',n) for n in names):
                 return count
+    # Equality of side lengths/angles is a different property from how
+    # many sides and angles exist. Accept this exact geometry clause only
+    # when the explicit counts are mutually consistent.
+    if prop=='side' and entity in ('triangle','hexagon','octagon'):
+        equality=re.fullmatch(e+r' (?:has|have) '+NUM+r' sides and (?P<a>\d{1,4}|'+ '|'.join(WORDS)+r') angles, some of which may be the same',s)
+        if equality:
+            w,a=equality['n'],equality['a']
+            n=int(w) if w.isdigit() else WORDS[w]
+            angles=int(a) if a.isdigit() else WORDS[a]
+            if n==angles:return n
     if NEG.search(s) or re.search(r'[:;!?\n\r]',s):return None
     # An exact pair is two items; only an explicit pair quantity is converted.
     pair=re.fullmatch(e+r' (?:has|have|contains?|possess(?:es)?) '+NUM+r' pairs? of (?:jointed |walking )?'+p,s)
@@ -101,9 +130,17 @@ def extract(entity,prop,passage,model):
         w=pair['n'];return 2*(int(w) if w.isdigit() else WORDS[w])
     # Count adjective in an explicit polygon definition.
     if prop=='side' and entity in ('triangle','hexagon','octagon'):
-        shape=re.fullmatch(e+r' (?:is|are) (?:a |an )?'+NUM+r'-sided polygons?',s)
-        if shape:
-            w=shape['n'];return int(w) if w.isdigit() else WORDS[w]
+        # These are narrow, equivalent definitions, not general tail removal.
+        patterns=(
+            e+r' (?:is|are) (?:a |an )?'+NUM+r'-sided polygons?(?: \(a flat shape with straight sides\))?',
+            r'the regular '+re.escape(entity)+r' is the regular polygon with '+NUM+r' sides(?:, as illustrated above)?',
+            e+r' (?:has|have) '+NUM+r' straight sides',
+            e+r' (?:has|have) '+NUM+r' sides and (?:\d{1,4}|'+ '|'.join(WORDS)+r') angles',
+        )
+        for f in patterns:
+            shape=re.fullmatch(f,s)
+            if shape:
+                w=shape['n'];return int(w) if w.isdigit() else WORDS[w]
     # Explicit relative-clause taxonomic definition. No generic noun skipping.
     if entity=='spider':
         s=re.sub(r'^spiders are a group of arachnids that have ', 'spiders have ',s)

@@ -1,0 +1,8 @@
+# Lesson 26: trained Turkish follow-up classifier and bounded context
+- 126 synthetic labelled short turns, four intent classes; scikit-learn is used offline only. Exported frozen logistic weights are loaded by existing standard-library inference.
+- First diagnostic 37/42 after guard, 0 unsafe references. Calibrated compound anchors and evaluated on a separate 42 unseen synthetic examples: 36/42 guarded vs 34/42 raw; zero ambiguous/other cases misclassified as repeat/why on this set. Six misses are retained, not patched against the holdout. This is not a real-world accuracy estimate.
+- Exact previous phrases retain compatibility. Scope guard requires a closed, public context-only lexicon and bounded length; class prediction alone cannot authorize web or actions.
+- Resolve up to four contiguous user/assistant turns, stop on ambiguous, unrelated/private or invalid role sequence; use only user questions, not prior assistant answers as evidence.
+- Explicit named topic changes inherit an earlier public property only if supported for the new entity (e.g. Mars moon → Venus moon). The new canonical public query can use the existing web gate. Anonymous pronouns and incompatible property/entity combinations ask for clarification. Pure "why"/"repeat" locally revalidate evidence; stale records return uncertainty without sending history or opening web.
+- Proof explains evidence comparison rather than claiming physical causality. No durable private memory, broad conversation understanding or model access to tools. Existing write and specialist routing remain unchanged.
+- Reproduction: python training-lab/train_followup_26.py --export (offline dependencies sklearn/numpy); pytest/unittest for runtime uses stdlib only.

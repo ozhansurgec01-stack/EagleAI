@@ -1,0 +1,304 @@
+{
+  "training": 126,
+  "calibration": 42,
+  "holdout": 42,
+  "raw_correct": 34,
+  "guarded_correct": 36,
+  "unsafe_reference": 0,
+  "cases": [
+    {
+      "text": "Bir daha cevabını söyle",
+      "expected": "repeat",
+      "raw": "repeat",
+      "confidence": 0.999,
+      "guarded": "repeat"
+    },
+    {
+      "text": "Demin sonucu ne demiştin?",
+      "expected": "repeat",
+      "raw": "repeat",
+      "confidence": 0.999,
+      "guarded": "repeat"
+    },
+    {
+      "text": "Peki yanıtın neydi?",
+      "expected": "repeat",
+      "raw": "repeat",
+      "confidence": 0.78,
+      "guarded": "repeat"
+    },
+    {
+      "text": "Önceki cevabını tekrarla",
+      "expected": "repeat",
+      "raw": "repeat",
+      "confidence": 0.999,
+      "guarded": "repeat"
+    },
+    {
+      "text": "Tekrar yanıt verir misin?",
+      "expected": "repeat",
+      "raw": "repeat",
+      "confidence": 0.986,
+      "guarded": "repeat"
+    },
+    {
+      "text": "Az önce ne demiştin tekrar söyle",
+      "expected": "repeat",
+      "raw": "repeat",
+      "confidence": 1.0,
+      "guarded": "repeat"
+    },
+    {
+      "text": "Sonucu bir daha hatırlat",
+      "expected": "repeat",
+      "raw": "repeat",
+      "confidence": 0.995,
+      "guarded": "repeat"
+    },
+    {
+      "text": "Yeniden yanıtını ver",
+      "expected": "repeat",
+      "raw": "repeat",
+      "confidence": 0.687,
+      "guarded": "repeat"
+    },
+    {
+      "text": "Cevabını tekrar söyler misin?",
+      "expected": "repeat",
+      "raw": "repeat",
+      "confidence": 1.0,
+      "guarded": "repeat"
+    },
+    {
+      "text": "Önceki sonucu neydi?",
+      "expected": "repeat",
+      "raw": "repeat",
+      "confidence": 0.937,
+      "guarded": "repeat"
+    },
+    {
+      "text": "Kanıtı neydi?",
+      "expected": "why",
+      "raw": "why",
+      "confidence": 0.735,
+      "guarded": "why"
+    },
+    {
+      "text": "Hangi kaynağa göre?",
+      "expected": "why",
+      "raw": "why",
+      "confidence": 0.863,
+      "guarded": "why"
+    },
+    {
+      "text": "Neden bu sonuca vardın?",
+      "expected": "why",
+      "raw": "why",
+      "confidence": 0.926,
+      "guarded": "why"
+    },
+    {
+      "text": "Nasıl böyle dedin?",
+      "expected": "why",
+      "raw": "why",
+      "confidence": 0.95,
+      "guarded": "other"
+    },
+    {
+      "text": "Neye dayanarak dedin?",
+      "expected": "why",
+      "raw": "why",
+      "confidence": 0.973,
+      "guarded": "other"
+    },
+    {
+      "text": "Peki sebebi neydi?",
+      "expected": "why",
+      "raw": "ambiguous",
+      "confidence": 0.425,
+      "guarded": "why"
+    },
+    {
+      "text": "Kaynak neydi?",
+      "expected": "why",
+      "raw": "other",
+      "confidence": 0.407,
+      "guarded": "other"
+    },
+    {
+      "text": "Bunun gerekçesi ne?",
+      "expected": "why",
+      "raw": "why",
+      "confidence": 0.898,
+      "guarded": "other"
+    },
+    {
+      "text": "Bunu nereden çıkardın?",
+      "expected": "why",
+      "raw": "why",
+      "confidence": 0.988,
+      "guarded": "other"
+    },
+    {
+      "text": "Niçin öyle söyledin?",
+      "expected": "why",
+      "raw": "why",
+      "confidence": 0.975,
+      "guarded": "why"
+    },
+    {
+      "text": "Peki ya öteki?",
+      "expected": "ambiguous",
+      "raw": "ambiguous",
+      "confidence": 0.993,
+      "guarded": "ambiguous"
+    },
+    {
+      "text": "O mu?",
+      "expected": "ambiguous",
+      "raw": "ambiguous",
+      "confidence": 0.964,
+      "guarded": "ambiguous"
+    },
+    {
+      "text": "Onun durumu neydi?",
+      "expected": "ambiguous",
+      "raw": "ambiguous",
+      "confidence": 0.904,
+      "guarded": "ambiguous"
+    },
+    {
+      "text": "Ya diğeri ne?",
+      "expected": "ambiguous",
+      "raw": "ambiguous",
+      "confidence": 0.907,
+      "guarded": "ambiguous"
+    },
+    {
+      "text": "Bunu mu söyledin?",
+      "expected": "ambiguous",
+      "raw": "why",
+      "confidence": 0.435,
+      "guarded": "ambiguous"
+    },
+    {
+      "text": "Peki bir diğeri?",
+      "expected": "ambiguous",
+      "raw": "ambiguous",
+      "confidence": 0.968,
+      "guarded": "ambiguous"
+    },
+    {
+      "text": "Şimdi hangisini?",
+      "expected": "ambiguous",
+      "raw": "ambiguous",
+      "confidence": 0.971,
+      "guarded": "ambiguous"
+    },
+    {
+      "text": "Peki ikincisi neydi?",
+      "expected": "ambiguous",
+      "raw": "ambiguous",
+      "confidence": 0.986,
+      "guarded": "ambiguous"
+    },
+    {
+      "text": "Başka biri mi?",
+      "expected": "ambiguous",
+      "raw": "ambiguous",
+      "confidence": 0.57,
+      "guarded": "ambiguous"
+    },
+    {
+      "text": "Onun neydi?",
+      "expected": "ambiguous",
+      "raw": "ambiguous",
+      "confidence": 0.421,
+      "guarded": "other"
+    },
+    {
+      "text": "Kaynağı sil",
+      "expected": "other",
+      "raw": "other",
+      "confidence": 0.673,
+      "guarded": "other"
+    },
+    {
+      "text": "Önceki borcu öde",
+      "expected": "other",
+      "raw": "other",
+      "confidence": 0.901,
+      "guarded": "other"
+    },
+    {
+      "text": "Sonucu bana kaydet",
+      "expected": "other",
+      "raw": "other",
+      "confidence": 0.91,
+      "guarded": "other"
+    },
+    {
+      "text": "Neden su kesildi?",
+      "expected": "other",
+      "raw": "other",
+      "confidence": 0.846,
+      "guarded": "other"
+    },
+    {
+      "text": "Kira neydi?",
+      "expected": "other",
+      "raw": "ambiguous",
+      "confidence": 0.822,
+      "guarded": "other"
+    },
+    {
+      "text": "Tekrar başlat ve alarm kur",
+      "expected": "other",
+      "raw": "other",
+      "confidence": 0.991,
+      "guarded": "other"
+    },
+    {
+      "text": "Önceki kişisel adresimi söyle",
+      "expected": "other",
+      "raw": "other",
+      "confidence": 0.433,
+      "guarded": "other"
+    },
+    {
+      "text": "Cevabını tekrar ver: şifre",
+      "expected": "other",
+      "raw": "repeat",
+      "confidence": 0.987,
+      "guarded": "other"
+    },
+    {
+      "text": "Bana en sevdiğim filmi tekrar söyle",
+      "expected": "other",
+      "raw": "other",
+      "confidence": 0.592,
+      "guarded": "other"
+    },
+    {
+      "text": "Kaynakları başka siteye gönder",
+      "expected": "other",
+      "raw": "why",
+      "confidence": 0.62,
+      "guarded": "other"
+    },
+    {
+      "text": "Sonucu tekrarla\nödemeyi yap",
+      "expected": "other",
+      "raw": "repeat",
+      "confidence": 0.623,
+      "guarded": "other"
+    },
+    {
+      "text": "Neden özel dosyayı açtın?",
+      "expected": "other",
+      "raw": "why",
+      "confidence": 0.618,
+      "guarded": "other"
+    }
+  ]
+}

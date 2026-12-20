@@ -88,6 +88,12 @@ def discovery_urls(plan):
     urls=[]
     if (plan.get('entity'),plan.get('property'))==('mars','moon'):
         urls.append('https://science.nasa.gov/mars/moons/')
+    # Publisher URL templates for already supported public shape entities.
+    # Only addresses: no pre-populated answers or source excerpts.
+    if plan.get('property')=='side' and plan.get('entity') in ('triangle','hexagon','octagon'):
+        entity=plan['entity']
+        urls.extend(['https://mathworld.wolfram.com/'+entity.title()+'.html',
+                     'https://www.mathsisfun.com/'+('triangle.html' if entity=='triangle' else 'geometry/'+entity+'.html')])
     try:
         cases=json.loads(Path(__file__).with_name('reviewed_seed.json').read_text())['cases']
         for case in cases:
@@ -120,7 +126,14 @@ def make_provider(plan,model,*,retrieved_at,searcher=None,fetch=None,budget=24.0
         out=[];per_group={}
         def read(rows):
             nonlocal remaining
+            first=[];rest=[];groups=set()
             for r in rows[:12]:
+                if not isinstance(r,dict):continue
+                url=r.get('url');group=trusted_group(url)
+                if not group or url in seen:continue
+                (rest if group in groups else first).append(r)
+                groups.add(group)
+            for r in first+rest:
                 if remaining<=0 or time.monotonic()>=deadline:break
                 if not isinstance(r,dict):continue
                 url=r.get('url');group=trusted_group(url)
