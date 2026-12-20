@@ -8,6 +8,7 @@ from dataclasses import dataclass
 import re
 from .classifier import norm
 from .reasoning_history import previous_questions
+from .presentation import presentation_intent
 
 # Finite verb/morphology grammar, not an answer table. No arbitrary stemming:
 # decreasing is not logically equivalent to not increasing, for example.
@@ -28,7 +29,8 @@ FORMS={norm(word):(norm(pair[0]),i==0) for pair in VERBS for i,word in enumerate
 DISPLAY={(norm(pair[0]),i==0):word for pair in VERBS for i,word in enumerate(pair)}
 VERB_PATTERN='(?:'+'|'.join(re.escape(x) for x in sorted(FORMS,key=len,reverse=True))+')'
 SUBJECT=r'[a-z]{1,24}(?: [a-z]{1,24}){0,5}'
-FORBIDDEN=set('ve veya eger peki neden niye ne nasil kim hangi mi mu yalnizca sadece borc borcum borcu odeme odemem para sifre sifrem adres adresim alarm kaydet kaydetme sil arastir dogrula web telefonum hesabim'.split())
+FOLLOW_PREFIX=r'^(?:peki ya|peki|ya|o zaman|bu durumda|yani),? '
+FORBIDDEN=set('ve veya eger peki neden niye ne nasil kim hangi mi mu ise zaman durumda yani ya yalnizca sadece borc borcum borcu odeme odemem para sifre sifrem adres adresim alarm kaydet kaydetme sil arastir dogrula web telefonum hesabim'.split())
 
 @dataclass(frozen=True,order=True)
 class Event:
@@ -48,6 +50,7 @@ class Query:
     assumptions:tuple|None
     target:Event|None
     explain_only:bool=False
+    style:str|None=None
 
 
 def _clean(text):
@@ -59,8 +62,9 @@ def _event(text,conditional=False):
     text=text.strip()
     if conditional:
         # The conditional suffix is on the finite verb, not any noun.
-        if not text.endswith(('sa','se')):return None
-        text=text[:-2]
+        if text.endswith(' ise'):text=text[:-4]
+        elif text.endswith(('sa','se')):text=text[:-2]
+        else:return None
     m=re.fullmatch(rf'({SUBJECT}) ({VERB_PATTERN})',text)
     if not m or set(m[1].split()) & FORBIDDEN:return None
     verb,positive=FORMS[m[2]]
@@ -85,7 +89,7 @@ def _split_condition(text):
         if c not in (' ', ','):continue
         prefix=text[:i].strip().rstrip(',')
         tail=text[i:].lstrip(' ,')
-        if not prefix or not tail or not prefix.endswith(('sa','se')):continue
+        if not prefix or not tail or not prefix.endswith(('sa','se',' ise')):continue
         conds=_conditionals(prefix)
         if conds:candidates.append((conds,tail))
     return list(dict.fromkeys(candidates))
@@ -102,14 +106,17 @@ def parse_rule(text):
 
 def parse_query(text,allow_follow=False):
     text=_clean(text)
-    if not text.endswith('?'):return None
-    text=text[:-1].strip().rstrip('.!')
-    if allow_follow:text=re.sub(r'^peki,? ','',text,count=1)
-    if text in ('neden','niye'):
-        return Query(None,None,True) if allow_follow else None
+    if not text:return None
+    if allow_follow:
+        style=presentation_intent(text)
+        if style:return Query(None,None,True,style)
+        text=re.sub(FOLLOW_PREFIX,'',text,count=1)
+    # Explicit interrogative particle or "ne olur" is enough without a
+    # question mark. Ordinary assertions are never accepted as questions.
+    text=text.rstrip(' ?.!')
     def target(t):
         if t=='ne olur':return None,True
-        m=re.fullmatch(r'(.+) (?:mi|mu)',t)
+        m=re.fullmatch(r'(.+) (?:mi|mu|midir|mudur)',t)
         event=_event(m[1]) if m else None
         return event,event is not None
     choices=[]
@@ -119,8 +126,6 @@ def parse_query(text,allow_follow=False):
     choices=list(dict.fromkeys(choices))
     if len(choices)==1:return choices[0]
     if choices:return None
-    # No-conditional followup inherits the previous explicit assumption
-    # only if a causal scenario is found in the contiguous user turns.
     event,ok=target(text)
     return Query(None,event) if ok and event is not None else None
 
@@ -303,6 +308,24 @@ def _unknown_explanation(target,rules,assumptions,known,label,why):
     return answer
 
 
+def _compact_unknown(target,rules,known,label,simple=False):
+    quote=lambda e:_quote(label,e)
+    options=[]
+    for rule in rules:
+        if rule.output!=target:continue
+        missing=[p for p in rule.inputs if p not in known]
+        if not missing:continue
+        blocked=[p for p in missing if p.opposite() in known]
+        description=_join(quote(p) for p in missing)+(' koşulu' if len(missing)==1 else ' koşulları')
+        if blocked:
+            description+=' için ters bilgi var: '+_join(quote(p.opposite()) for p in blocked)
+        else:description+=' eksik'
+        options.append(description)
+    if not options:return quote(target)+' sonucunu veren bir kural yok; bu yüzden kesin olarak bilemeyiz.'
+    extra='; diğer verilen yollar da eksik' if len(options)>2 else ''
+    return ('Şimdilik ' if simple else '')+quote(target)+' diyemeyiz: '+'; '.join(options[:2])+extra+'.'
+
+
 def render(facts,rules,query,original):
     assumptions=tuple(dict.fromkeys(facts+(query.assumptions or ())))
     known,conflicts=derive(rules,assumptions)
@@ -338,10 +361,21 @@ def render(facts,rules,query,original):
             answer=('Evet' if yes else 'Hayır')+', bu kurallara göre '+quote(event)+'. '+_proof_prose(proofs,label)+scope
         status='supported' if yes else 'refuted'
     else:
-        answer=_unknown_explanation(query.target,rules,assumptions,known,label,query.explain_only)
+        answer=(_compact_unknown(query.target,rules,known,label,query.style=='simple') if query.style in ('brief','simple')
+                else _unknown_explanation(query.target,rules,assumptions,known,label,query.explain_only))
         status='insufficient'
+    if query.style in ('brief','simple') and status in ('supported','refuted'):
+        prefix='Evet' if status=='supported' else 'Hayır'
+        if query.style=='brief':answer=prefix+', verilen bilgilere göre '+label(event)+'.'
+        elif proofs:answer=prefix+'. '+_proof_prose(proofs,label)+' Bu sonuç, verdiğin kurallara dayanıyor.'
+        else:answer=prefix+'. '+quote(event)+' bilgisi zaten verilmiş.'
+    elif query.style in ('brief','simple') and status=='conflict':
+        answer='İki bilgi çelişiyor: '+quote(a)+' ve '+quote(a.opposite())+'. Bu nedenle kesin cevap veremeyiz.'
+    elif query.style=='brief' and status=='derived':
+        answer='Kurallara göre '+_join(quote(e) for e in derived)+'.'
     return dict(answer=answer,writes=False,web_search=False,reasoning_version='lesson39',
-                evidence_status='conditional_premise_inference',reasoning_status=status)
+                evidence_status='conditional_premise_inference',reasoning_status=status,
+                **({'presentation_version':'lesson40','presentation_style':query.style} if query.style else {}))
 
 
 def answer_conditional(message,history=None):
@@ -351,9 +385,9 @@ def answer_conditional(message,history=None):
     if not current:return None
     # Bare queries are accepted only against an existing scenario, with an
     # explicit followup marker or "Neden?". This preserves other routes.
-    if not current.explain_only and not re.match(r'^peki,? ',_clean(message)):return None
+    if not current.explain_only and not re.match(FOLLOW_PREFIX,_clean(message)):return None
     pending=[current];texts=[message]
-    for earlier in previous_questions(message,history):
+    for earlier in previous_questions(message,history,limit=8):
         texts.append(earlier)
         scenario=parse_scenario(earlier)
         if scenario:
@@ -362,8 +396,8 @@ def answer_conditional(message,history=None):
             for old in reversed(pending):
                 if old.explain_only:continue
                 query=Query(old.assumptions if old.assumptions is not None else query.assumptions,old.target)
-            return render(facts,rules,Query(query.assumptions,query.target,current.explain_only),' '.join(reversed(texts)))
+            return render(facts,rules,Query(query.assumptions,query.target,current.explain_only,current.style),' '.join(reversed(texts)))
         old=parse_query(earlier,allow_follow=True)
-        if not old or (not old.explain_only and not re.match(r'^peki,? ',_clean(earlier))):return None
+        if not old or (not old.explain_only and not re.match(FOLLOW_PREFIX,_clean(earlier))):return None
         pending.append(old)
     return None

@@ -349,4 +349,35 @@ class TeacherApi(unittest.TestCase):
                         answers.append(z['answer'])
                         history.extend([{'role':'user','text':q},{'role':'model','text':z['answer']}])
 
+
+    def test_lesson40_presentation_real_apk_route(self):
+        from eagle_teacher import integration
+        for mode in ('off','serve'):
+            with self.subTest(mode=mode), patch.dict(os.environ,{'EAGLE_TEACHER_MODE':mode,'EAGLE_TEACHER_WEB':'1'}), patch.object(integration,'make_provider',side_effect=AssertionError('local reasoning does not need web')):
+                with self.app.test_client() as client:
+                    for turns in [
+                        [('Kilit açılır ise kapı açılır. Kapı açılır ise ışık yanar. Kilit açılır ise ışık yanar mı',None,'ışık yanar'),
+                         ('Bu sonuca nasıl vardın?','explain','önce kapı açılır, ardından ışık yanar'),
+                         ('Kısa cevap ver','brief','Evet, verilen bilgilere göre ışık yanar.'),
+                         ('O zaman ışık yanar ise kilit açılır mı',None,'ters yönde'),
+                         ('Daha basit anlat','simple','kilit açılır')],
+                        [("Duru, Deniz'den kısa. Deniz, Bora'dan kısa. En kısa kim?",None,'Duru.'),
+                         ('Kısaca söyle','brief','Duru.'),
+                         ('Ya en uzun kim?',None,'Bora.'),
+                         ('Daha sade anlat','simple','Bora en uzun')],
+                        [('Fıstık bir kedidir. Her kedi memelidir. Her memeli canlıdır. Fıstık canlı mıdır?',None,'Evet'),
+                         ('Neden?','explain','“memeli”'),
+                         ('Kısa cevap ver','brief','Fıstık, canlı kategorisine girer.')]
+                    ]:
+                        history=[]
+                        for q,style,phrase in turns:
+                            r=client.post('/api/sohbet',json={'message':q,'history':history,'defer_images':True})
+                            self.assertEqual(r.status_code,200);z=r.get_json()
+                            self.assertTrue(z['ok'],z);self.assertIn(phrase,z['answer'])
+                            self.assertFalse(z['web_search']);self.assertEqual(z['research_sources'],[])
+                            if style:
+                                self.assertEqual(z['presentation_version'],'lesson40')
+                                self.assertEqual(z['presentation_style'],style)
+                            history.extend([{'role':'user','text':q},{'role':'model','text':z['answer']}])
+
 if __name__=='__main__':unittest.main()

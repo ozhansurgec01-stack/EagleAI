@@ -56,4 +56,4 @@ def local_response(message,history=None):
                 verification_status=local.get('evidence_status','local_knowledge'),event_verified=False,
                 place_gallery=False,media_images={'images':[]},
                 reasoning_version=local.get('reasoning_version','lesson30'),
-                **({'reasoning_status':local['reasoning_status']} if 'reasoning_status' in local else {}))
+                **{k:local[k] for k in ('reasoning_status','presentation_version','presentation_style') if k in local})
