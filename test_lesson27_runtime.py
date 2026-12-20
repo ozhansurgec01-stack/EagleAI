@@ -167,8 +167,16 @@ class RuntimeArithmeticTests(unittest.TestCase):
         r=maybe_answer('15 TL daha çıkar',history=h,mode='serve',web_enabled=False)
         self.assertIn('50 TL',r['answer'])
         h.extend([{'role':'user','content':'15 TL daha çıkar'},{'role':'assistant','content':'123 TL'}])
-        r=maybe_answer('20 TL ekle',history=h,mode='serve',web_enabled=False)
+        r=maybe_answer('20 TL daha ekle',history=h,mode='serve',web_enabled=False)
         self.assertIn('70 TL',r['answer'])
-        self.assertIn('Hangi',maybe_answer('20 TL ekle',history=[],mode='serve')['answer'])
+        self.assertIn('Hangi',maybe_answer('20 TL daha ekle',history=[],mode='serve')['answer'])
         h.extend([{'role':'user','content':'Mars kaç uydusu var?'},{'role':'assistant','content':'2'}])
-        self.assertIn('Hangi',maybe_answer('20 TL ekle',history=h,mode='serve')['answer'])
+        self.assertIn('Hangi',maybe_answer('20 TL daha ekle',history=h,mode='serve')['answer'])
+
+    def test_session_arithmetic_does_not_capture_bare_ledger_commands(self):
+        from eagle_teacher.context_arithmetic import answer_context_arithmetic
+        h=[{'role':'user','content':'100 TL borcum var, 35 TL ödersem ne kadar kalır?'},{'role':'assistant','content':'65 TL'}]
+        self.assertIsNone(answer_context_arithmetic('20 TL ekle',h))
+        self.assertIsNone(answer_context_arithmetic('20 TL çıkar',h))
+        self.assertIn('85 TL',answer_context_arithmetic('20 TL eklersek?',h)['answer'])
+        self.assertIn('45 TL',answer_context_arithmetic('20 TL çıkarırsak?',h)['answer'])

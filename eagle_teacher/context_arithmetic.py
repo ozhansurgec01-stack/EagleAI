@@ -5,7 +5,12 @@ from .local_arithmetic import answer_arithmetic
 
 def answer_context_arithmetic(message,history):
     pattern=r'(?:peki,? )?(\d{1,12}) (?:tl|lira) (?:daha )?(cikar|cikarirsak|ekle|eklersek)\??'
-    m=re.fullmatch(pattern,norm(message).strip())
+    # A bare imperative may be a real ledger command; only hypothetical wording or 'daha' is eligible.
+    def parse(q):
+        q=norm(q).strip()
+        m=re.fullmatch(pattern,q)
+        return m if m and (' daha ' in q or m[2] in ('cikarirsak','eklersek')) else None
+    m=parse(message)
     if not m:return None
     clarify={'answer':'Hangi varsayımsal hesaplamayı sürdürmemi istiyorsun?','writes':False,'web_search':False}
     if not isinstance(history,list):return clarify
@@ -17,7 +22,7 @@ def answer_context_arithmetic(message,history):
         if not isinstance(u,dict) or not isinstance(a,dict) or u.get('role')!='user' or a.get('role') not in ('assistant','model'):return clarify
         q=u.get('text',u.get('content'))
         if not isinstance(q,str) or len(q)>240:return clarify
-        prior=re.fullmatch(pattern,norm(q).strip())
+        prior=parse(q)
         if prior:
             pending.append(prior)
             continue
