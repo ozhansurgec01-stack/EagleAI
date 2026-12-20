@@ -40,6 +40,9 @@ def slots(text):
     t=re.sub(r"(?<=\w)['’](?=\w)",'',t)
     # Conversational marker only; the remaining phrase must still exactly match.
     t=re.sub(r'^peki,? ', '', t, count=1)
+    # Explicit source requests do not alter the public count slot.
+    # Only known complete suffixes are removed, never unrelated commands.
+    t=re.sub(r'[?.!]\s+(?:guvenilir |resmi )?kaynak(?:larini|lari|larini da|lari da)? (?:goster|belirt|ver)(?:ir misin|ebilir misin)?[?.!]?$','',t)
     found=[]
     for key,(aliases,en,props) in TOPICS.items():
         for a in aliases:
