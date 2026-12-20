@@ -1,0 +1,719 @@
+{
+  "correct": 24,
+  "total": 24,
+  "cases": [
+    {
+      "name": "modus ponens",
+      "facts": [
+        "a"
+      ],
+      "rules": [
+        [
+          [
+            "a"
+          ],
+          "b"
+        ]
+      ],
+      "query": "b",
+      "expected": "supported",
+      "result": {
+        "status": "supported",
+        "support": {
+          "kind": "rule",
+          "rule_id": 0,
+          "premises": [
+            "a"
+          ],
+          "literal": "b",
+          "proofs": [
+            {
+              "kind": "fact",
+              "literal": "a"
+            }
+          ]
+        },
+        "refutation": null
+      }
+    },
+    {
+      "name": "inverse not assumed",
+      "facts": [
+        "b"
+      ],
+      "rules": [
+        [
+          [
+            "a"
+          ],
+          "b"
+        ]
+      ],
+      "query": "a",
+      "expected": "unknown",
+      "result": {
+        "status": "unknown",
+        "support": null,
+        "refutation": null
+      }
+    },
+    {
+      "name": "two-hop",
+      "facts": [
+        "a"
+      ],
+      "rules": [
+        [
+          [
+            "a"
+          ],
+          "b"
+        ],
+        [
+          [
+            "b"
+          ],
+          "c"
+        ]
+      ],
+      "query": "c",
+      "expected": "supported",
+      "result": {
+        "status": "supported",
+        "support": {
+          "kind": "rule",
+          "rule_id": 1,
+          "premises": [
+            "b"
+          ],
+          "literal": "c",
+          "proofs": [
+            {
+              "kind": "rule",
+              "rule_id": 0,
+              "premises": [
+                "a"
+              ],
+              "literal": "b",
+              "proofs": [
+                {
+                  "kind": "fact",
+                  "literal": "a"
+                }
+              ]
+            }
+          ]
+        },
+        "refutation": null
+      }
+    },
+    {
+      "name": "no evidence",
+      "facts": [],
+      "rules": [
+        [
+          [
+            "a"
+          ],
+          "b"
+        ]
+      ],
+      "query": "a",
+      "expected": "unknown",
+      "result": {
+        "status": "unknown",
+        "support": null,
+        "refutation": null
+      }
+    },
+    {
+      "name": "missing condition",
+      "facts": [
+        "wet"
+      ],
+      "rules": [
+        [
+          [
+            "wet",
+            "cold"
+          ],
+          "ice"
+        ]
+      ],
+      "query": "ice",
+      "expected": "unknown",
+      "result": {
+        "status": "unknown",
+        "support": null,
+        "refutation": null
+      }
+    },
+    {
+      "name": "all conditions",
+      "facts": [
+        "wet",
+        "cold"
+      ],
+      "rules": [
+        [
+          [
+            "wet",
+            "cold"
+          ],
+          "ice"
+        ]
+      ],
+      "query": "ice",
+      "expected": "supported",
+      "result": {
+        "status": "supported",
+        "support": {
+          "kind": "rule",
+          "rule_id": 0,
+          "premises": [
+            "wet",
+            "cold"
+          ],
+          "literal": "ice",
+          "proofs": [
+            {
+              "kind": "fact",
+              "literal": "wet"
+            },
+            {
+              "kind": "fact",
+              "literal": "cold"
+            }
+          ]
+        },
+        "refutation": null
+      }
+    },
+    {
+      "name": "explicit negative",
+      "facts": [
+        "!active"
+      ],
+      "rules": [],
+      "query": "active",
+      "expected": "refuted",
+      "result": {
+        "status": "refuted",
+        "support": null,
+        "refutation": {
+          "kind": "fact",
+          "literal": "!active"
+        }
+      }
+    },
+    {
+      "name": "negative premise",
+      "facts": [
+        "!active"
+      ],
+      "rules": [
+        [
+          [
+            "!active"
+          ],
+          "offline"
+        ]
+      ],
+      "query": "offline",
+      "expected": "supported",
+      "result": {
+        "status": "supported",
+        "support": {
+          "kind": "rule",
+          "rule_id": 0,
+          "premises": [
+            "!active"
+          ],
+          "literal": "offline",
+          "proofs": [
+            {
+              "kind": "fact",
+              "literal": "!active"
+            }
+          ]
+        },
+        "refutation": null
+      }
+    },
+    {
+      "name": "not known is not false",
+      "facts": [],
+      "rules": [
+        [
+          [
+            "!active"
+          ],
+          "offline"
+        ]
+      ],
+      "query": "offline",
+      "expected": "unknown",
+      "result": {
+        "status": "unknown",
+        "support": null,
+        "refutation": null
+      }
+    },
+    {
+      "name": "unsupported contraposition",
+      "facts": [
+        "!b"
+      ],
+      "rules": [
+        [
+          [
+            "a"
+          ],
+          "b"
+        ]
+      ],
+      "query": "a",
+      "expected": "unknown",
+      "result": {
+        "status": "unknown",
+        "support": null,
+        "refutation": null
+      }
+    },
+    {
+      "name": "explicit rule negative result",
+      "facts": [
+        "a"
+      ],
+      "rules": [
+        [
+          [
+            "a"
+          ],
+          "!b"
+        ]
+      ],
+      "query": "b",
+      "expected": "refuted",
+      "result": {
+        "status": "refuted",
+        "support": null,
+        "refutation": {
+          "kind": "rule",
+          "rule_id": 0,
+          "premises": [
+            "a"
+          ],
+          "literal": "!b",
+          "proofs": [
+            {
+              "kind": "fact",
+              "literal": "a"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "local conflict",
+      "facts": [
+        "a",
+        "!a"
+      ],
+      "rules": [],
+      "query": "a",
+      "expected": "conflict",
+      "result": {
+        "status": "conflict",
+        "support": {
+          "kind": "fact",
+          "literal": "a"
+        },
+        "refutation": {
+          "kind": "fact",
+          "literal": "!a"
+        }
+      }
+    },
+    {
+      "name": "no explosion",
+      "facts": [
+        "a",
+        "!a"
+      ],
+      "rules": [],
+      "query": "unrelated",
+      "expected": "unknown",
+      "result": {
+        "status": "unknown",
+        "support": null,
+        "refutation": null
+      }
+    },
+    {
+      "name": "two opposing rules",
+      "facts": [
+        "a",
+        "b"
+      ],
+      "rules": [
+        [
+          [
+            "a"
+          ],
+          "c"
+        ],
+        [
+          [
+            "b"
+          ],
+          "!c"
+        ]
+      ],
+      "query": "c",
+      "expected": "conflict",
+      "result": {
+        "status": "conflict",
+        "support": {
+          "kind": "rule",
+          "rule_id": 0,
+          "premises": [
+            "a"
+          ],
+          "literal": "c",
+          "proofs": [
+            {
+              "kind": "fact",
+              "literal": "a"
+            }
+          ]
+        },
+        "refutation": {
+          "kind": "rule",
+          "rule_id": 1,
+          "premises": [
+            "b"
+          ],
+          "literal": "!c",
+          "proofs": [
+            {
+              "kind": "fact",
+              "literal": "b"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "cycle without seed",
+      "facts": [],
+      "rules": [
+        [
+          [
+            "a"
+          ],
+          "b"
+        ],
+        [
+          [
+            "b"
+          ],
+          "a"
+        ]
+      ],
+      "query": "b",
+      "expected": "unknown",
+      "result": {
+        "status": "unknown",
+        "support": null,
+        "refutation": null
+      }
+    },
+    {
+      "name": "cycle with seed",
+      "facts": [
+        "a"
+      ],
+      "rules": [
+        [
+          [
+            "b"
+          ],
+          "a"
+        ],
+        [
+          [
+            "a"
+          ],
+          "b"
+        ]
+      ],
+      "query": "b",
+      "expected": "supported",
+      "result": {
+        "status": "supported",
+        "support": {
+          "kind": "rule",
+          "rule_id": 1,
+          "premises": [
+            "a"
+          ],
+          "literal": "b",
+          "proofs": [
+            {
+              "kind": "fact",
+              "literal": "a"
+            }
+          ]
+        },
+        "refutation": null
+      }
+    },
+    {
+      "name": "alternate proof",
+      "facts": [
+        "b"
+      ],
+      "rules": [
+        [
+          [
+            "a"
+          ],
+          "c"
+        ],
+        [
+          [
+            "b"
+          ],
+          "c"
+        ]
+      ],
+      "query": "c",
+      "expected": "supported",
+      "result": {
+        "status": "supported",
+        "support": {
+          "kind": "rule",
+          "rule_id": 1,
+          "premises": [
+            "b"
+          ],
+          "literal": "c",
+          "proofs": [
+            {
+              "kind": "fact",
+              "literal": "b"
+            }
+          ]
+        },
+        "refutation": null
+      }
+    },
+    {
+      "name": "irrelevant data",
+      "facts": [
+        "x",
+        "y"
+      ],
+      "rules": [
+        [
+          [
+            "a"
+          ],
+          "b"
+        ]
+      ],
+      "query": "b",
+      "expected": "unknown",
+      "result": {
+        "status": "unknown",
+        "support": null,
+        "refutation": null
+      }
+    },
+    {
+      "name": "three premises one absent",
+      "facts": [
+        "a",
+        "b"
+      ],
+      "rules": [
+        [
+          [
+            "a",
+            "b",
+            "c"
+          ],
+          "d"
+        ]
+      ],
+      "query": "d",
+      "expected": "unknown",
+      "result": {
+        "status": "unknown",
+        "support": null,
+        "refutation": null
+      }
+    },
+    {
+      "name": "three premises all present",
+      "facts": [
+        "a",
+        "b",
+        "c"
+      ],
+      "rules": [
+        [
+          [
+            "a",
+            "b",
+            "c"
+          ],
+          "d"
+        ]
+      ],
+      "query": "d",
+      "expected": "supported",
+      "result": {
+        "status": "supported",
+        "support": {
+          "kind": "rule",
+          "rule_id": 0,
+          "premises": [
+            "a",
+            "b",
+            "c"
+          ],
+          "literal": "d",
+          "proofs": [
+            {
+              "kind": "fact",
+              "literal": "a"
+            },
+            {
+              "kind": "fact",
+              "literal": "b"
+            },
+            {
+              "kind": "fact",
+              "literal": "c"
+            }
+          ]
+        },
+        "refutation": null
+      }
+    },
+    {
+      "name": "negative query explicit",
+      "facts": [
+        "!x"
+      ],
+      "rules": [],
+      "query": "!x",
+      "expected": "supported",
+      "result": {
+        "status": "supported",
+        "support": {
+          "kind": "fact",
+          "literal": "!x"
+        },
+        "refutation": null
+      }
+    },
+    {
+      "name": "negative query refuted",
+      "facts": [
+        "x"
+      ],
+      "rules": [],
+      "query": "!x",
+      "expected": "refuted",
+      "result": {
+        "status": "refuted",
+        "support": null,
+        "refutation": {
+          "kind": "fact",
+          "literal": "x"
+        }
+      }
+    },
+    {
+      "name": "negative query unknown",
+      "facts": [],
+      "rules": [],
+      "query": "!x",
+      "expected": "unknown",
+      "result": {
+        "status": "unknown",
+        "support": null,
+        "refutation": null
+      }
+    },
+    {
+      "name": "rule order irrelevant",
+      "facts": [
+        "a"
+      ],
+      "rules": [
+        [
+          [
+            "c"
+          ],
+          "d"
+        ],
+        [
+          [
+            "b"
+          ],
+          "c"
+        ],
+        [
+          [
+            "a"
+          ],
+          "b"
+        ]
+      ],
+      "query": "d",
+      "expected": "supported",
+      "result": {
+        "status": "supported",
+        "support": {
+          "kind": "rule",
+          "rule_id": 0,
+          "premises": [
+            "c"
+          ],
+          "literal": "d",
+          "proofs": [
+            {
+              "kind": "rule",
+              "rule_id": 1,
+              "premises": [
+                "b"
+              ],
+              "literal": "c",
+              "proofs": [
+                {
+                  "kind": "rule",
+                  "rule_id": 2,
+                  "premises": [
+                    "a"
+                  ],
+                  "literal": "b",
+                  "proofs": [
+                    {
+                      "kind": "fact",
+                      "literal": "a"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "refutation": null
+      }
+    }
+  ]
+}

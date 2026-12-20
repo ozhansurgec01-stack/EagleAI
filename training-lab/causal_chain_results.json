@@ -1,0 +1,282 @@
+{
+  "correct": 12,
+  "total": 12,
+  "false_paths": 0,
+  "correct_paths": 5,
+  "cases": [
+    {
+      "case": "directed 2 hops",
+      "expected": "path",
+      "prediction": "path",
+      "path": [
+        "kolun çekilmesi",
+        "mandalın açılması",
+        "kapağın kalkması"
+      ],
+      "edges": [
+        [
+          "kolun çekilmesi",
+          "mandalın açılması"
+        ],
+        [
+          "mandalın açılması",
+          "kapağın kalkması"
+        ]
+      ],
+      "conflicting_edges": []
+    },
+    {
+      "case": "reverse not implied",
+      "expected": "unknown",
+      "prediction": "unknown",
+      "path": null,
+      "edges": [
+        [
+          "kolun çekilmesi",
+          "mandalın açılması"
+        ],
+        [
+          "mandalın açılması",
+          "kapağın kalkması"
+        ]
+      ],
+      "conflicting_edges": []
+    },
+    {
+      "case": "correlation breaks chain",
+      "expected": "unknown",
+      "prediction": "unknown",
+      "path": null,
+      "edges": [
+        [
+          "rulmanın aşınması",
+          "titreşimin yükselmesi"
+        ]
+      ],
+      "conflicting_edges": []
+    },
+    {
+      "case": "direct path with distractor",
+      "expected": "path",
+      "prediction": "path",
+      "path": [
+        "rulmanın aşınması",
+        "titreşimin yükselmesi"
+      ],
+      "edges": [
+        [
+          "rulmanın aşınması",
+          "titreşimin yükselmesi"
+        ]
+      ],
+      "conflicting_edges": []
+    },
+    {
+      "case": "two linguistic directions",
+      "expected": "path",
+      "prediction": "path",
+      "path": [
+        "deponun taşması",
+        "zeminin kayganlaşması"
+      ],
+      "edges": [
+        [
+          "deponun taşması",
+          "zeminin kayganlaşması"
+        ],
+        [
+          "deponun taşması",
+          "zeminin ıslanması"
+        ],
+        [
+          "zeminin ıslanması",
+          "zeminin kayganlaşması"
+        ]
+      ],
+      "conflicting_edges": []
+    },
+    {
+      "case": "temporal only",
+      "expected": "unknown",
+      "prediction": "unknown",
+      "path": null,
+      "edges": [
+        [
+          "zeminin ıslanması",
+          "zeminin kayganlaşması"
+        ]
+      ],
+      "conflicting_edges": []
+    },
+    {
+      "case": "uncertainty cuts link",
+      "expected": "unknown",
+      "prediction": "unknown",
+      "path": null,
+      "edges": [
+        [
+          "frenin basılması",
+          "tekerin yavaşlaması"
+        ]
+      ],
+      "conflicting_edges": []
+    },
+    {
+      "case": "affirmed link",
+      "expected": "path",
+      "prediction": "path",
+      "path": [
+        "frenin basılması",
+        "tekerin yavaşlaması",
+        "aracın durması"
+      ],
+      "edges": [
+        [
+          "frenin basılması",
+          "tekerin yavaşlaması"
+        ],
+        [
+          "tekerin yavaşlaması",
+          "aracın durması"
+        ]
+      ],
+      "conflicting_edges": []
+    },
+    {
+      "case": "opposing statements",
+      "expected": "unknown",
+      "prediction": "unknown",
+      "path": null,
+      "edges": [
+        [
+          "mandalın açılması",
+          "kapağın kalkması"
+        ]
+      ],
+      "conflicting_edges": [
+        [
+          "kolun çekilmesi",
+          "mandalın açılması"
+        ],
+        [
+          "mandalın açılması",
+          "kolun çekilmesi"
+        ]
+      ]
+    },
+    {
+      "case": "unconnected events",
+      "expected": "unknown",
+      "prediction": "unknown",
+      "path": null,
+      "edges": [
+        [
+          "rulmanın aşınması",
+          "titreşimin yükselmesi"
+        ]
+      ],
+      "conflicting_edges": []
+    },
+    {
+      "case": "same effect not shared cause",
+      "expected": "unknown",
+      "prediction": "unknown",
+      "path": null,
+      "edges": [
+        [
+          "mandalın açılması",
+          "kapağın kalkması"
+        ],
+        [
+          "mandalın açılması",
+          "kolun çekilmesi"
+        ]
+      ],
+      "conflicting_edges": [
+        [
+          "kapağın kalkması",
+          "kolun çekilmesi"
+        ],
+        [
+          "kolun çekilmesi",
+          "kapağın kalkması"
+        ]
+      ]
+    },
+    {
+      "case": "three hops",
+      "expected": "path",
+      "prediction": "path",
+      "path": [
+        "kolun çekilmesi",
+        "mandalın açılması",
+        "kapağın kalkması",
+        "ışığın yanması"
+      ],
+      "edges": [
+        [
+          "kapağın kalkması",
+          "ışığın yanması"
+        ],
+        [
+          "kolun çekilmesi",
+          "mandalın açılması"
+        ],
+        [
+          "mandalın açılması",
+          "kapağın kalkması"
+        ]
+      ],
+      "conflicting_edges": []
+    }
+  ],
+  "prior_real_diagnostic": {
+    "correct": 20,
+    "total": 24,
+    "wrong_definite": 0,
+    "correct_definite": 12,
+    "confusion": [
+      [
+        6,
+        0,
+        2
+      ],
+      [
+        0,
+        6,
+        2
+      ],
+      [
+        0,
+        0,
+        8
+      ]
+    ],
+    "predictions": [
+      "forward",
+      "reverse",
+      "forward",
+      "reverse",
+      "unknown",
+      "unknown",
+      "forward",
+      "reverse",
+      "forward",
+      "reverse",
+      "unknown",
+      "unknown",
+      "forward",
+      "reverse",
+      "unknown",
+      "unknown",
+      "unknown",
+      "unknown",
+      "unknown",
+      "unknown",
+      "forward",
+      "reverse",
+      "unknown",
+      "unknown"
+    ]
+  }
+}
