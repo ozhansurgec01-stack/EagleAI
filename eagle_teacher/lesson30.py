@@ -6,7 +6,8 @@ import re
 from .classifier import norm
 from .order_language import answer_order,answer_order_followup
 from .premise_reasoning import answer_premises
-from .session_math import answer_session_math
+from .session_math import answer_session_math,math_style
+from .context_arithmetic import answer_context_arithmetic
 from .dialogue import answer_recall
 from .conditional_reasoning import answer_conditional
 from .causal_language import answer_causal
@@ -46,7 +47,7 @@ def answer_reasoning(message,history=None):
         return dict(association,reasoning_version='lesson38',evidence_status='association_not_causation',
                     reasoning_status='insufficient')
     return (answer_order(message) or answer_order_followup(message,history)
-            or answer_premises(message,history) or answer_session_math(message,history) or answer_fusion(message) or answer_recall(message,history))
+            or answer_premises(message,history) or answer_session_math(message,history) or (answer_context_arithmetic(message,history) if math_style(message) else None) or answer_fusion(message) or answer_recall(message,history))
 
 def local_response(message,history=None):
     local=answer_reasoning(message,history)
@@ -56,4 +57,4 @@ def local_response(message,history=None):
                 verification_status=local.get('evidence_status','local_knowledge'),event_verified=False,
                 place_gallery=False,media_images={'images':[]},
                 reasoning_version=local.get('reasoning_version','lesson30'),
-                **({'reasoning_status':local['reasoning_status']} if 'reasoning_status' in local else {}))
+                **{k:local[k] for k in ('reasoning_status','presentation_version','presentation_style','calculation_version','calculation_status','calculation_value') if k in local})

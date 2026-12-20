@@ -154,5 +154,7 @@ class EvidenceRefresh(unittest.TestCase):
         r=maybe_answer('Neden?',history=[{'role':'user','text':Q},{'role':'model','text':'3'}],
                        mode='serve',web_enabled=False,as_of=OLD,db_path=self.ledger)
         self.assertTrue(r['ok'])
-        self.assertIn(': 3 ',r['answer'])
+        self.assertIn('3 doğal uydusu',r['answer'])
+        self.assertEqual(r['teacher_count']['value'],3)
+        self.assertNotIn('Phobos',r['answer'])
         self.assertNotIn('iki doğal uydusu',r['answer'])

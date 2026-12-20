@@ -9,6 +9,7 @@ from collections import defaultdict
 from urllib.parse import urlsplit
 from datetime import date
 from .classifier import load,norm
+from .presentation import presentation_intent
 from .evidence_matching import excerpt_key,select_evidence
 from . import research_topics as catalog
 
@@ -43,6 +44,18 @@ SOURCE_SUFFIX=re.compile(
     r'(?:goster|belirt|ver)(?:ir misin|ebilir misin)?[?.!]?$'
 )
 
+# Equivalent nominal and adjective forms, each bound to one property only.
+COUNT_POSSESSIVES={
+    'moon':('uydu','dogal uydu','uydularinin','dogal uydularinin','uydularin','dogal uydularin'),
+    'planet':('gezegen','gezegenlerinin','gezegenlerin'),
+    'leg':('bacak','bacaklarinin','bacaklarin'),
+    'side':('kenar','kenarlarinin','kenarlarin'),
+    'bone':('kemik','kemiklerinin','kemiklerin'),
+    'tooth':('dis','dislerinin','dislerin'),
+    'arm':('kol','kollarinin','kollarin'),
+}
+COUNT_ADJECTIVES={'side':('kenarli','kenarlidir'),'leg':('bacakli','bacaklidir'),'arm':('kollu','kolludur')}
+
 # A closed vocabulary of entity inflections and equivalent count forms.
 # These map to the existing reviewed fact identity, not new facts.
 EXTRA_ALIASES={
@@ -54,20 +67,48 @@ EXTRA_ALIASES={
     'octagon':('sekizgenlerin','sekizgende'),
     'triangle':('ucgenlerin','ucgende'),
     'adult human':('yetiskinlerde','yetiskinler','bir yetiskin','yetiskin iskeletinde',
-                    'bir yetiskinin iskeletinde','bir yetiskin insanin iskeletinde')
+                    'bir yetiskinin iskeletinde','bir yetiskin insanin iskeletinde'),
+    'octopus':('ahtapotta','bir ahtapotta','ahtapotlarda')
 }
 COUNT_NOUNS={'moon':('uydu','dogal uydu'),'planet':('gezegen',),'leg':('bacak',),
              'side':('kenar',),'bone':('kemik',),'tooth':('dis',)}
 
 COUNT_NOUNS['arm']=catalog.ARM_NOUNS
 
+def source_explain_intent(text):
+    """A closed request for public-evidence explanation, not fresh lookup."""
+    if not isinstance(text,str) or not 1<=len(text)<=120 or re.search(r'[\n\r:;"/\\@]',text):return None
+    t=norm(text).strip().rstrip('?.! ')
+    if re.fullmatch(r'(?:(?:peki|o zaman),? )?(?:kaynaklar ne diyor|kaynaklar ne soyluyor|'
+                    r'bu sayiyi nasil dogruladin|bu bilgiyi nasil dogruladin|'
+                    r'kaynaklari (?:kendi cumlelerinle )?acikla|'
+                    r'kaynaklardan ne anladin|kanitlari acikla|'
+                    r'bu sayiya nasil ulastin|bu sayiyi nasil buldun|kendi cumlelerinle (?:anlat|acikla|anlatir misin|aciklar misin))',t):
+        return 'explain'
+    return None
+
+
+def question_style_parts(text):
+    """Pure count question plus one exact presentation request.
+
+    A second instruction such as an explicit refresh or action is not
+    stripped; those remain governed by their existing independent gates.
+    """
+    if not isinstance(text,str) or len(text)>240 or '\n' in text or '\r' in text:return text,None
+    first,sep,rest=text.partition('?')
+    if not sep or not rest.strip():return text,None
+    style=source_explain_intent(rest.strip()) or presentation_intent(rest.strip())
+    return (first+'?',style) if style else (text,None)
+
+
 def public_question_parts(text):
     if not isinstance(text,str) or len(text)>240:
         return '',False
     # Newlines, URLs, instructions and arbitrary qualifiers are not stripped.
+    text,_=question_style_parts(text)
     t=norm(text).strip()
     t=re.sub(r"(?<=\w)['’](?=\w)",'',t)
-    t=re.sub(r'^peki,? ', '', t, count=1)
+    t=re.sub(r'^(?:peki ya|peki|ya|o zaman|bu durumda),? ', '', t, count=1)
     suffix=REFRESH_SUFFIX.search(t) or SOURCE_SUFFIX.search(t)
     if suffix:t=t[:suffix.start()]
     return t.rstrip('?.!').strip(),bool(suffix)
@@ -94,13 +135,22 @@ def _count_forms():
                 names=tuple(PROPS[prop])+COUNT_NOUNS[prop]
                 if prop=='moon':names+=('dogal uydusu','dogal uyduya','dogal uydulari')
                 for b in names:
-                    for quantity in ('kac','kac tane','kac adet'):
-                        for tail in ('var','vardir','sahip','sahiptir','olur','olusur','bulunur','bulunmaktadir'):
+                    for quantity in ('kac','kac tane','kac adet','toplam kac','tam olarak kac'):
+                        for tail in ('var','vardir','sahip','sahiptir','olur','olusur','bulunur','bulunmaktadir','bulunuyor','vardir acaba','var acaba'):
                             q=f'{a} {quantity} {b} {tail}'
                             forms.setdefault(q,set()).add((key,prop,en))
-                for noun in COUNT_NOUNS[prop]:
+                # Nominal questions, lexical adjective forms and reversed word
+                # order. All candidates still match the entire bounded utterance.
+                for noun in COUNT_POSSESSIVES[prop]:
                     for tail in ('kac','kactir','nedir','ne kadar'):
-                        forms.setdefault(f'{a} {noun} sayisi {tail}',set()).add((key,prop,en))
+                        for stem in ('sayisi','adedi'):
+                            forms.setdefault(f'{a} {noun} {stem} {tail}',set()).add((key,prop,en))
+                            forms.setdefault(f'{a} toplam {noun} {stem} {tail}',set()).add((key,prop,en))
+                for adj in COUNT_ADJECTIVES.get(prop,()):
+                    forms.setdefault(f'{a} kac {adj}',set()).add((key,prop,en))
+                for noun in names:
+                    for tail in ('var','vardir','bulunur','bulunuyor'):
+                        forms.setdefault(f'kac {noun} {tail} {a}',set()).add((key,prop,en))
     return {q:next(iter(slots)) for q,slots in forms.items() if len(slots)==1}
 
 _COUNT_FORMS=_count_forms()
@@ -115,7 +165,7 @@ def claim_question(text):
     """
     if not isinstance(text,str) or len(text)>240:return None
     t=re.sub(r"(?<=\w)['’](?=\w)",'',norm(text).strip())
-    t=re.sub(r'^peki,? ', '', t, count=1)
+    t=re.sub(r'^(?:peki ya|peki|ya|o zaman|bu durumda),? ', '', t, count=1)
     for key,(aliases,en,props) in TOPICS.items():
         for a in aliases:
             for prop in props:
@@ -267,6 +317,35 @@ def scoped_group(url,entity,prop):
     group=trusted_group(url)
     return group if catalog.publisher_allowed(group,entity,prop) else None
 
+def evidence_form(entity,prop,passage,value):
+    """Describe the *accepted* statement's form; not an additional source vote.
+
+    Called only after extract() established the exact count. Preserve a pair
+    conversion or a bounded named enumeration, not untrusted surrounding prose.
+    """
+    raw=' '.join(passage.strip().split()).rstrip('.')
+    s=raw.lower()
+    e='(?:'+ENT[entity]+')';p='(?:'+PROP[prop]+')'
+    m=re.fullmatch(e+r' (?:has|have|contains?|possess(?:es)?) '+NUM+r' pairs? of (?:jointed |walking )?'+p,s)
+    if m:
+        w=m['n'];pairs=int(w) if w.isdigit() else WORDS[w]
+        if pairs*2==value:return {'kind':'pairs','pairs':pairs}
+    if prop=='moon' and 1<=value<=20:
+        named=re.fullmatch(e+r' (?:has|have) '+NUM+r' (?:small |known |natural )?moons?, (?P<names>[A-Z][a-z]+(?:, [A-Z][a-z]+)*(?:,? and [A-Z][a-z]+)?)(?:, (?:but no one can say for sure where they came from|that may be captured asteroids))?',raw,re.IGNORECASE)
+        if named:
+            names=re.findall(r'[A-Z][a-z]+',named['names'])
+            if len(names)==value and len({n.casefold() for n in names})==value:
+                return {'kind':'enumeration','names':names}
+    if prop=='side':
+        m=re.fullmatch(e+r' (?:is|are) (?:a |an )?'+NUM+r'-sided polygons?(?: \(a flat shape with straight sides\))?',s)
+        if m:return {'kind':'definition'}
+    if value==0 and re.search(r"\b(?:no|does not|doesn't|do not|don't)\b",s):
+        return {'kind':'explicit_absence'}
+    if entity=='earth' and prop=='moon' and value==1 and 'only natural satellite' in s:
+        return {'kind':'unique_satellite'}
+    return {'kind':'exact_count'}
+
+
 def reconcile(p,rows,model,*,as_of,fresh_only=False):
     if p.get('status')!='planned':return dict(status=p.get('status','unsupported'),value=None,records=[],changed=False)
     try:today=date.fromisoformat(as_of)
@@ -295,6 +374,8 @@ def reconcile(p,rows,model,*,as_of,fresh_only=False):
                 fingerprints[index]=(exact,numeric)
                 similar_groups[numeric].add(exact)
         records.append(dict(url=url,publisher=g,value=value,reasons=why,retrieved_at=retrieved,similar_numeric_excerpt=False))
+        if value is not None and not why:
+            records[-1]['evidence_form']=evidence_form(p['entity'],p['property'],text,value)
     for i,(exact,numeric) in fingerprints.items():
         records[i]['similar_numeric_excerpt']=len(similar_groups[numeric])>1
     for value,rows_for_value in candidates.items():

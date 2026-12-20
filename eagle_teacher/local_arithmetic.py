@@ -18,4 +18,4 @@ def answer_arithmetic(message):
     if paid>initial:
         return None
     result,_=calculate(initial,[('subtract',paid)])
-    return {'answer':f'{initial} - {paid} = {result} TL kalır. Bu yalnızca hesaplamadır; kayıt oluşturulmadı.','web_search':False,'writes':False,'value':int(result)}
+    return {'answer':f'{initial} - {paid} = {result} TL kalır. Bu yalnızca hesaplamadır; kayıt oluşturulmadı.','web_search':False,'writes':False,'value':int(result),'principal':initial,'payment':paid}

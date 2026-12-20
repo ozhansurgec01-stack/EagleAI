@@ -213,7 +213,8 @@ class TeacherRuntime(unittest.TestCase):
         for q in ('Erhan borcu ne kadar?','Peki ya diğeri?','Alarm kur'):
             stale=h+[{'role':'user','text':q},{'role':'assistant','text':'2'}]
             self.assertIsNone(self.call('Bir kez daha söyle.',history=stale))
-        stale=h+([{'role':'user','text':'Neden?'},{'role':'assistant','text':'2'}]*4)
+        # Lesson 42 uses the APK's full ten completed-turn window.
+        stale=h+([{'role':'user','text':'Neden?'},{'role':'assistant','text':'2'}]*10)
         self.assertIsNone(self.call('Neden?',history=stale))
     def test_lesson26_stale_followup_admits_missing_evidence(self):
         h=[{'role':'user','text':Q},{'role':'assistant','text':'2'}]
@@ -235,3 +236,4 @@ class TeacherRuntime(unittest.TestCase):
         def factory(p,m,day):return lambda q: [source(A,'Mars has two moons.',retrieved_at=day)] if q==p['queries'][0] else [source(B,'Mars has 3 natural moons.',retrieved_at=day)]
         z=self.call(as_of='2026-12-29',web_enabled=True,provider_factory=factory);self.assertFalse(z['ok'])
 if __name__=='__main__':unittest.main()
+

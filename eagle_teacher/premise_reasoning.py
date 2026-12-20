@@ -7,6 +7,7 @@ from collections import defaultdict, deque
 import re
 from .classifier import norm
 from .reasoning_history import previous_questions
+from .presentation import presentation_intent
 
 WORD=r'[a-z]{1,32}'
 COPULA=re.compile(r'(.{3,})(?:dir|dur|tir|tur)$')
@@ -76,7 +77,7 @@ def parse_statement(part):
 def parse_question(q,follow=False):
     q=q.rstrip(' ?.!')
     if follow:
-        q=re.sub(r'^peki,? ','',q,count=1)
+        q=re.sub(r'^(?:peki ya|peki|ya|o zaman|bu durumda|yani),? ','',q,count=1)
         m=re.fullmatch(rf'(?:bir )?({WORD}) {QTAIL}',q)
         if m:return (None,root(m[1],copula=False))
     m=re.fullmatch(rf'({WORD}) (?:bir )?({WORD}) {QTAIL}',q)
@@ -101,10 +102,10 @@ def parse_scenario(message):
 
 def followup_question(message):
     s=clean(message)
-    if not re.match(r'^peki,? ',s):return None
+    if not re.match(r'^(?:peki ya|peki|ya|o zaman|bu durumda|yani),? ',s):return None
     return parse_question(s,follow=True)
 
-def render(question,facts,rules,original):
+def render(question,facts,rules,original,style=None):
     subject,target=question
     status,a,b=evaluate(subject,target,facts,rules)
     # Restore literal spelling (including Turkish characters) when known.
@@ -127,29 +128,61 @@ def render(question,facts,rules,original):
         text=('Evet' if status=='yes' else 'Hayır')+', verilen öncüllere göre: '+label(subject)+' → '+trace(a)+'.'
     else:
         text=('Evet' if status=='yes_check' else 'Hayır')+', verilen öncüllere göre. Tersi varsayıldığında çelişki oluşur: '+trace(a)+' ve '+trace(b)+'.'
-    return {'answer':text,'writes':False,'web_search':False,'reasoning_version':'lesson31','evidence_status':'premise_inference'}
+    if style:
+        name=label(subject);category=label(target)
+        if status in ('yes','no','yes_check','no_check'):
+            positive=status in ('yes','yes_check')
+            conclusion=f'{name}, {category} kategorisine '+('girer.' if positive else 'girmez.')
+            if style=='brief':text=conclusion
+            elif status in ('yes_check','no_check'):
+                text=conclusion+' Aksini varsaydığımızda '+trace(a)+' ve '+trace(b)+' birbiriyle çelişiyor.'
+            else:
+                # Use each actually inferred edge. Do not present a
+                # contrapositive as the original universal premise.
+                start=label(a[0][0])+(' değil' if not a[0][1] else '')
+                statements=[label(c)+(' değil' if not p else '') for c,p in a]
+                text=f'{name} için başlangıç bilgisi “{start}”.'
+                if len(statements)>1:
+                    text+=' Verilen kuralları uygulayınca '+', ardından '.join('“'+i+'”' for i in statements[1:])+' sonucuna ulaşırız.'
+                text+=' '+conclusion
+                if style=='simple':
+                    # Avoid arrows in simple mode: spell the proven sequence
+                    # as a short sentence without implying new universal rules.
+                    text=f'{name} için verilen bilgi “{statements[0]}”.'
+                    if len(statements)>1:text+=' Buradan '+ ' ve sonra '.join('“'+i+'”' for i in statements[1:])+' sonucuna varıyoruz.'
+                    text+=' '+conclusion
+        elif status=='unknown':
+            membership=[label(c)+(' değil' if not pos else '') for n,c,pos in facts if n==subject]
+            text=(f'{name} için verilen bilgi: '+', '.join(membership)+'. ' if membership else '')+f'Kurallar {name} için “{category}” veya “{category} değil” sonucunu kanıtlamıyor.'
+        else:
+            text=f'{name} için iki çelişkili çıkarım var: '+trace(a)+' ve '+trace(b)+'. Önce bu çelişkiyi çözmeliyiz.'
+    return {'answer':text,'writes':False,'web_search':False,'reasoning_version':'lesson31','evidence_status':'premise_inference',
+            **({'presentation_version':'lesson40','presentation_style':style} if style else {})}
 
 def answer_premises(message,history=None):
     scenario=parse_scenario(message)
     if scenario:
         facts,rules,q=scenario
         return render(q,facts,rules,message)
+    style=presentation_intent(message)
     current=followup_question(message)
-    if not current:return None
-    pending=[current]
+    if not current and not style:return None
+    pending=[current] if current else []
     texts=[message]
-    for previous in previous_questions(message,history):
+    for previous in previous_questions(message,history,limit=8):
         texts.append(previous)
+        if presentation_intent(previous):continue
         scenario=parse_scenario(previous)
         if scenario:
             facts,rules,base_q=scenario
-            subject=base_q[0]
+            subject,target=base_q
             names={name for name,_,_ in facts}
-            for name,target in reversed(pending):
+            for name,new_target in reversed(pending):
                 if name is not None and name not in names:return None
                 subject=name or subject
+                target=new_target
                 if subject not in names:return None
-            return render((subject,pending[0][1]),facts,rules,' '.join(reversed(texts)))
+            return render((subject,target),facts,rules,' '.join(reversed(texts)),style=style)
         old=followup_question(previous)
         if not old:return None
         pending.append(old)
