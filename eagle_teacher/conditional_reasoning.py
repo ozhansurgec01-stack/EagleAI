@@ -27,6 +27,35 @@ VERBS=(
 )
 FORMS={norm(word):(norm(pair[0]),i==0) for pair in VERBS for i,word in enumerate(pair)}
 DISPLAY={(norm(pair[0]),i==0):word for pair in VERBS for i,word in enumerate(pair)}
+# Common surface forms, interpreted only within the user-provided rules.
+# They add no real-world facts. No arbitrary stemming or inference from a verb.
+VARIANTS={
+    'çalışır':('çalışıyor','çalışmış','çalıştığı'),
+    'çalışmaz':('çalışmıyor','çalışmamış','çalışmadığı'),
+    'dolar':('doluyor','dolmuş','dolduğu'),
+    'dolmaz':('dolmuyor','dolmamış','dolmadığı'),
+    'akar':('akıyor','akmış','aktığı'),
+    'akmaz':('akmıyor','akmamış','akmadığı'),
+    'yanar':('yanıyor','yanmış','yandığı'),
+    'yanmaz':('yanmıyor','yanmamış','yanmadığı'),
+    'açılır':('açılıyor','açılmış','açıldığı'),
+    'açılmaz':('açılmıyor','açılmamış','açılmadığı'),
+    'kapanır':('kapanıyor','kapanmış','kapandığı'),
+    'kapanmaz':('kapanmıyor','kapanmamış','kapanmadığı'),
+    'ıslanır':('ıslanıyor','ıslanmış','ıslandığı'),
+    'yağar':('yağıyor','yağmış','yağdığı'),
+    'ısınır':('ısınıyor','ısınmış','ısındığı'),
+    'başlar':('başlıyor','başlamış','başladığı'),
+    'durur':('duruyor','durmuş','durduğu'),
+    'olur':('oluyor','olmuş','olduğu'),
+    'görülür':('görülüyor','görülmüş','görüldüğü'),
+    'yükselir':('yükseliyor','yükselmiş','yükseldiği'),
+    'artar':('artıyor','artmış','arttığı'),
+}
+NOMINAL={FORMS[norm(base)]:norm(variants[2]) for base,variants in VARIANTS.items()}
+for base,variants in VARIANTS.items():
+    for form in variants[:2]:
+        FORMS[norm(form)]=FORMS[norm(base)]
 VERB_PATTERN='(?:'+'|'.join(re.escape(x) for x in sorted(FORMS,key=len,reverse=True))+')'
 SUBJECT=r'[a-z]{1,24}(?: [a-z]{1,24}){0,5}'
 FOLLOW_PREFIX=r'^(?:peki ya|peki|ya|o zaman|bu durumda|yani),? '
@@ -51,6 +80,7 @@ class Query:
     target:Event|None
     explain_only:bool=False
     style:str|None=None
+    isolated:bool=False
 
 
 def _clean(text):
@@ -104,7 +134,28 @@ def parse_rule(text):
     return choices[0] if len(choices)==1 else None
 
 
-def parse_query(text,allow_follow=False):
+def _genitives(subject):
+    # Normalized exact candidates for an already supplied subject only.
+    stem=subject
+    if stem.endswith(('k','p','t')):
+        softened=stem[:-1]+{'k':'g','p':'b','t':'d'}[stem[-1]]
+    else:softened=stem
+    vowel=stem[-1] in 'aeiou'
+    tails=('nin','nun') if vowel else ('in','un')
+    return {base+suffix for base in (stem,softened) for suffix in tails}|({'suyun'} if stem=='su' else set())
+
+
+def _certainty_target(text,events):
+    m=re.fullmatch(r'(.+) kesin (?:mi|midir)',text)
+    if not m:return None
+    direct=_event(m[1])
+    if direct:return direct
+    options={e for e in events if (e.verb,e.positive) in NOMINAL
+             and any(m[1]==subject+' '+NOMINAL[e.verb,e.positive] for subject in _genitives(e.subject))}
+    return next(iter(options)) if len(options)==1 else None
+
+
+def parse_query(text,allow_follow=False,events=(),allow_open=False):
     text=_clean(text)
     if not text:return None
     if allow_follow:
@@ -115,19 +166,21 @@ def parse_query(text,allow_follow=False):
     # question mark. Ordinary assertions are never accepted as questions.
     text=text.rstrip(' ?.!')
     def target(t):
-        if t=='ne olur':return None,True
+        if t=='ne olur':return None,True,False
+        certain=_certainty_target(t,events)
+        if certain:return certain,True,True
         m=re.fullmatch(r'(.+) (?:mi|mu|midir|mudur)',t)
         event=_event(m[1]) if m else None
-        return event,event is not None
+        return event,event is not None,False
     choices=[]
     for conds,tail in _split_condition(re.sub(r'^(?:yalnizca|sadece) ','',text,count=1)):
-        event,ok=target(tail)
-        if ok:choices.append(Query(conds,event))
+        event,ok,certain=target(tail)
+        if ok:choices.append(Query(conds,event,isolated=certain))
     choices=list(dict.fromkeys(choices))
     if len(choices)==1:return choices[0]
     if choices:return None
-    event,ok=target(text)
-    return Query(None,event) if ok and event is not None else None
+    event,ok,certain=target(text)
+    return Query(None,event) if ok and (event is not None or allow_open) else None
 
 
 def parse_scenario(message):
@@ -135,8 +188,6 @@ def parse_scenario(message):
     # Multiple complete statements, one question; strictly bounded.
     parts=re.split(r'[.;]\s+',text)
     if not 2<=len(parts)<=10:return None
-    query=parse_query(parts[-1])
-    if not query or query.explain_only:return None
     facts=[];rules=[]
     for part in parts[:-1]:
         r=parse_rule(part)
@@ -145,8 +196,16 @@ def parse_scenario(message):
             event=_event(part)
             if not event:return None
             facts.append(event)
-    if not rules or (query.assumptions is None and not facts):return None
+    events=_events(tuple(facts),tuple(rules))
+    query=parse_query(parts[-1],events=events,allow_open=True)
+    if not query or query.explain_only or not rules or (query.assumptions is None and not facts):return None
     return tuple(facts),tuple(rules),query
+
+
+def _events(facts,rules):
+    events=set(facts)
+    for rule in rules:events.update((*rule.inputs,rule.output))
+    return events|{event.opposite() for event in events}
 
 
 def derive(rules,assumptions):
@@ -327,7 +386,7 @@ def _compact_unknown(target,rules,known,label,simple=False):
 
 
 def render(facts,rules,query,original):
-    assumptions=tuple(dict.fromkeys(facts+(query.assumptions or ())))
+    assumptions=tuple(dict.fromkeys((() if query.isolated else facts)+(query.assumptions or ())))
     known,conflicts=derive(rules,assumptions)
     label=_labels(original)
     quote=lambda e:_quote(label,e)
@@ -373,31 +432,73 @@ def render(facts,rules,query,original):
         answer='İki bilgi çelişiyor: '+quote(a)+' ve '+quote(a.opposite())+'. Bu nedenle kesin cevap veremeyiz.'
     elif query.style=='brief' and status=='derived':
         answer='Kurallara göre '+_join(quote(e) for e in derived)+'.'
+    if query.isolated and facts:
+        answer='Bu soruda yalnızca yeni varsayımı kullanıyoruz; önceki soruda verilen olayları ayrıca varsaymıyoruz. '+answer
     return dict(answer=answer,writes=False,web_search=False,reasoning_version='lesson39',
                 evidence_status='conditional_premise_inference',reasoning_status=status,
                 **({'presentation_version':'lesson40','presentation_style':query.style} if query.style else {}))
 
 
+def _advance(base,current):
+    if current.explain_only:
+        return Query(base.assumptions,base.target,True,current.style,base.isolated)
+    return Query(current.assumptions if current.assumptions is not None else base.assumptions,
+                 current.target,isolated=current.isolated if current.assumptions is not None else base.isolated)
+
+
+def _follow(text,events):
+    query=parse_query(text,allow_follow=True,events=events,allow_open=True)
+    if query and (query.explain_only or re.match(FOLLOW_PREFIX,_clean(text))):
+        return query
+    return None
+
+
+def _batch(message):
+    # A whole pasted chain must consist ONLY of valid questions. No partial
+    # execution, no splitting or dispatching arbitrary topics/actions.
+    if not isinstance(message,str) or not 0<len(message)<=240:return None
+    chunks=re.findall(r'[^?]+\?',message)
+    if not 2<=len(chunks)<=4 or ''.join(chunks).strip()!=message.strip():return None
+    chunks=[chunk.strip() for chunk in chunks]
+    scenario=parse_scenario(chunks[0])
+    if not scenario:return None
+    facts,rules,query=scenario
+    events=_events(facts,rules)
+    answers=[render(facts,rules,query,chunks[0])]
+    for text in chunks[1:]:
+        current=_follow(text,events)
+        if current is None:return None
+        query=_advance(query,current)
+        answers.append(render(facts,rules,query,message))
+    return facts,rules,query,answers
+
+
 def answer_conditional(message,history=None):
     scenario=parse_scenario(message)
     if scenario:return render(*scenario,message)
-    current=parse_query(message,allow_follow=True)
-    if not current:return None
-    # Bare queries are accepted only against an existing scenario, with an
-    # explicit followup marker or "Neden?". This preserves other routes.
-    if not current.explain_only and not re.match(FOLLOW_PREFIX,_clean(message)):return None
-    pending=[current];texts=[message]
+    batch=_batch(message)
+    if batch:
+        _,_,_,answers=batch
+        return dict(answers[-1],answer='\n\n'.join(f'{i}. {a["answer"]}' for i,a in enumerate(answers,1)),
+                    reasoning_version='lesson43',reasoning_batch_count=len(answers),
+                    reasoning_batch_statuses=[a['reasoning_status'] for a in answers])
+    if not _clean(message) or not (presentation_intent(message) or re.match(FOLLOW_PREFIX,_clean(message))):return None
+    pending=[message]
     for earlier in previous_questions(message,history,limit=8):
-        texts.append(earlier)
         scenario=parse_scenario(earlier)
+        if not scenario:
+            batch=_batch(earlier)
+            if batch:scenario=batch[:3]
         if scenario:
-            facts,rules,base=scenario
-            query=base
-            for old in reversed(pending):
-                if old.explain_only:continue
-                query=Query(old.assumptions if old.assumptions is not None else query.assumptions,old.target)
-            return render(facts,rules,Query(query.assumptions,query.target,current.explain_only,current.style),' '.join(reversed(texts)))
-        old=parse_query(earlier,allow_follow=True)
-        if not old or (not old.explain_only and not re.match(FOLLOW_PREFIX,_clean(earlier))):return None
-        pending.append(old)
+            facts,rules,query=scenario
+            events=_events(facts,rules)
+            for text in reversed(pending):
+                current=_follow(text,events)
+                if not current:return None
+                query=_advance(query,current)
+            return render(facts,rules,query,' '.join([earlier]+list(reversed(pending))))
+        # Stop at unrecognized turns. Certainty questions may need the
+        # scenario's vocabulary, so validate them in chronological replay.
+        if not _clean(earlier) or not (presentation_intent(earlier) or re.match(FOLLOW_PREFIX,_clean(earlier))):return None
+        pending.append(earlier)
     return None

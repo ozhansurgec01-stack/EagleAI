@@ -2410,6 +2410,9 @@ def hava_durumu_getir(mesaj):
 
 def doviz_arama_sorgusu(mesaj):
     """Döviz kuru sorularını arama motoru için net sorguya dönüştürür."""
+    from eagle_teacher.currency_intent import currency_quote_requested
+    if not currency_quote_requested(mesaj):
+        return mesaj
     metin = (mesaj or "").casefold().replace("\u0307", "").strip()
 
     para_birimleri = {
@@ -14043,6 +14046,16 @@ def sohbet():
         local_reasoning = local_response(mesaj, data.get("history", []))
         if local_reasoning is not None:
             return jsonify(local_reasoning)
+
+    # Mixed read-only questions are resolved independently before any
+    # legacy keyword/action routing. Reconstruct context from user text.
+    if not file_base64 and mesaj:
+        from eagle_teacher.batch import answer_batch, answer_batch_followup
+        multi = answer_batch(mesaj, data.get("history", []), math_answer=eagle_yerel_matematik)
+        if multi is None:
+            multi = answer_batch_followup(mesaj, data.get("history", []), math_answer=eagle_yerel_matematik)
+        if multi is not None:
+            return jsonify(multi)
 
     if not file_base64 and mesaj:
         from eagle_bilim_hesap import bilim_hesapla
