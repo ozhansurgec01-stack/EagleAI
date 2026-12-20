@@ -5,6 +5,17 @@ def answer_geometry(message):
     if not isinstance(message,str) or len(message)>160:
         return None
     s=message.strip().replace('İ','i').lower().translate(str.maketrans('ıçğöşü','icgosu'))
+    # Compose a count from a known polygon definition and a new quantity.
+    numbers={'iki':2,'uc':3,'dort':4,'bes':5,'alti':6,'yedi':7,'sekiz':8,'dokuz':9,'on':10}
+    group=re.fullmatch(r'(\d{1,6}|iki|uc|dort|bes|alti|yedi|sekiz|dokuz|on) (?:tane )?([a-z]+)(?:in|un)? toplam kac kenari var\??',s)
+    if group:
+        shape=group[2]
+        if shape not in SIDES:
+            shape=next((k for k in SIDES if shape in (k+'in',k+'un')),None)
+        if shape in SIDES:
+            n=int(group[1]) if group[1].isdigit() else numbers[group[1]]
+            sides=SIDES[shape]
+            return {'answer':f'Her şeklin {sides} kenarı vardır. {n} × {sides} = {n*sides} kenar eder (kenarlar ayrı ayrı sayıldığında).','web_search':False,'writes':False}
     m=re.fullmatch(r'(?:bir )?([a-z]+)in kac kenari var\??',s)
     if not m or m[1] not in SIDES:
         return None

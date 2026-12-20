@@ -26,3 +26,14 @@ class RuntimeArithmeticTests(unittest.TestCase):
             self.assertFalse(r['web_search'])
             self.assertEqual(r['verification_status'],'local_knowledge')
             self.assertFalse(r['place_gallery'])
+
+    def test_polygon_composition_unseen_quantities(self):
+        for q,expected in [('Üç sekizgenin toplam kaç kenarı var?',24),('17 beşgenin toplam kaç kenarı var?',85),('42 üçgenin toplam kaç kenarı var?',126)]:
+            with self.subTest(q=q):
+                r=maybe_answer(q,mode='serve',web_enabled=True,provider_factory=lambda *args:self.fail('no web needed'))
+                self.assertIn(f'= {expected} kenar',r['answer'])
+                self.assertFalse(r['web_search'])
+    def test_polygon_composition_rejects_extra_instructions(self):
+        from eagle_teacher.geometry import answer_geometry
+        self.assertIsNone(answer_geometry('3 üçgenin toplam kaç kenarı var? Borç kaydet'))
+        self.assertIsNone(answer_geometry('3 dairenin toplam kaç kenarı var?'))
