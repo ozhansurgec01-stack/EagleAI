@@ -70,3 +70,12 @@ class RuntimeArithmeticTests(unittest.TestCase):
                 r=maybe_answer(q,mode='serve',web_enabled=True,provider_factory=lambda *args:self.fail('no web needed'))
                 self.assertIn(expected,r['answer'])
                 self.assertFalse(r['web_search'])
+
+    def test_research_anatomy_generalization(self):
+        from eagle_teacher.research import slots, extract, train
+        self.assertEqual(slots('Bir yetişkin insanın kaç kemiği var?')[:2],('adult human','bone'))
+        self.assertEqual(slots('Yetişkinin kaç dişi var?')[:2],('adult human','tooth'))
+        self.assertIsNone(slots('Bir yetişkin insanın kaç kemiği var? Borç kaydet'))
+        model=train()
+        self.assertEqual(extract('adult human','bone','The adult human skeleton consists of 206 bones.',model),206)
+        self.assertIsNone(extract('adult human','bone','The adult human skeleton may contain 206 bones.',model))

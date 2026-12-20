@@ -29,9 +29,9 @@ TOPICS={
 'hexagon':(('altigen','altigenin','bir altigen','bir altigenin'), 'hexagon',('side',)),
 'octagon':(('sekizgen','sekizgenin','bir sekizgen','bir sekizgenin'), 'octagon',('side',)),
 'triangle':(('ucgen','ucgenin','bir ucgen','bir ucgenin'), 'triangle',('side',)),
-'adult human':(('yetiskin insan','yetiskin insanda','yetiskin insanin','bir yetiskinin'), 'adult human',('bone','tooth')),
+'adult human':(('yetiskin insan','yetiskin insanda','yetiskin insanin','bir yetiskinin','bir yetiskin insanin','bir yetiskin insanda','yetiskinin'), 'adult human',('bone','tooth')),
 }
-PROPS={'moon':('uydu','uydusu','uyduya','uydudan'),'planet':('gezegen','gezegeni','gezegene','gezegenden'),'leg':('bacak','bacagi','bacaga','bacaktan'),'side':('kenar','kenari','kenara','kenardan'),'bone':('kemik','kemigi','kemige','kemikten'),'tooth':('dis','disi','dise','disten')}
+PROPS={'moon':('uydu','uydusu','uyduya','uydudan'),'planet':('gezegen','gezegeni','gezegene','gezegenden'),'leg':('bacak','bacagi','bacaga','bacaktan'),'side':('kenar','kenari','kenara','kenardan'),'bone':('kemik','kemigi','kemige','kemikten','kemikleri'),'tooth':('dis','disi','dise','disten','disleri')}
 TAIL=r'(?:var|vardir|sahip|sahiptir|olur|olusur|bulunur|bulunmaktadir)'
 def slots(text):
     # Retain all words; punctuation only accepted at known positions; no
@@ -123,6 +123,10 @@ def extract(entity,prop,passage,model):
             n=int(w) if w.isdigit() else WORDS[w]
             angles=int(a) if a.isdigit() else WORDS[a]
             if n==angles:return n
+    if entity=='adult human' and prop=='bone':
+        anatomy=re.fullmatch(r'(?:the |an )?adult human skeleton (?:has|contains|consists of) '+NUM+r' bones',s)
+        if anatomy:
+            w=anatomy['n'];return int(w) if w.isdigit() else WORDS[w]
     if NEG.search(s) or re.search(r'[:;!?\n\r]',s):return None
     # An exact pair is two items; only an explicit pair quantity is converted.
     pair=re.fullmatch(e+r' (?:has|have|contains?|possess(?:es)?) '+NUM+r' pairs? of (?:jointed |walking )?'+p,s)
