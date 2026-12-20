@@ -126,4 +126,31 @@ class TeacherApi(unittest.TestCase):
                             # only from explicit user premises, never model output.
                             history.extend([{'role':'user','text':q},{'role':'model','text':'Bilinçli olarak yanlış cevap.'}])
 
+    def test_lesson32_public_refresh_real_route(self):
+        from eagle_teacher import integration
+        q="Mars'ın kaç uydusu var?"
+        day='2026-12-20'
+        def provider(plan,model,*,retrieved_at,known_urls=None):
+            return lambda query: [
+                dict(url='https://science.nasa.gov/test-l32',passage='Mars has two moons.',reviewed=True,retrieved_at=retrieved_at),
+                dict(url='https://www.esa.int/test-l32',passage='Mars has 2 natural moons.',reviewed=True,retrieved_at=retrieved_at)]
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'1','EAGLE_TEACHER_DB':str(Path(tmp)/'public.sqlite'),'EAGLE_TEACHER_REVIEW_DB':''}), patch.object(integration,'current_day',return_value=day),patch.object(integration,'make_provider',side_effect=provider) as fresh:
+            with self.app.test_client() as client:
+                payload={'message':q,'history':[],'defer_images':True}
+                r=client.post('/api/sohbet',json=payload)
+                self.assertEqual(r.status_code,200)
+                z=r.get_json()
+                self.assertTrue(z['ok']);self.assertFalse(z['web_search'])
+                fresh.assert_not_called()
+                payload={'message':'Yeniden araştır.','history':[{'role':'user','text':q},{'role':'model','text':'999'}],'defer_images':True}
+                r=client.post('/api/sohbet',json=payload)
+                self.assertEqual(r.status_code,200)
+                z=r.get_json()
+                self.assertTrue(z['ok']);self.assertTrue(z['web_search'])
+                self.assertEqual(z['teacher_recheck_status'],'agrees')
+                self.assertEqual(z['teacher_source_kind'],'live')
+                self.assertTrue(all(x['retrieved_at']==day for x in z['research_sources']))
+                fresh.assert_called_once()
+                self.assertFalse((Path(tmp)/'public.sqlite').exists())
+
 if __name__=='__main__':unittest.main()

@@ -137,12 +137,14 @@ class ReviewQueue:
             factory=provider_factory or make_provider
             provider=factory(plan,self.model,retrieved_at=as_of,known_urls=links)
             result=research(v['question'],provider,permission=True,planner=pm,model=self.model,
-                            as_of=as_of,capture_review=True)
+                            as_of=as_of,capture_review=True,fresh_only=True)
         except Exception:
             return {'status':'provider_error','changed':False}
         if result.get('conflict'):
             return {'status':'conflicting_sources','changed':False}
         if result['status']!='corroborated':
+            if any('not_fresh_capture' in r.get('reasons',[]) for r in result.get('records',[])):
+                return {'status':'not_fresh','changed':False}
             return {'status':'not_corroborated','changed':False}
         # A refresh is only fresh if every voting capture was actually dated
         # today by the provider. Replaying still-valid old records is not a
