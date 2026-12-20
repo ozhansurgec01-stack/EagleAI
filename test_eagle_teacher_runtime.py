@@ -44,7 +44,7 @@ class TeacherRuntime(unittest.TestCase):
     def test_history_only_public_recheck_no_network(self):
         h=[{'role':'user','text':Q},{'role':'assistant','text':'Mars has 900 moons.'}]
         z=self.call('Neden?',history=h,web_enabled=True,provider_factory=lambda *x:self.fail('no network'))
-        self.assertTrue(z['teacher_followup']);self.assertIn(': 2 ',z['answer']);self.assertNotIn('900',z['answer'])
+        self.assertTrue(z['teacher_followup']);self.assertIn('Phobos',z['answer']);self.assertIn('Deimos',z['answer']);self.assertNotIn('900',z['answer']);self.assertNotIn('Mars: 2',z['answer']);self.assertFalse(z['place_gallery'])
     def test_invalid_history_bypass(self):
         for h in ([],[{'role':'user','text':'Erhan borcu ne kadar?'},{'role':'assistant','text':'X'}],[{'role':'user','text':Q},{'role':'user','text':'Başka konu'}]):
             self.assertIsNone(self.call('Neden?',history=h))

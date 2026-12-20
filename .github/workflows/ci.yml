@@ -9,6 +9,7 @@ on:
       - main
       - fix/general-research-quality-v5
       - training/lesson-27-reasoning
+      - training/lesson-28-response-quality
 
 permissions:
   contents: read

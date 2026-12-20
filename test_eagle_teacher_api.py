@@ -19,7 +19,7 @@ class TeacherApi(unittest.TestCase):
                 r=client.post('/api/sohbet',json={'message':q});self.assertEqual(r.status_code,200)
                 z=r.get_json();self.assertTrue(z['ok']);self.assertEqual(z['research_status'],'teacher_cached_corroboration');self.assertIn(': 2 ',z['answer']);self.assertFalse(z['web_search']);self.assertEqual(z['media_images'],{'images':[]})
                 r=client.post('/api/sohbet',json={'message':'Neden?','history':[{'role':'user','content':q},{'role':'assistant','content':'untrusted prior answer'}]})
-                self.assertEqual(r.status_code,200);self.assertTrue(r.get_json()['teacher_followup']);self.assertIn(': 2 ',r.get_json()['answer'])
+                self.assertEqual(r.status_code,200);self.assertTrue(r.get_json()['teacher_followup']);self.assertIn('Phobos',r.get_json()['answer']);self.assertIn('Deimos',r.get_json()['answer']);self.assertNotIn('Mars: 2',r.get_json()['answer']);self.assertFalse(r.get_json()['place_gallery']);self.assertEqual(r.get_json()['verification_status'],'two_publisher_count_agreement')
                 self.assertFalse((Path(d)/'public.sqlite').exists())
 
     def test_existing_math_priority_even_when_serve(self):

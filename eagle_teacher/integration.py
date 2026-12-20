@@ -16,6 +16,11 @@ from .local_arithmetic import answer_arithmetic
 from .geometry import answer_geometry
 from .facts import answer_fact
 from .explanation import answer_why
+from .order_language import answer_order
+from .category_language import answer_category
+from .causal_language import answer_causal
+from .verify_language import answer_verify
+from .context_arithmetic import answer_context_arithmetic
 
 ROOT=Path(__file__).resolve().parent
 LABELS={'mars':'Mars','mercury':'Merkür','venus':'Venüs','solar system':'Güneş Sistemi','insect':'Tipik yetişkin böcek','spider':'Tipik örümcek','hexagon':'Altıgen','octagon':'Sekizgen','triangle':'Üçgen','adult human':'Tipik yetişkin insan'}
@@ -61,11 +66,11 @@ def _answer(p,z,source_kind,used_live):
         seen.add(r['url']);sources.append({'id':len(sources)+1,'title':r['publisher'],'url':r['url'],'domain':urlsplit(r['url']).hostname,'source_type':'live_publisher_policy' if used_live else 'reviewed_capture','independently_verified':False})
     if len({x['title'] for x in sources})<2:return _uncertain('insufficient',used_live)
     line+='\nKaynaklar: '+', '.join(dict.fromkeys(x['title'] for x in sources))+'.'
-    return {'ok':True,'answer':line,'eagle_direct':True,'web_search':used_live,'teacher_mode':'serve','research_status':'teacher_publisher_corroboration' if used_live else 'teacher_cached_corroboration','research_sources':sources,'verification_status':'two_publisher_count_agreement','event_verified':False,'teacher_source_kind':source_kind,'place_gallery':True,'media_images':{'images':[]}}
+    return {'ok':True,'answer':line,'eagle_direct':True,'web_search':used_live,'teacher_mode':'serve','research_status':'teacher_publisher_corroboration' if used_live else 'teacher_cached_corroboration','research_sources':sources,'verification_status':'two_publisher_count_agreement','event_verified':False,'teacher_source_kind':source_kind,'place_gallery':False,'media_images':{'images':[]}}
 def _uncertain(reason,used_live=False):
     text='Bu soruyu iki farklı, uygun yayıncıdan doğrulayamadım. Kesin bir sayı vermiyorum.'
     if reason=='review_required':text='Önceden öğrenilen bu bilgi yeniden inceleme gerektiriyor. Kesin bir sayı vermiyorum.'
-    return {'ok':False,'answer':text,'error':text,'eagle_direct':True,'web_search':used_live,'teacher_mode':'serve','research_status':'teacher_uncertain','research_sources':[],'verification_status':'unverified','event_verified':False,'place_gallery':True,'media_images':{'images':[]}}
+    return {'ok':False,'answer':text,'error':text,'eagle_direct':True,'web_search':used_live,'teacher_mode':'serve','research_status':'teacher_uncertain','research_sources':[],'verification_status':'unverified','event_verified':False,'place_gallery':False,'media_images':{'images':[]}}
 
 
 def _history_field(row):
@@ -131,14 +136,14 @@ def _first_planet(message,history):
         if not isinstance(q,str) or len(q)>240:continue
         slot=engine.slots(q)
         if slot and slot[0] in ('mars','venus','mercury'):
-            return dict(ok=True,answer=f'Bana ulaşan sohbet geçmişindeki tanıdığım gezegen sorularının ilki {LABELS[slot[0]]} hakkındaydı.',eagle_direct=True,web_search=False,teacher_mode='serve',teacher_context=True)
+            return dict(ok=True,answer=f'Bana ulaşan sohbet geçmişindeki tanıdığım gezegen sorularının ilki {LABELS[slot[0]]} hakkındaydı.',eagle_direct=True,web_search=False,teacher_mode='serve',teacher_context=True,place_gallery=False,media_images={'images':[]})
     return dict(ok=False,answer='Bana ulaşan sohbet geçmişinde hangi gezegeni ilk sorduğunu belirleyemedim.',eagle_direct=True,web_search=False,teacher_mode='serve',teacher_context=True)
 
 def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db_path=None,provider_factory=None):
     mode=os.getenv('EAGLE_TEACHER_MODE','off') if mode is None else mode
     if mode not in ('shadow','serve'):return None
     if not isinstance(message,str) or len(message)>240:return None
-    local=answer_arithmetic(message)
+    local=answer_arithmetic(message) or answer_context_arithmetic(message,history) or answer_order(message) or answer_category(message) or answer_causal(message) or answer_verify(message)
     if local is None and not engine.slots(message):
         local=answer_geometry(message) or answer_fact(message)
     if local is not None:
@@ -146,6 +151,7 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
         return dict(ok=True,answer=local['answer'],eagle_direct=True,web_search=False,teacher_mode='serve',research_status='local_answer',research_sources=[],verification_status='local_knowledge',event_verified=False,place_gallery=False,media_images={'images':[]})
     context=_first_planet(message,history)
     if context is not None:return context if mode=='serve' else None
+    original_message=message
     proposed=engine.claim_question(message)
     if proposed:message,claim=proposed
     else:claim=None
@@ -172,19 +178,25 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
     # Do not silently bypass a conflicting/failed ledger with the bundled seed.
     try:z,kind=_cached(message,p,day,pm,em,database)
     except (OSError,ValueError,KeyError,TypeError,sqlite3.Error):z,kind={'status':'review_required'},'ledger'
+    # Stable anatomy is local knowledge, not a claim of publisher verification.
+    # Only use it for an ordinary question with no reviewed evidence or conflict.
+    if mode=='serve' and kind=='seed' and not followup and claim is None and not context_switch and (p['entity'],p['property'])==('adult human','bone') and z.get('status')=='uncertain' and not z.get('records') and not z.get('conflict'):
+        local=answer_fact(message)
+        if local is not None:
+            return dict(ok=True,answer=local['answer'],eagle_direct=True,web_search=False,teacher_mode='serve',research_status='local_answer',research_sources=[],verification_status='local_knowledge',event_verified=False,place_gallery=False,media_images={'images':[]})
     used_live=False
     web_enabled=os.getenv('EAGLE_TEACHER_WEB','0')=='1' if web_enabled is None else web_enabled is True
     if mode=='shadow':
         # Shadow is strictly local/cache-only, doesn't change the old response.
         print('[EagleTeacher shadow] '+str(z.get('status','unknown')),flush=True)
         return None
-    if followup=='why' and z.get('status') in ('corroborated','remembered_verified'):
+    if followup=='why' and norm(original_message).strip().rstrip('?.!') in ('neden','niye') and z.get('status') in ('corroborated','remembered_verified'):
         topic={('mars','moon'):'mars_moons',('octagon','side'):'octagon_sides'}.get((p['entity'],p['property']))
         if topic:
             local=answer_why('Neden?',{'topic':topic,'ambiguous':False})
             answer=_answer(p,z,kind,False)
             if answer.get('ok'):
-                answer['answer']=local['answer']+' '+answer['answer']
+                answer['answer']=local['answer']
                 answer['teacher_followup']=True
                 answer['teacher_followup_kind']='why'
                 return answer

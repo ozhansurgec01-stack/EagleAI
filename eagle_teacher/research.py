@@ -29,9 +29,9 @@ TOPICS={
 'hexagon':(('altigen','altigenin','bir altigen','bir altigenin'), 'hexagon',('side',)),
 'octagon':(('sekizgen','sekizgenin','bir sekizgen','bir sekizgenin'), 'octagon',('side',)),
 'triangle':(('ucgen','ucgenin','bir ucgen','bir ucgenin'), 'triangle',('side',)),
-'adult human':(('yetiskin insan','yetiskin insanda','yetiskin insanin','bir yetiskinin'), 'adult human',('bone','tooth')),
+'adult human':(('yetiskin insan','yetiskin insanda','yetiskin insanin','bir yetiskinin','bir yetiskin insanin','bir yetiskin insanda','yetiskinin'), 'adult human',('bone','tooth')),
 }
-PROPS={'moon':('uydu','uydusu','uyduya','uydudan'),'planet':('gezegen','gezegeni','gezegene','gezegenden'),'leg':('bacak','bacagi','bacaga','bacaktan'),'side':('kenar','kenari','kenara','kenardan'),'bone':('kemik','kemigi','kemige','kemikten'),'tooth':('dis','disi','dise','disten')}
+PROPS={'moon':('uydu','uydusu','uyduya','uydudan'),'planet':('gezegen','gezegeni','gezegene','gezegenden'),'leg':('bacak','bacagi','bacaga','bacaktan'),'side':('kenar','kenari','kenara','kenardan'),'bone':('kemik','kemigi','kemige','kemikten','kemikleri'),'tooth':('dis','disi','dise','disten','disleri')}
 TAIL=r'(?:var|vardir|sahip|sahiptir|olur|olusur|bulunur|bulunmaktadir)'
 def slots(text):
     # Retain all words; punctuation only accepted at known positions; no
@@ -123,6 +123,11 @@ def extract(entity,prop,passage,model):
             n=int(w) if w.isdigit() else WORDS[w]
             angles=int(a) if a.isdigit() else WORDS[a]
             if n==angles:return n
+            return None
+    if entity=='adult human' and prop=='bone':
+        anatomy=re.fullmatch(r'(?:the |an )?adult human skeleton (?:has|contains|consists of) '+NUM+r' bones',s)
+        if anatomy:
+            w=anatomy['n'];return int(w) if w.isdigit() else WORDS[w]
     if NEG.search(s) or re.search(r'[:;!?\n\r]',s):return None
     # An exact pair is two items; only an explicit pair quantity is converted.
     pair=re.fullmatch(e+r' (?:has|have|contains?|possess(?:es)?) '+NUM+r' pairs? of (?:jointed |walking )?'+p,s)
@@ -135,12 +140,15 @@ def extract(entity,prop,passage,model):
             e+r' (?:is|are) (?:a |an )?'+NUM+r'-sided polygons?(?: \(a flat shape with straight sides\))?',
             r'the regular '+re.escape(entity)+r' is the regular polygon with '+NUM+r' sides(?:, as illustrated above)?',
             e+r' (?:has|have) '+NUM+r' straight sides',
-            e+r' (?:has|have) '+NUM+r' sides and (?:\d{1,4}|'+ '|'.join(WORDS)+r') angles',
+            e+r' (?:has|have) '+NUM+r' sides and (?P<angles>\d{1,4}|'+ '|'.join(WORDS)+r') angles',
         )
         for f in patterns:
             shape=re.fullmatch(f,s)
             if shape:
-                w=shape['n'];return int(w) if w.isdigit() else WORDS[w]
+                w=shape['n'];n=int(w) if w.isdigit() else WORDS[w]
+                angles=shape.groupdict().get('angles')
+                if angles is not None and n!=(int(angles) if angles.isdigit() else WORDS[angles]):return None
+                return n
     # Explicit relative-clause taxonomic definition. No generic noun skipping.
     if entity=='spider':
         s=re.sub(r'^spiders are a group of arachnids that have ', 'spiders have ',s)
@@ -174,10 +182,10 @@ def reconcile(p,rows,model,*,as_of):
     if p.get('status')!='planned':return dict(status=p.get('status','unsupported'),value=None,records=[],changed=False)
     try:today=date.fromisoformat(as_of)
     except (ValueError,TypeError):return dict(status='uncertain',value=None,records=[],changed=False)
-    votes=defaultdict(set);records=[];seen=set()
+    votes=defaultdict(set);records=[];seen=set();numeric_seen=set();publisher_values=defaultdict(set)
     for r in rows[:40]:
         if not isinstance(r,dict):continue
-        url=r.get('url');text=r.get('passage');g=trusted_group(url);why=[];value=None
+        url=r.get('url');text=r.get('passage');g=trusted_group(url);why=[];value=None;similar_numeric_excerpt=False
         if not g:why.append('unknown_publisher')
         if r.get('reviewed') is not True:why.append('not_reviewed')
         # Verification date is retrieval observation, NOT publication date.
@@ -189,13 +197,17 @@ def reconcile(p,rows,model,*,as_of):
             if value is None:why.append('no_exact_count')
             else:
                 fingerprint=' '.join(text.lower().strip().rstrip('.').split())
+                numeric_fingerprint=re.sub(r'\b(?:'+ '|'.join(WORDS)+r')\b',lambda m:str(WORDS[m[0]]),fingerprint)
+                similar_numeric_excerpt=numeric_fingerprint in numeric_seen and fingerprint not in seen
+                numeric_seen.add(numeric_fingerprint)
                 if fingerprint in seen:why.append('duplicate_excerpt')
-                else:seen.add(fingerprint);votes[value].add(g)
-        records.append(dict(url=url,publisher=g,value=value,reasons=why))
+                else:seen.add(fingerprint);votes[value].add(g);publisher_values[g].add(value)
+        records.append(dict(url=url,publisher=g,value=value,reasons=why,similar_numeric_excerpt=similar_numeric_excerpt))
     conflict=len(votes)>1
+    conflicting_publishers=sorted(g for g,values in publisher_values.items() if len(values)>1)
     confirmed=[v for v,gs in votes.items() if len(gs)>=2]
     answer=confirmed[0] if len(confirmed)==1 and not conflict else None
-    return dict(status='corroborated' if answer is not None else 'uncertain',value=answer,conflict=conflict,groups={str(v):sorted(gs) for v,gs in votes.items()},records=records,changed=False,
+    return dict(status='corroborated' if answer is not None else 'uncertain',value=answer,conflict=conflict,conflicting_publishers=conflicting_publishers,groups={str(v):sorted(gs) for v,gs in votes.items()},records=records,changed=False,
                 qualifier='typical adult anatomy' if p['entity']=='insect' else 'public stable count')
 
 def retry_plan(model,question,*,permission=False):
@@ -214,9 +226,20 @@ def research(question,provider,*,permission=False,planner=None,model=None,as_of)
             if isinstance(got,list):rows.extend(got[:12])
             else:errors.append('invalid_response')
         except Exception:errors.append('provider_error')
-    for q in p['queries'][:2]:collect(q)
-    z=reconcile(p,rows,em,as_of=as_of)
+    # Stop as soon as credible evidence conflicts or independently agrees.
+    for q in p['queries'][:2]:
+        collect(q)
+        z=reconcile(p,rows,em,as_of=as_of)
+        if z.get('conflict') or z['status']=='corroborated':
+            break
     # No majority-shopping when credible sources already disagree.
     if z['status']=='uncertain' and not z.get('conflict'):
-        collect(p['queries'][2]);z=reconcile(p,rows,em,as_of=as_of)
+        # Target the missing independent publisher, not the preferred number.
+        groups={g for gs in z.get('groups',{}).values() for g in gs}
+        q=p['queries'][2]
+        if len(groups)==1:
+            known=next(iter(groups))
+            domains=sorted(h for h,g in HOSTS.items() if g==known)
+            q+=' '+ ' '.join('-site:'+h for h in domains)
+        collect(q);z=reconcile(p,rows,em,as_of=as_of)
     return dict(plan=p,provider_calls=len(calls),queries_used=calls,provider_errors=errors,**z)
