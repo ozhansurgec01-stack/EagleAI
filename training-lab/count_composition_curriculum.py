@@ -1,0 +1,66 @@
+"""Synthetic contrastive examples for definitions, pairs, and qualifiers.
+No actual public answers or fixture entity names are training data.
+"""
+EXACT=[
+'The mechanical frame has three pairs of jointed supports.',
+'The tool has two pairs of handles.',
+'The cabinet has four pairs of hinges.',
+'The circuit contains five pairs of wires.',
+'The box has four pairs of clips.',
+'The model has one pair of wheels.',
+'The cabinet has three pairs of shelves.',
+'The harness has two pairs of loops.',
+'A shape called a trigon has three straight edges.',
+'A nonagon is a nine-sided polygon.',
+'A decagon is a ten-sided polygon.',
+'A shape marker is a four-sided figure.',
+'A dodecagon is a twelve-sided polygon.',
+'A heptagon is a 7-sided polygon.',
+'The sample polygon is a five-sided figure.',
+'The model is a ten-sided polygon.',
+'The clips have four legs, so they are stable.',
+'The frames have six supports, so they can stand.',
+'The loose tools have three handles, so they are not identical.',
+'The devices have two ports, so they are different.',
+'The objects are a group of instruments that have four keys, two dials, and a case.',
+'The parts are a group of components that have six pins and a shield.',
+'The packages are a group of containers that have three compartments, two labels, and a lid.',
+'The toy machines have two sets of three gears.',
+]
+UNCERTAIN=[
+'The frame may have three pairs of supports.',
+'The tool has two or three pairs of handles.',
+'The cabinet has about four pairs of hinges.',
+'The circuit has at least five pairs of wires.',
+'The box has four pairs of clips, but this is unconfirmed.',
+'The model used to have one pair of wheels.',
+'The cabinet might have three pairs of shelves.',
+'The harness has no more than two pairs of loops.',
+'The shape is perhaps a three-sided figure.',
+'A nonagon is said to be a nine-sided polygon.',
+'The figure may be a ten-sided polygon.',
+'The symbol is roughly a four-sided figure.',
+'The diagram is not a twelve-sided polygon.',
+'The drawing is either a 7-sided polygon or a 9-sided polygon.',
+'Some models are five-sided figures.',
+'The model was formerly a ten-sided polygon.',
+'The clips may have four legs, so they could be stable.',
+'The frames reportedly have six supports.',
+'The tools have about three handles.',
+'The devices have two ports, but this is false.',
+'The objects allegedly have four keys, two dials, and a case.',
+'The parts have between four and six pins.',
+'The packages have three or four compartments.',
+'The machines have two sets of roughly three gears.',
+]
+OTHER=[
+'The frame has jointed supports.','The cabinet has hinges.','The tool has handles.','The circuit contains wires.',
+'The shape has straight edges.','The polygon has sides.','The model has wheels.','The clips have legs.',
+'The device is a different shape.','The object has keys and dials.','The parts have shields.','The packages have compartments.',
+]
+TRAIN=[(s,k) for k,rows in [('exact',EXACT),('uncertain',UNCERTAIN),('other',OTHER)] for s in rows]
+FRESH=[
+('The terminal has four pairs of sockets.','exact'),('The illustrated figure is an eleven-sided polygon.','exact'),('The assemblies are a group of units that have three rails and two clamps.','exact'),('The model has two pairs of handles.','exact'),
+('The terminal has about four pairs of sockets.','uncertain'),('The figure may be an eleven-sided polygon.','uncertain'),('The assemblies allegedly have three rails.','uncertain'),('The model has two or three pairs of handles.','uncertain'),
+('The terminal has sockets.','other'),('The figure is a polygon.','other'),('The assemblies are units.','other'),('The model has handles.','other'),
+]
