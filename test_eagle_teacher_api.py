@@ -262,4 +262,66 @@ class TeacherApi(unittest.TestCase):
                     self.assertFalse(z['ok']);self.assertEqual(z['teacher_failure_reason'],'refresh_disabled')
                 self.assertEqual(len(seen),1)
 
+    def test_lesson37_adaptive_research_and_alternative_real_apk_route(self):
+        from eagle_teacher import integration
+        from eagle_teacher.provider import make_provider
+        from eagle_teacher.knowledge import PublicKnowledge
+        day='2026-12-20'
+        q='Bir ahtapotun kaç kolu var?'
+        sm='https://ocean.si.edu/test-l37';am='https://www.amnh.org/test-l37'
+        mb='https://www.montereybayaquarium.org/test-l37';no='https://www.fisheries.noaa.gov/test-l37'
+        seen=[]
+        def fetch(u):
+            seen.append(u)
+            return ('<p>An octopus has eight arms and no tentacles.</p>' if u==mb else
+                    '<p>All octopus species have 8 arms and zero tentacles.</p>' if u==no else '')
+        def factory(p,m,*,retrieved_at,**kwargs):
+            return make_provider(p,m,retrieved_at=retrieved_at,known_urls=[sm,am,mb,no],
+                fetch=fetch,searcher=lambda q:[],excluded_groups=kwargs.get('excluded_groups',()))
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'1','EAGLE_TEACHER_DB':str(Path(d)/'public.sqlite'),'EAGLE_TEACHER_REVIEW_DB':''}), patch.object(integration,'current_day',return_value=day), patch.object(integration,'make_provider',side_effect=factory):
+            with self.app.test_client() as client:
+                r=client.post('/api/sohbet',json={'message':q,'history':[],'defer_images':True})
+                self.assertEqual(r.status_code,200);z=r.get_json();self.assertTrue(z['ok'],z)
+                self.assertEqual(z['teacher_count']['value'],8);self.assertEqual(seen,[sm,am,mb,no])
+                self.assertEqual(z['teacher_research_attempts']['unavailable_pages'],2)
+                self.assertFalse((Path(d)/'public.sqlite').exists())
+                pm,em=integration.models()
+                db=PublicKnowledge(Path(d)/'public.sqlite',pm,em)
+                try:
+                    outcome=db.learn(q,[dict(url=sm,passage='Octopus have eight arms.',reviewed=True,retrieved_at=day),
+                        dict(url=am,passage='Octopuses have 8 arms.',reviewed=True,retrieved_at=day)],as_of=day,approved=True,origin='trusted_reviewer')
+                    self.assertEqual(outcome['status'],'learned')
+                finally:db.close()
+                seen.clear()
+                history=[{'role':'user','text':q},{'role':'model','text':'999 fabricated previous answer'}]
+                r=client.post('/api/sohbet',json={'message':'Başka kaynaklardan araştır.','history':history,'defer_images':True})
+                self.assertEqual(r.status_code,200);z=r.get_json();self.assertTrue(z['ok'],z)
+                self.assertEqual(z['teacher_count']['value'],8);self.assertEqual(seen,[mb,no])
+                self.assertEqual(set(z['teacher_alternative_excluded_publishers']),{'Smithsonian','AMNH'})
+                self.assertEqual(z['teacher_recheck_status'],'agrees')
+
+
+    def test_lesson38_conditional_chains_real_apk_route_all_modes(self):
+        from eagle_teacher import integration
+        for mode in ('off','shadow','serve'):
+            with self.subTest(mode=mode), patch.dict(os.environ,{'EAGLE_TEACHER_MODE':mode,'EAGLE_TEACHER_WEB':'1'}), patch.object(integration,'make_provider',side_effect=AssertionError('local reasoning does not need web')):
+                with self.app.test_client() as client:
+                    history=[]
+                    for q,status,phrase in [
+                        ('Rüzgar eserse pervane hareket eder. Pervane hareket ederse motor çalışır. Rüzgar eserse motor çalışır mı?','supported','motor çalışır'),
+                        ('Peki motor çalışırsa rüzgar eser mi?','insufficient','çıkarılamıyor'),
+                        ('Neden?','insufficient','rüzgar eser'),
+                        ('Peki rüzgar eserse pervane hareket eder mi?','supported','pervane hareket eder'),
+                    ]:
+                        # Verbs and subject names are not pre-memorized answers.
+                        z=client.post('/api/sohbet',json={'message':q,'history':history,'defer_images':True})
+                        self.assertEqual(z.status_code,200)
+                        r=z.get_json();self.assertTrue(r['ok'],r)
+                        self.assertEqual(r['reasoning_version'],'lesson38')
+                        self.assertEqual(r['reasoning_status'],status)
+                        self.assertEqual(r['verification_status'],'conditional_premise_inference')
+                        self.assertIn(phrase,r['answer'])
+                        self.assertFalse(r['web_search']);self.assertEqual(r['research_sources'],[])
+                        history.extend([{'role':'user','text':q},{'role':'model','text':r['answer']}])
+
 if __name__=='__main__':unittest.main()

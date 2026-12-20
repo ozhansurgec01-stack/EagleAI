@@ -7,7 +7,7 @@ from urllib.error import HTTPError
 from html.parser import HTMLParser
 import re
 from urllib.request import Request, build_opener, HTTPRedirectHandler
-from .research import trusted_group,extract,HOSTS,independent_retry_query
+from .research import trusted_group,scoped_group,extract,HOSTS,independent_retry_query
 from .research_topics import urls_for
 
 MAX_BYTES=3_000_000
@@ -105,13 +105,13 @@ def discovery_urls(plan):
     # Try distinct publishers first, then additional pages.
     first=[];rest=[];groups=set()
     for url in urls:
-        group=trusted_group(url)
+        group=scoped_group(url,plan.get('entity'),plan.get('property'))
         if not group:continue
         (rest if group in groups else first).append(url)
         groups.add(group)
     return list(dict.fromkeys(first+rest))
 
-def make_provider(plan,model,*,retrieved_at,searcher=None,fetch=None,budget=24.0,known_urls=None,diagnostic=False):
+def make_provider(plan,model,*,retrieved_at,searcher=None,fetch=None,budget=24.0,known_urls=None,diagnostic=False,excluded_groups=()):
     """Only policy-approved publishers and exact full sentences cast votes.
     No captured text, PDF, cross-publisher redirects or auto-persistence.
     Best-effort deadline cannot interrupt a running helper.
@@ -125,57 +125,89 @@ def make_provider(plan,model,*,retrieved_at,searcher=None,fetch=None,budget=24.0
         variant=independent_retry_query(plan,group)
         if variant:allowed[variant]=(2,group)
     seen=set();used_slots=set();remaining=6;deadline=time.monotonic()+budget
+    # This state belongs to one research request only. Never store failures
+    # globally or turn temporary reachability into a permanent blacklist.
+    attempts={};evidence_groups=set()
+    excluded_groups=frozenset(g for g in excluded_groups if g in HOSTS.values())
+    stats=dict(pages_attempted=0,unavailable_pages=0,pages_without_exact_evidence=0,
+               pages_with_exact_evidence=0,search_calls=0)
+    entity,prop=plan.get('entity'),plan.get('property')
+    def report():
+        return dict(stats,publisher_groups_attempted=sorted(attempts),
+                    groups_with_exact_evidence=sorted(evidence_groups),
+                    page_budget=6,budget_exhausted=remaining<=0 or time.monotonic()>=deadline)
     def provider(q):
         nonlocal remaining
         if q not in allowed or remaining<=0 or time.monotonic()>=deadline:return []
         index,excluded=allowed[q]
         if index in used_slots:return []
         used_slots.add(index)
-        # Reserve capacity for later attempts instead of spending every
-        # request on the first publisher or the first search result page.
+        # Keep two page slots for each remaining query.
         quota=max(0,remaining-2*max(0,2-index))
         if quota<=0:return []
-        out=[];per_group={}
-        def read(rows):
+        out=[]
+        def available(rows,*,fresh_only=False):
+            valid=[];queued=set()
+            for order,r in enumerate(rows):
+                if not isinstance(r,dict):continue
+                url=r.get('url');group=scoped_group(url,entity,prop)
+                if not group or group==excluded or group in excluded_groups or url in seen or url in queued:continue
+                if attempts.get(group,0)>=2 or (fresh_only and group in attempts):continue
+                queued.add(url);valid.append((url,group,order))
+            return valid
+        def read(rows,*,fresh_only=False):
             nonlocal remaining,quota
-            first=[];rest=[];groups=set()
-            for r in rows[:12]:
-                if not isinstance(r,dict):continue
-                url=r.get('url');group=trusted_group(url)
-                if not group or group==excluded or url in seen:continue
-                (rest if group in groups else first).append(r)
-                groups.add(group)
-            for r in first+rest:
-                if remaining<=0 or quota<=0 or time.monotonic()>=deadline:break
-                if not isinstance(r,dict):continue
-                url=r.get('url');group=trusted_group(url)
-                if not group or group==excluded or url in seen or per_group.get(group,0)>=2:continue
-                seen.add(url);remaining-=1;quota-=1;per_group[group]=per_group.get(group,0)+1
+            # Recompute after each page. A publisher which has already
+            # provided evidence is lower priority than an untried one.
+            # Retry other pages only within the request-wide publisher cap.
+            while remaining>0 and quota>0 and time.monotonic()<deadline:
+                options=available(rows,fresh_only=fresh_only)
+                if not options:break
+                url,group,_=min(options,key=lambda r:(r[1] in evidence_groups,
+                                                       attempts.get(r[1],0),r[2]))
+                seen.add(url);remaining-=1;quota-=1
+                attempts[group]=attempts.get(group,0)+1
+                stats['pages_attempted']+=1
                 try:html=fetch(url)
                 except Exception as exc:
+                    stats['unavailable_pages']+=1
                     if live:print('[EagleTeacher live]',group,'fetch_error',type(exc).__name__,flush=True)
                     continue
+                if not isinstance(html,str) or not html.strip():
+                    stats['unavailable_pages']+=1
+                    if live:print('[EagleTeacher live]',group,'empty_page','accepted',0,flush=True)
+                    continue
                 kept=0;fingerprints=set()
-                extracted=passages(html)
+                try:extracted=passages(html)
+                except Exception:extracted=[]
                 if diagnostic:
                     noun=plan['property']
                     candidates=[t for t in extracted if plan['entity'].lower() in t.lower() and noun in t.lower()]
                     print('[EagleTeacher diagnostic]',group,'sentences',len(extracted),'candidates',candidates[:4],flush=True)
                 for text in extracted:
-                    if extract(plan['entity'],plan['property'],text,model) is None:continue
+                    if extract(entity,prop,text,model) is None:continue
                     fp=' '.join(text.lower().split())
                     if fp in fingerprints:continue
                     fingerprints.add(fp)
                     out.append(dict(url=url,passage=text,reviewed=True,retrieved_at=retrieved_at))
                     kept+=1
                     if kept>=3:break
-                if live:print('[EagleTeacher live]',group,'page_read' if html else 'empty_page','accepted',kept,flush=True)
-        # Direct publisher pages are tried before potentially slow search.
-        read([{'url':u} for u in known_urls])
+                if kept:
+                    stats['pages_with_exact_evidence']+=1
+                    evidence_groups.add(group)
+                else:stats['pages_without_exact_evidence']+=1
+                if live:print('[EagleTeacher live]',group,'page_read','accepted',kept,flush=True)
+        direct=[{'url':u} for u in known_urls[:24]]
+        # First try direct pages from genuinely untried publishers. If
+        # direct addresses can only repeat a group, search for new ones
+        # before spending the remaining slots. Then consider second pages.
+        read(direct,fresh_only=True)
         if remaining>0 and quota>0 and time.monotonic()<deadline:
+            stats['search_calls']+=1
             try:rows=searcher(q)
             except Exception:rows=[]
-            if isinstance(rows,list):read(rows)
+            if not isinstance(rows,list):rows=[]
+            read(direct+rows[:12])
         return out[:12]
+    provider.report=report
     return provider
-

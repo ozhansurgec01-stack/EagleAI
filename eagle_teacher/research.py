@@ -37,7 +37,7 @@ TOPICS.update({key:(t.aliases,t.english,(t.prop,)) for key,t in catalog.TOPICS.i
 PROPS={'moon':('uydu','uydusu','uyduya','uydudan'),'planet':('gezegen','gezegeni','gezegene','gezegenden'),'leg':('bacak','bacagi','bacaga','bacaktan'),'side':('kenar','kenari','kenara','kenardan'),'bone':('kemik','kemigi','kemige','kemikten','kemikleri'),'tooth':('dis','disi','dise','disten','disleri')}
 PROPS['arm']=catalog.ARM_ALIASES
 TAIL=r'(?:var|vardir|sahip|sahiptir|olur|olusur|bulunur|bulunmaktadir)'
-REFRESH_SUFFIX=re.compile(r'[?.!]\s+(?:(?:yeniden |(?:guncel|bugunku|guvenilir) kaynaklardan )?(?:arastir|dogrula))[?.!]?$')
+REFRESH_SUFFIX=re.compile(r'[?.!]\s+(?:(?:yeniden |(?:guncel|bugunku|guvenilir|baska|farkli) kaynaklardan )?(?:arastir|dogrula))[?.!]?$')
 SOURCE_SUFFIX=re.compile(
     r'[?.!]\s+(?:guvenilir |resmi )?kaynak(?:larini|lari|larini da|lari da)? '
     r'(?:goster|belirt|ver)(?:ir misin|ebilir misin)?[?.!]?$'
@@ -74,7 +74,13 @@ def public_question_parts(text):
 
 def refresh_followup_requested(text):
     if not isinstance(text,str) or len(text)>100:return False
-    return bool(re.fullmatch(r'(?:yeniden (?:arastir|dogrula)|(?:guncel|bugunku) kaynaklardan (?:arastir|dogrula))[?.!]?',norm(text).strip()))
+    return bool(re.fullmatch(r'(?:yeniden (?:arastir|dogrula)|(?:guncel|bugunku|baska|farkli) kaynaklardan (?:arastir|dogrula))[?.!]?',norm(text).strip()))
+
+def alternative_requested(text):
+    if not isinstance(text,str) or len(text)>240:return False
+    t=norm(text).strip()
+    return bool(re.search(r'(?:^|[?.!]\s+)(?:baska|farkli) kaynaklardan (?:arastir|dogrula)[?.!]?$',
+                          t)) and (slots(text) is not None or refresh_followup_requested(text))
 
 def refresh_requested(text):
     return isinstance(text,str) and len(text)<=240 and bool(REFRESH_SUFFIX.search(norm(text).strip())) and slots(text) is not None
@@ -257,6 +263,10 @@ def trusted_group(url):
         if z.scheme!='https' or z.username or z.password or z.port or not z.hostname or not z.path or z.netloc.lower()!=z.hostname:return None
         return HOSTS.get(z.hostname)
     except (ValueError,TypeError,AttributeError):return None
+def scoped_group(url,entity,prop):
+    group=trusted_group(url)
+    return group if catalog.publisher_allowed(group,entity,prop) else None
+
 def reconcile(p,rows,model,*,as_of,fresh_only=False):
     if p.get('status')!='planned':return dict(status=p.get('status','unsupported'),value=None,records=[],changed=False)
     try:today=date.fromisoformat(as_of)
@@ -265,7 +275,7 @@ def reconcile(p,rows,model,*,as_of,fresh_only=False):
     candidates=defaultdict(list);similar_groups=defaultdict(set);fingerprints={}
     for r in rows[:40]:
         if not isinstance(r,dict):continue
-        url=r.get('url');text=r.get('passage');g=trusted_group(url);why=[];value=None
+        url=r.get('url');text=r.get('passage');g=scoped_group(url,p['entity'],p['property']);why=[];value=None
         retrieved=r.get('retrieved_at')
         if not g:why.append('unknown_publisher')
         if r.get('reviewed') is not True:why.append('not_reviewed')
@@ -340,6 +350,14 @@ def research(question,provider,*,permission=False,planner=None,model=None,as_of,
             q=independent_retry_query(p,known) or q
         collect(q);z=reconcile(p,rows,em,as_of=as_of,fresh_only=fresh_only)
     result=dict(plan=p,provider_calls=len(calls),queries_used=calls,provider_errors=errors,**z)
+    # Only a structured attempt summary, no raw URLs, queries, or private
+    # conversation data. This is telemetry, never a source vote.
+    report=getattr(provider,'report',None)
+    if callable(report):
+        try:
+            summary=report()
+            if isinstance(summary,dict):result['provider_report']=summary
+        except Exception:pass
     # Internal opt-in only. The API response builder never returns these raw
     # evidence candidates. No user questions or assistant claims are stored.
     if capture_review and z['status']=='corroborated' and not z.get('conflict'):

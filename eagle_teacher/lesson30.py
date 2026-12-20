@@ -8,6 +8,8 @@ from .order_language import answer_order,answer_order_followup
 from .premise_reasoning import answer_premises
 from .session_math import answer_session_math
 from .dialogue import answer_recall
+from .conditional_reasoning import answer_conditional
+from .causal_language import answer_causal
 
 # Stable educational concept, not live verification:
 # https://www.niams.nih.gov/health-topics/educational-resources/health-lesson-learning-about-bones
@@ -37,6 +39,12 @@ def answer_fusion(message):
     return None
 
 def answer_reasoning(message,history=None):
+    conditional=answer_conditional(message,history)
+    if conditional:return conditional
+    association=answer_causal(message)
+    if association:
+        return dict(association,reasoning_version='lesson38',evidence_status='association_not_causation',
+                    reasoning_status='insufficient')
     return (answer_order(message) or answer_order_followup(message,history)
             or answer_premises(message,history) or answer_session_math(message,history) or answer_fusion(message) or answer_recall(message,history))
 
@@ -47,4 +55,5 @@ def local_response(message,history=None):
                 research_status='local_answer',research_sources=[],
                 verification_status=local.get('evidence_status','local_knowledge'),event_verified=False,
                 place_gallery=False,media_images={'images':[]},
-                reasoning_version=local.get('reasoning_version','lesson30'))
+                reasoning_version=local.get('reasoning_version','lesson30'),
+                **({'reasoning_status':local['reasoning_status']} if 'reasoning_status' in local else {}))

@@ -39,7 +39,9 @@ TOPICS={
     'octopus':Topic('Tipik ahtapot',('ahtapot','ahtapotun','ahtapotlar','ahtapotlarin','bir ahtapot','bir ahtapotun'),
         'octopus','arm',r'(?:an |the )?octopus|octopuses',(
         'https://ocean.si.edu/ocean-life/invertebrates/octopuses-squids-and-relatives',
-        'https://www.amnh.org/explore/videos/kid-science/abcs-cephalopods-conservation-biologist-samantha-cheng'), 'animal'),
+        'https://www.amnh.org/explore/videos/kid-science/abcs-cephalopods-conservation-biologist-samantha-cheng',
+        'https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/cephalopods',
+        'https://www.fisheries.noaa.gov/science-blog/view-inside-kodiak-lab-aquarium-post-4'), 'animal'),
     'earth':Topic('Dünya',('dunya','dunyanin','dunyada'), 'Earth','moon',r'earth',(
         'https://science.nasa.gov/earth/facts/',
         'https://www.esa.int/media/earth-from-space-eyes-on-our-moon',
@@ -49,7 +51,17 @@ TOPICS={
 # tentacle. Neither a foreign publisher nor user text can extend this registry.
 ARM_ALIASES=('kol','kolu','kola','koldan','kollari')
 ARM_NOUNS=('kol',)
-PUBLISHER_ADDITIONS={'ocean.si.edu':'Smithsonian'}
+PUBLISHER_ADDITIONS={'ocean.si.edu':'Smithsonian',
+    'www.montereybayaquarium.org':'MontereyBayAquarium',
+    'www.fisheries.noaa.gov':'NOAAFisheries','cd2-www.fisheries.noaa.gov':'NOAAFisheries'}
+# Specialized publishers only vote on the explicitly reviewed subject/property.
+PUBLISHER_SCOPE={'MontereyBayAquarium':frozenset({('octopus','arm')}),
+                 'NOAAFisheries':frozenset({('octopus','arm')})}
+
+def publisher_allowed(group,entity,prop):
+    permitted=PUBLISHER_SCOPE.get(group)
+    return bool(group) and (permitted is None or (entity,prop) in permitted)
+
 
 def urls_for(entity,prop):
     topic=TOPICS.get(entity)
@@ -82,6 +94,10 @@ def new_count(entity,prop,text,num,words):
         # negation stripping; the other animal/property never votes here.
         forms=(
             subject+r' (?:has|have) '+num+r' arms',
+            subject+r' (?:has|have) '+num+r' arms and (?:no|zero|0) tentacles',
+            # Explicit generalization to the octopus taxon, not to an
+            # individual named animal or another species.
+            r'(?:[a-z]{1,30},? and all other|all) octopus species have '+num+r' arms and (?:no|zero|0) tentacles',
             subject+r' (?:has|have) '+num+r' arms, not tentacles like a lot of people think',
             subject+r' (?:has|have) '+num+r' arms while squid and cuttlefish have (?:\d{1,4}|'+ '|'.join(words)+r') arms plus (?:\d{1,4}|'+ '|'.join(words)+r') other specialized arms, called tentacles',
         )
