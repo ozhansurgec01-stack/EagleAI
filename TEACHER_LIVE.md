@@ -23,9 +23,12 @@ variables in the actual service startup environment and restart that service.
    validity is seven days; the date is retrieval date, not observation date.
 4. After actual network smoke tests and review, optional
    `EAGLE_TEACHER_MODE=serve EAGLE_TEACHER_WEB=1` enables bounded public
-   search using existing discovery plus full HTTPS source sentences on an
+   search using freshly fetched reviewed source addresses and existing discovery
+   plus full HTTPS source sentences on an
    exact publisher allowlist. No raw user question, personal context or
-   arbitrary URL is forwarded. No redirects, PDF reading, automatic
+   arbitrary URL is forwarded. Reviewed addresses are only discovery; stored
+   passages never count as live evidence. Maximum two redirects within the
+   same approved publisher, no PDF reading, automatic
    persistence or action execution. The automated source checks do not
    prove original independent observations. Abstain on conflict, stale or
    insufficient evidence. The best-effort time budget cannot interrupt an

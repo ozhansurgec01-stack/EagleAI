@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 from eagle_teacher.integration import maybe_answer,models,seed_rows
 from eagle_teacher.knowledge import PublicKnowledge
-from eagle_teacher.provider import make_provider
+from eagle_teacher.provider import make_provider,discovery_urls,redirect_target
 from eagle_teacher import research
 
 DATE='2026-12-20'
@@ -85,6 +85,34 @@ class TeacherRuntime(unittest.TestCase):
         pm,em=models();p=research.retry_plan(pm,Q,permission=True)
         provider=make_provider(p,em,retrieved_at=DATE,searcher=lambda q:[{'url':A,'snippet':'Mars has two moons.'},{'url':B}],fetch=lambda u:'<p>Mars has two moons, but this is false.</p>')
         z=research.research(Q,provider,permission=True,planner=pm,model=em,as_of=DATE);self.assertIsNone(z['value'])
+    def test_origin_uncertainty_not_count_uncertainty(self):
+        _,em=models()
+        for text,expected in [
+            ('Mars has two moons, Phobos and Deimos, but no one can say for sure where they came from.',2),
+            ('Mars has two small moons, Phobos and Deimos, that may be captured asteroids.',2),
+            ('Mars has three moons, Phobos and Deimos, but no one can say for sure where they came from.',None),
+            ('Mars has two moons, Phobos and Deimos, but no one can say for sure how many there are.',None),
+            ('Mars has two moons, Phobos and Phobos, that may be captured asteroids.',None),
+            ('Mars has two moons, Phobos and Deimos, but this is false.',None)]:
+            self.assertEqual(research.extract('mars','moon',text,em),expected,text)
+    def test_known_urls_are_only_discovery_not_evidence(self):
+        pm,em=models();p=research.retry_plan(pm,Q,permission=True)
+        self.assertEqual({research.trusted_group(u) for u in discovery_urls(p)},{'NASA','ESA'})
+        calls=[]
+        def fetch(u):
+            calls.append(u)
+            return '<p>Mars has two moons.</p>' if u==A else '<p>Mars has two moons, Phobos and Deimos, but no one can say for sure where they came from.</p>'
+        def broken(q):raise TimeoutError()
+        good=make_provider(p,em,retrieved_at=DATE,known_urls=[A,B,BAD],fetch=fetch,searcher=broken)
+        self.assertEqual(research.research(Q,good,permission=True,planner=pm,model=em,as_of=DATE)['value'],2)
+        self.assertEqual(calls,[A,B])
+        empty=make_provider(p,em,retrieved_at=DATE,known_urls=[A,B],fetch=lambda u:'',searcher=broken)
+        self.assertIsNone(research.research(Q,empty,permission=True,planner=pm,model=em,as_of=DATE)['value'])
+    def test_redirects_same_publisher_only(self):
+        self.assertEqual(redirect_target(A,'/mars/moons/'),'https://science.nasa.gov/mars/moons/')
+        self.assertEqual(redirect_target(A,'https://www.nasa.gov/mars/'),'https://www.nasa.gov/mars/')
+        for url in (B,BAD,'http://science.nasa.gov/mars/','https://science.nasa.gov@evil.example/','https://science.nasa.gov:443/mars/'):
+            self.assertIsNone(redirect_target(A,url))
     def test_live_conflict_abstains(self):
         def factory(p,m,day):return lambda q: [source(A,'Mars has two moons.',retrieved_at=day)] if q==p['queries'][0] else [source(B,'Mars has 3 natural moons.',retrieved_at=day)]
         z=self.call(as_of='2026-12-29',web_enabled=True,provider_factory=factory);self.assertFalse(z['ok'])

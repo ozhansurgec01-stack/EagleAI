@@ -96,7 +96,6 @@ jobs:
 
       - name: Probe teacher public-count provider (live diagnostic)
         if: always()
-        continue-on-error: true
         timeout-minutes: 2
         run: |
           python -u - <<'PY'
@@ -110,7 +109,7 @@ jobs:
           provider = make_provider(plan, em, retrieved_at=day)
           result = research.research(q, provider, permission=True, planner=pm, model=em, as_of=day)
           print("Teacher live status:", result["status"], "publisher groups:", result.get("groups", {}))
-          assert result["status"] == "corroborated", "Live sources insufficient; do not enable EAGLE_TEACHER_WEB"
+          assert result["status"] == "corroborated" and result["value"] == 2, "Live sources insufficient; do not enable EAGLE_TEACHER_WEB"
           PY
 
   android-compile:

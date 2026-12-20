@@ -83,6 +83,17 @@ def extract(entity,prop,passage,model):
         if re.fullmatch(r'(?:'+e+r' and '+oe+r'|'+oe+r' and '+e+r") (?:do not|don't) have any "+p,s):return 0
     # Explicit taxonomic consequence, not a blanket comma-tail truncation.
     s=re.sub(r", so they (?:aren’t|aren't|are not) insects$", "", s) if entity=='spider' else s
+    # A named enumeration independently establishes the count. Only these
+    # explicit origin-uncertainty clauses are outside the quantity's scope.
+    if prop=='moon':
+        raw=' '.join(passage.strip().split()).rstrip('.')
+        origin=re.fullmatch(e+r' has '+NUM+r' (?:small |natural )?moons, ([A-Z][a-z]+) and ([A-Z][a-z]+), (?:but no one can say for sure where they came from|that may be captured asteroids)',raw,re.IGNORECASE)
+        if origin:
+            w=origin['n'].lower()
+            names=origin.group(2),origin.group(3)
+            count=int(w) if w.isdigit() else WORDS[w]
+            if count==2 and names[0]!=names[1] and all(re.fullmatch(r'[A-Z][a-z]+',n) for n in names):
+                return count
     if NEG.search(s) or re.search(r'[:;!?\n\r]',s):return None
     # An exact pair is two items; only an explicit pair quantity is converted.
     pair=re.fullmatch(e+r' (?:has|have|contains?|possess(?:es)?) '+NUM+r' pairs? of (?:jointed |walking )?'+p,s)
