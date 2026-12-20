@@ -154,3 +154,10 @@ class RuntimeArithmeticTests(unittest.TestCase):
                 self.assertIn(f'= {expected} kenar',r['answer'])
         self.assertIsNone(answer_geometry('İki üçgen ve üç dairenin toplam kaç kenarı var?'))
         self.assertIsNone(answer_geometry('İki üçgen ve üç beşgenin ortak toplam kaç kenarı var?'))
+
+    def test_multiplication_claim_check(self):
+        for q,expected in [('17 × 6 = 102 doğru mu?','Evet'),('13 * 9 = 119 doğru mu?','117')]:
+            with self.subTest(q=q):
+                r=maybe_answer(q,mode='serve',web_enabled=True,provider_factory=lambda *args:self.fail('no web needed'))
+                self.assertIn(expected,r['answer'])
+                self.assertFalse(r['web_search'])
