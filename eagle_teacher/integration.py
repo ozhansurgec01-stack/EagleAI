@@ -211,7 +211,7 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
     if z.get('status') not in ('corroborated','remembered_verified'):
         # Only stable local knowledge, never override conflicting or stale evidence,
         # explicit verification requests, or a ledger decision.
-        if kind=='seed' and not used_live and claim is None and not context_switch and z.get('status') in ('unknown','insufficient'):
+        if kind=='seed' and not used_live and claim is None and not context_switch and z.get('status') in ('unknown','insufficient','uncertain') and not z.get('conflict') and not z.get('records'):
             local=answer_geometry(message) or answer_fact(message)
             if local is not None:
                 return dict(ok=True,answer=local['answer'],eagle_direct=True,web_search=False,teacher_mode='serve',research_status='local_answer',research_sources=[],verification_status='local_knowledge',event_verified=False,place_gallery=False,media_images={'images':[]})
