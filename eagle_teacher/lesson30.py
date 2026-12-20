@@ -4,7 +4,8 @@ No network access, persistence, or interpretation of arbitrary commands.
 """
 import re
 from .classifier import norm
-from .order_language import answer_order
+from .order_language import answer_order,answer_order_followup
+from .premise_reasoning import answer_premises
 from .session_math import answer_session_math
 
 # Stable educational concept, not live verification:
@@ -35,13 +36,14 @@ def answer_fusion(message):
     return None
 
 def answer_reasoning(message,history=None):
-    return answer_order(message) or answer_session_math(message,history) or answer_fusion(message)
+    return (answer_order(message) or answer_order_followup(message,history)
+            or answer_premises(message,history) or answer_session_math(message,history) or answer_fusion(message))
 
 def local_response(message,history=None):
     local=answer_reasoning(message,history)
     if local is None:return None
     return dict(ok=True,answer=local['answer'],eagle_direct=True,web_search=False,
                 research_status='local_answer',research_sources=[],
-                verification_status='local_knowledge',event_verified=False,
+                verification_status=local.get('evidence_status','local_knowledge'),event_verified=False,
                 place_gallery=False,media_images={'images':[]},
-                reasoning_version='lesson30')
+                reasoning_version=local.get('reasoning_version','lesson30'))

@@ -97,4 +97,33 @@ class TeacherApi(unittest.TestCase):
                                 self.assertIn('756',z['answer'])
                             history.extend([{'role':'user','text':q},{'role':'model','text':z['answer']}])
 
+    def test_lesson31_inference_and_history_in_real_apk_route(self):
+        for mode in ('off','shadow','serve'):
+            with self.subTest(mode=mode), patch.dict(os.environ,{'EAGLE_TEACHER_MODE':mode,'EAGLE_TEACHER_WEB':'0'}):
+                with self.app.test_client() as client:
+                    history=[]
+                    for q,want,version in [
+                        ('Kıvılcım bir kuştur. Her kuş canlıdır. Hiçbir kuş memeli değildir. Kıvılcım canlı mıdır?','Evet','lesson31'),
+                        ('Peki memeli midir?','Hayır','lesson31'),
+                        ('Peki sürüngen midir?','kanıtlamıyor','lesson31'),
+                        ("Eylül, Selin'den uzun. Selin, Ece'den uzun. En uzun kimdir?",'Eylül.','lesson30'),
+                        ('Peki en kısa kimdir?','Ece.','lesson31'),
+                        ("Peki Ece, Eylül'den uzun mu?",'Hayır.','lesson31'),
+                    ]:
+                        with self.subTest(q=q):
+                            r=client.post('/api/sohbet',json={'message':q,'history':history,'defer_images':True})
+                            self.assertEqual(r.status_code,200)
+                            z=r.get_json()
+                            self.assertTrue(z['ok'])
+                            self.assertIn(want,z['answer'])
+                            self.assertFalse(z['web_search'])
+                            self.assertFalse(z['place_gallery'])
+                            self.assertEqual(z['media_images'],{'images':[]})
+                            self.assertEqual(z['reasoning_version'],version)
+                            if version=='lesson31':
+                                self.assertEqual(z['verification_status'],'premise_inference')
+                            # Deliberately wrong previous response: evidence originates
+                            # only from explicit user premises, never model output.
+                            history.extend([{'role':'user','text':q},{'role':'model','text':'Bilinçli olarak yanlış cevap.'}])
+
 if __name__=='__main__':unittest.main()
