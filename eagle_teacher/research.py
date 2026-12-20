@@ -182,7 +182,7 @@ def reconcile(p,rows,model,*,as_of):
     if p.get('status')!='planned':return dict(status=p.get('status','unsupported'),value=None,records=[],changed=False)
     try:today=date.fromisoformat(as_of)
     except (ValueError,TypeError):return dict(status='uncertain',value=None,records=[],changed=False)
-    votes=defaultdict(set);records=[];seen=set();publisher_values=defaultdict(set)
+    votes=defaultdict(set);records=[];seen=set();numeric_seen=set();publisher_values=defaultdict(set)
     for r in rows[:40]:
         if not isinstance(r,dict):continue
         url=r.get('url');text=r.get('passage');g=trusted_group(url);why=[];value=None
@@ -197,6 +197,9 @@ def reconcile(p,rows,model,*,as_of):
             if value is None:why.append('no_exact_count')
             else:
                 fingerprint=' '.join(text.lower().strip().rstrip('.').split())
+                numeric_fingerprint=re.sub(r'\b(?:'+ '|'.join(WORDS)+r')\b',lambda m:str(WORDS[m[0]]),fingerprint)
+                if numeric_fingerprint in numeric_seen and fingerprint not in seen:why.append('similar_numeric_excerpt')
+                numeric_seen.add(numeric_fingerprint)
                 if fingerprint in seen:why.append('duplicate_excerpt')
                 else:seen.add(fingerprint);votes[value].add(g);publisher_values[g].add(value)
         records.append(dict(url=url,publisher=g,value=value,reasons=why))

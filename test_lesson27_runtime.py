@@ -136,3 +136,10 @@ class RuntimeArithmeticTests(unittest.TestCase):
         self.assertEqual(extract('octagon','side','An octagon has eight sides and eight angles.',model),8)
         self.assertIsNone(extract('octagon','side','An octagon has eight sides and seven angles.',model))
         self.assertIsNone(extract('octagon','side','An octagon has eight sides and seven angles, some of which may be the same.',model))
+
+    def test_research_flags_numeric_near_duplicate(self):
+        from eagle_teacher.research import reconcile, train
+        p={'status':'planned','entity':'mars','property':'moon'}
+        rows=[dict(url=url,passage=passage,reviewed=True,retrieved_at='2026-12-20') for url,passage in [('https://www.nasa.gov/a','Mars has two moons.'),('https://www.esa.int/a','Mars has 2 moons.')]]
+        z=reconcile(p,rows,train(),as_of='2026-12-20')
+        self.assertIn('similar_numeric_excerpt',z['records'][1]['reasons'])
