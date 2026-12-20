@@ -1,36 +1,55 @@
-"""Read-only conversational integer arithmetic. Recompute from user premises."""
+"""Read-only conversational integer arithmetic; replay user-supplied inputs."""
+from dataclasses import dataclass
 import re
 from .classifier import norm
 from .arithmetic import calculate
+from .presentation import presentation_intent
+from .reasoning_history import previous_questions
 
 NUM=r"[0-9]{1,12}"
 OPS={'+':'add','-':'subtract','*':'multiply'}
 SYMBOLS={'add':'+','subtract':'-','multiply':'×'}
+PREFIX=r'(?:(?:peki|ya|o zaman|bu durumda|yani),? )?'
 CLARIFY='Hangi işlemi sürdürmek istediğini açıkça belirtir misin?'
 
 def phrase(s):
-    if not isinstance(s,str) or len(s)>240 or '\n' in s or '\r' in s:
-        return ''
-    return re.sub(r'\s+',' ',norm(s).strip().rstrip('?.!').strip())
+    if not isinstance(s,str) or len(s)>240 or '\n' in s or '\r' in s:return ''
+    return re.sub(r'\s+',' ',norm(s).strip().rstrip('?.!').strip()).replace('’',"'")
 
-def base(s):
+def math_style(message):
+    q=phrase(message)
+    if re.fullmatch(PREFIX+r'(?:nasil (?:hesapladin|buldun)|(?:bu )?sonucu nasil buldun|hesaplamayi acikla|adim adim (?:anlat|acikla|goster)|islemi (?:goster|acikla))',q):
+        return 'explain'
+    return presentation_intent(message)
+
+def symbolic_base(s):
     q=phrase(s).replace('×','*').replace('−','-')
     m=re.fullmatch(rf'({NUM})\s*([+*-])\s*({NUM})(?: (?:kac eder|kactir|kac|hesapla))?',q)
-    if m:return (int(m[1]),OPS[m[2]],int(m[3]))
-    return None
+    return (int(m[1]),OPS[m[2]],int(m[3])) if m else None
+
+def base(s):
+    result=symbolic_base(s)
+    if result:return result
+    q=phrase(s)
+    m=re.fullmatch(rf'({NUM}) ile ({NUM})(?:\'?(?:yi|yu|i|u))? (carp|carparsak|carpsak|topla|toplarsak|toplasak)(?: (?:kac eder|ne olur))?',q)
+    if m:return int(m[1]),'multiply' if m[3].startswith('carp') else 'add',int(m[2])
+    m=re.fullmatch(rf'({NUM})(?:\'?(?:dan|den|tan|ten)) ({NUM})(?:\'?(?:yi|yu|i|u))? (?:cikar|cikarirsak|cikarsak)(?: (?:ne kalir|kac kalir|ne olur))?',q)
+    return (int(m[1]),'subtract',int(m[2])) if m else None
 
 def step(s):
     q=phrase(s)
-    # Explicit replacement refers to the most recent binary operation.
-    m=re.fullmatch(rf'(?:peki,? )?({NUM}) yerine ({NUM})(?: (?:olsa|olsaydi|kullanirsak|kullansak))?',q)
-    if m:return ('replace',int(m[1]),int(m[2]))
-    m=re.fullmatch(rf'(?:peki,? )?(?:(sonucu|cikani|onceki sonucu) )?({NUM}) (?:ile )?(carparsak|carp|toplarsak|topla|eklersek|ekle|cikarirsak|cikar)(?: (?:kac eder|ne olur))?',q)
+    # Number edits strictly identify the intended operand and operation.
+    m=re.fullmatch(PREFIX+rf'(?:(?:hayir|pardon),? )?(?:(ilk|son) islemde )?({NUM}) (?:yerine|degil,?) ({NUM})(?: (?:olsa|olsaydi|olacakti|kullanirsak|kullansak))?',q)
+    if m:return ('replace_first' if m[1]=='ilk' else 'replace',int(m[2]),int(m[3]))
+    if re.fullmatch(PREFIX+r'(?:ilk|birinci) (?:secenek|islem)(?: olsun)?',q):return ('choice',0,None)
+    if re.fullmatch(PREFIX+r'(?:ikinci|sonraki) (?:secenek|islem)(?: olsun)?',q):return ('choice',1,None)
+    if re.fullmatch(PREFIX+r'(?:carpani|son sayiyi) degistir(?:mek istiyorum)?',q):return ('choice',0,None)
+    if re.fullmatch(PREFIX+r'(?:sonucu kastettim|onceki sonucu kullan|sonucu kullan)',q):return ('choice',1,None)
+    m=re.fullmatch(PREFIX+rf'(?:(sonucu|sonucuna|sonuctan|cikani|onceki sonucu|onceki sonuca|onceki sonuctan) )?({NUM}) (?:ile )?(carparsak|carpsak|carp|toplarsak|toplasak|topla|eklersek|eklesek|ekle|cikarirsak|cikarsak|cikar)(?: (?:kac eder|ne olur|ne kalir))?',q)
     if not m:return None
-    if not m[1] and not q.startswith('peki') and m[3] in ('carp','topla','ekle','cikar'):
+    if not m[1] and not re.match(r'^(?:peki|ya|o zaman|bu durumda|yani),? ',q) and m[3] in ('carp','topla','ekle','cikar'):
         return None
     op='multiply' if m[3].startswith('carp') else 'subtract' if m[3].startswith('cikar') else 'add'
-    # "8 ile çarparsak" after a multiplication can mean replacing the
-    # multiplier OR multiplying the result. Never silently pick one.
     return ('result' if m[1] else 'implicit',op,int(m[2]))
 
 def value(expr):
@@ -42,56 +61,131 @@ def display(expr):
     a,op,b=expr
     return f'{a} {SYMBOLS[op]} {b} = {value(expr)}'
 
-def advance(expr,s):
-    kind,x,y=s
-    if kind=='replace':
-        a,op,b=expr
+@dataclass(frozen=True)
+class Chain:
+    initial:int
+    steps:tuple
+
+    def trace(self):
+        _,trace=calculate(self.initial,self.steps)
+        return tuple(map(int,trace))
+
+    def expressions(self):
+        trace=self.trace()
+        return [(trace[i],op,b) for i,(op,b) in enumerate(self.steps)]
+
+    def result(self):
+        return self.trace()[-1]
+
+    def last(self):
+        return self.expressions()[-1]
+
+def apply_step(chain,item):
+    """Return distinct candidate chains. Do not discard dependent operations."""
+    kind,x,y=item
+    if kind=='choice':return []
+    if kind in ('replace','replace_first'):
+        ix=0 if kind=='replace_first' else len(chain.steps)-1
+        op,b=chain.steps[ix]
+        a=chain.trace()[ix]
         if (a==x)==(b==x):return []
-        return [(y,op,b) if a==x else (a,op,y)]
-    result=(value(expr),x,y)
-    if kind=='implicit' and expr[1]==x:
-        alternate=(expr[0],x,y)
-        if value(alternate)!=value(result):return [alternate,result]
+        # Derived operands are not editable source inputs; name the initial
+        # operation explicitly to revise an upstream value.
+        if a==x:
+            if ix!=0:return []
+            return [Chain(y,chain.steps)]
+        ops=list(chain.steps);ops[ix]=(op,y)
+        return [Chain(chain.initial,tuple(ops))]
+    result=Chain(chain.initial,chain.steps+((x,y),))
+    if kind=='implicit' and chain.steps[-1][0]==x:
+        alternate=Chain(chain.initial,chain.steps[:-1]+((x,y),))
+        # Even equal numeric results can represent different provenance.
+        return [alternate,result]
     return [result]
 
+def _checked(candidates):
+    # Keep ambiguity if one candidate exceeds the numeric guard: silently
+    # choosing the other interpretation would change the user's intent.
+    for c in candidates:c.trace()
+    return candidates
+
+def _clarify_ambiguous(candidates):
+    return f'İki şekilde anlaşılabilir: Son sayıyı değiştiriyorsan {display(candidates[0].last())}; önceki sonucu kullanıyorsan {display(candidates[1].last())}. Hangisini kastediyorsun?'
+
+def _explain(chain,style):
+    final=chain.result()
+    if style=='brief':return f'Sonuç: {final}.'
+    exprs=chain.expressions()
+    if style=='simple':
+        lines=[]
+        for a,op,b in exprs:
+            v=value((a,op,b))
+            if op=='multiply':lines.append(f'{a} ile {b} çarpılınca {v} olur')
+            elif op=='add':lines.append(f'{a} üzerine {b} ekleyince {v} olur')
+            else:lines.append(f'{a} içinden {b} çıkarınca {v} kalır')
+        return '. '.join(lines)+'.'
+    steps='; ardından '.join(display(e) for e in exprs)
+    a,op,b=exprs[-1]
+    # A real, calculated decomposition of the last multiplication. Avoid
+    # unsafe bounds and needless repetition for one-digit or negative terms.
+    decomposition=''
+    if op=='multiply' and a>=10 and 0<b and a%10:
+        tens=a-a%10;ones=a%10
+        decomposition=f' Son çarpmayı parçalayabiliriz: {tens} × {b} = {tens*b}, {ones} × {b} = {ones*b}; {tens*b} + {ones*b} = {a*b}.'
+    return 'Hesabı şöyle yapıyorum: '+steps+'.'+decomposition
+
+def _answer(text,status='resolved',chain=None,style=None):
+    return dict(answer=text,writes=False,web_search=False,calculation_version='lesson41',calculation_status=status,
+                **({'calculation_value':chain.result()} if chain is not None else {}),
+                **({'presentation_version':'lesson41','presentation_style':style} if style else {}))
+
 def answer_session_math(message,history):
-    current=step(message)
-    if not current:return None
-    def answer(text):return {'answer':text,'writes':False,'web_search':False}
-    if not isinstance(history,list):return None if current[0]=='replace' else answer(CLARIFY)
-    rows=history[-17:]
-    if rows and isinstance(rows[-1],dict) and rows[-1].get('role')=='user' and rows[-1].get('text',rows[-1].get('content'))==message:rows=rows[:-1]
-    pending=[current]
-    for i in range(min(len(rows)//2,8)):
-        u,a=rows[-2-2*i],rows[-1-2*i]
-        if not isinstance(u,dict) or not isinstance(a,dict) or u.get('role')!='user' or a.get('role') not in ('assistant','model'):return answer(CLARIFY)
-        q=u.get('text',u.get('content'))
+    current=step(message);style=math_style(message)
+    if not current and not style:
+        expr=base(message)
+        # Symbol-only direct math already belongs to the existing calculator.
+        if expr is None or symbolic_base(message):return None
+        try:
+            chain=Chain(expr[0],((expr[1],expr[2]),))
+            return _answer(display(chain.last())+'.',chain=chain)
+        except (ValueError,ArithmeticError):return _answer('İşlem güvenli hesaplama sınırını aşıyor.','limit')
+    # Replay up to eight contiguous user turns. Presentation requests do not
+    # modify inputs or consume an ambiguous branch selection.
+    pending=[current] if current else []
+    for q in previous_questions(message,history,limit=8):
+        if math_style(q):continue
         earlier=step(q)
         if earlier:
             pending.append(earlier);continue
         expr=base(q)
-        if not expr:return None if current[0]=='replace' else answer(CLARIFY)
+        if expr is None:break
         try:
-            seq=list(reversed(pending))
-            index=0
+            chain=Chain(expr[0],((expr[1],expr[2]),))
+            chain.trace()
+            seq=list(reversed(pending));index=0
             while index<len(seq):
                 item=seq[index]
-                candidates=advance(expr,item)
-                if not candidates:return answer('Hangi sayıyı değiştirmek istediğini netleştirir misin?')
+                candidates=_checked(apply_step(chain,item))
+                if not candidates:return _answer('Hangi sayıyı değiştirmek istediğini netleştirir misin?','clarify',style=style)
                 if len(candidates)>1:
-                    if index==len(seq)-1:
-                        return answer(f'İki şekilde anlaşılabilir: Son sayıyı değiştiriyorsan {display(candidates[0])}; önceki sonucu kullanıyorsan {display(candidates[1])}. Hangisini kastediyorsun?')
+                    if index==len(seq)-1:return _answer(_clarify_ambiguous(candidates),'ambiguous',style=style)
                     clarification=seq[index+1]
-                    if clarification==('replace',expr[2],item[2]) and expr[0]!=expr[2]:
-                        expr=candidates[0]
+                    if clarification[0]=='choice':
+                        chain=candidates[clarification[1]]
+                    elif clarification==('replace',chain.steps[-1][1],item[2]) and chain.last()[0]!=chain.steps[-1][1]:
+                        chain=candidates[0]
                     elif clarification==('result',item[1],item[2]):
-                        expr=candidates[1]
-                    else:return answer('Önceki işlem iki farklı anlama gelebiliyor. Hangi sonucu kullanacağımızı belirtir misin?')
-                    index+=2
-                    continue
-                expr=candidates[0]
-                index+=1
-            return answer(display(expr)+'.')
+                        chain=candidates[1]
+                    else:return _answer('Önceki işlem iki farklı anlama gelebiliyor. '+_clarify_ambiguous(candidates),'ambiguous',style=style)
+                    index+=2;continue
+                chain=candidates[0];index+=1
+            if style:return _answer(_explain(chain,style),chain=chain,style=style)
+            if current and current[0]=='replace_first':
+                return _answer('İlk işlemi düzelttim ve sonraki işlemleri yeniden hesapladım: '+'; '.join(display(e) for e in chain.expressions())+'.',chain=chain)
+            return _answer(display(chain.last())+'.',chain=chain)
         except (ValueError,ArithmeticError):
-            return answer('İşlem güvenli hesaplama sınırını aşıyor.')
-    return None if current[0]=='replace' else answer(CLARIFY)
+            return _answer('İşlem güvenli hesaplama sınırını aşıyor.','limit',style=style)
+    # Style requests, edits and choices without a recognized calculation
+    # must never hijack other topics or real action commands.
+    if not current or current[0] in ('replace','replace_first','choice'):return None
+    return _answer(CLARIFY,'clarify',style=style)

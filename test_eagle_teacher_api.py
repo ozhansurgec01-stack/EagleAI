@@ -380,4 +380,50 @@ class TeacherApi(unittest.TestCase):
                                 self.assertEqual(z['presentation_style'],style)
                             history.extend([{'role':'user','text':q},{'role':'model','text':z['answer']}])
 
+
+    def test_lesson41_calculation_dialogue_real_apk_route(self):
+        from eagle_teacher import integration
+        for mode in ('off','shadow','serve'):
+            with self.subTest(mode=mode), patch.dict(os.environ,{'EAGLE_TEACHER_MODE':mode,'EAGLE_TEACHER_WEB':'1'}), patch.object(integration,'make_provider',side_effect=AssertionError('math never needs web')):
+                with self.app.test_client() as client:
+                    history=[]
+                    for q,value,style,phrase in [
+                        ('23 × 7 kaç eder?',None,None,'161'),
+                        ('Nasıl hesapladın?',161,'explain','140 + 21 = 161'),
+                        ('Peki 8 ile çarparsak?',None,None,'1288'),
+                        ('İkinci seçenek',1288,None,'161 × 8 = 1288'),
+                        ('İlk işlemde 7 yerine 9 olacaktı',1656,None,'207 × 8 = 1656'),
+                        ('Kısaca söyle',1656,'brief','Sonuç: 1656.'),
+                        ('Sonucu 10 eklesek?',1666,None,'1666'),
+                        ('Adım adım açıkla',1666,'explain','1656 + 10 = 1666'),
+                    ]:
+                        r=client.post('/api/sohbet',json={'message':q,'history':history,'defer_images':True})
+                        self.assertEqual(r.status_code,200)
+                        z=r.get_json();self.assertTrue(z['ok'],z);self.assertIn(phrase,z['answer'])
+                        self.assertFalse(z['web_search'])
+                        if q!='23 × 7 kaç eder?':
+                            self.assertEqual(z['calculation_version'],'lesson41')
+                            if value is None:self.assertEqual(z['calculation_status'],'ambiguous');self.assertNotIn('calculation_value',z)
+                            else:self.assertEqual(z['calculation_value'],value)
+                        if style:self.assertEqual(z['presentation_style'],style)
+                        history.extend([{'role':'user','text':q},{'role':'model','text':z['answer']}])
+        with patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'1'}), patch.object(integration,'make_provider',side_effect=AssertionError('math never needs web')):
+            with self.app.test_client() as client:
+                history=[]
+                for q,phrase,value in [
+                    ('100 TL borcum vardı, 35 TL ödesem kaç TL kalır? Bu sadece bir örnektir, borç kaydetme.','65 TL',None),
+                    ('15 TL daha çıkar','50 TL',50),
+                    ('İlk ödemede 35 TL değil, 40 TL olacaktı','45 TL',45),
+                    ('Nasıl hesapladın?','100 - 40 = 60 TL',45),
+                    ('20 TL daha ekle','65 TL',65),
+                    ('Kısaca söyle','65 TL',65),
+                ]:
+                    r=client.post('/api/sohbet',json={'message':q,'history':history,'defer_images':True})
+                    self.assertEqual(r.status_code,200)
+                    z=r.get_json();self.assertTrue(z['ok'],z);self.assertIn(phrase,z['answer'])
+                    self.assertFalse(z['web_search'])
+                    if value is not None:self.assertEqual(z['calculation_value'],value)
+                    self.assertIn('kayıt oluşturulmadı',z['answer'].lower())
+                    history.extend([{'role':'user','text':q},{'role':'model','text':z['answer']}])
+
 if __name__=='__main__':unittest.main()
