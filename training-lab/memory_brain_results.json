@@ -1,0 +1,2442 @@
+{
+  "correct": 24,
+  "total": 24,
+  "steps_correct": 66,
+  "steps_total": 66,
+  "cases": [
+    {
+      "name": "persist after restart",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: Hangar açık.",
+            "status": "remembered",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": true
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": true,
+            "status": "remembered"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [
+              "hangar acik"
+            ],
+            "rules": []
+          }
+        },
+        {
+          "step": {
+            "text": "Hangar açık mı?",
+            "status": "supported",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": false
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "supported",
+            "literal": "hangar acik",
+            "answer": {
+              "status": "supported",
+              "support": {
+                "kind": "fact",
+                "literal": "hangar acik"
+              },
+              "refutation": null
+            }
+          },
+          "ok": true,
+          "before": {
+            "facts": [
+              "hangar acik"
+            ],
+            "rules": []
+          },
+          "after": {
+            "facts": [
+              "hangar acik"
+            ],
+            "rules": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "remembered rule chain",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: Eğer hangar açık ise pist hazır.",
+            "status": "remembered",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": true,
+            "status": "remembered"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [],
+            "rules": [
+              [
+                [
+                  "hangar acik"
+                ],
+                "pist haz"
+              ]
+            ]
+          }
+        },
+        {
+          "step": {
+            "text": "Hafızaya ekle: Eğer pist hazır ise pano etkin.",
+            "status": "remembered",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": true,
+            "status": "remembered"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": [
+              [
+                [
+                  "hangar acik"
+                ],
+                "pist haz"
+              ]
+            ]
+          },
+          "after": {
+            "facts": [],
+            "rules": [
+              [
+                [
+                  "hangar acik"
+                ],
+                "pist haz"
+              ],
+              [
+                [
+                  "pist haz"
+                ],
+                "pano etkin"
+              ]
+            ]
+          }
+        },
+        {
+          "step": {
+            "text": "Hafızaya ekle: Hangar açık.",
+            "status": "remembered",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": true,
+            "status": "remembered"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": [
+              [
+                [
+                  "hangar acik"
+                ],
+                "pist haz"
+              ],
+              [
+                [
+                  "pist haz"
+                ],
+                "pano etkin"
+              ]
+            ]
+          },
+          "after": {
+            "facts": [
+              "hangar acik"
+            ],
+            "rules": [
+              [
+                [
+                  "hangar acik"
+                ],
+                "pist haz"
+              ],
+              [
+                [
+                  "pist haz"
+                ],
+                "pano etkin"
+              ]
+            ]
+          }
+        },
+        {
+          "step": {
+            "text": "Pano etkin mi?",
+            "status": "supported",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "recall",
+            "command": null,
+            "changed": false,
+            "status": "supported",
+            "literal": "pano etkin",
+            "answer": {
+              "status": "supported",
+              "support": {
+                "kind": "rule",
+                "rule_id": 1,
+                "premises": [
+                  "pist haz"
+                ],
+                "literal": "pano etkin",
+                "proofs": [
+                  {
+                    "kind": "rule",
+                    "rule_id": 0,
+                    "premises": [
+                      "hangar acik"
+                    ],
+                    "literal": "pist haz",
+                    "proofs": [
+                      {
+                        "kind": "fact",
+                        "literal": "hangar acik"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "refutation": null
+            }
+          },
+          "ok": true,
+          "before": {
+            "facts": [
+              "hangar acik"
+            ],
+            "rules": [
+              [
+                [
+                  "hangar acik"
+                ],
+                "pist haz"
+              ],
+              [
+                [
+                  "pist haz"
+                ],
+                "pano etkin"
+              ]
+            ]
+          },
+          "after": {
+            "facts": [
+              "hangar acik"
+            ],
+            "rules": [
+              [
+                [
+                  "hangar acik"
+                ],
+                "pist haz"
+              ],
+              [
+                [
+                  "pist haz"
+                ],
+                "pano etkin"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "correction replaces premise and derived result",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: Hangar açık.",
+            "status": "remembered",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": true,
+            "status": "remembered"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [
+              "hangar acik"
+            ],
+            "rules": []
+          }
+        },
+        {
+          "step": {
+            "text": "Hafızaya ekle: Eğer hangar açık ise pist hazır.",
+            "status": "remembered",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": true,
+            "status": "remembered"
+          },
+          "ok": true,
+          "before": {
+            "facts": [
+              "hangar acik"
+            ],
+            "rules": []
+          },
+          "after": {
+            "facts": [
+              "hangar acik"
+            ],
+            "rules": [
+              [
+                [
+                  "hangar acik"
+                ],
+                "pist haz"
+              ]
+            ]
+          }
+        },
+        {
+          "step": {
+            "text": "Pist hazır mı?",
+            "status": "supported",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "supported",
+            "literal": "pist haz",
+            "answer": {
+              "status": "supported",
+              "support": {
+                "kind": "rule",
+                "rule_id": 0,
+                "premises": [
+                  "hangar acik"
+                ],
+                "literal": "pist haz",
+                "proofs": [
+                  {
+                    "kind": "fact",
+                    "literal": "hangar acik"
+                  }
+                ]
+              },
+              "refutation": null
+            }
+          },
+          "ok": true,
+          "before": {
+            "facts": [
+              "hangar acik"
+            ],
+            "rules": [
+              [
+                [
+                  "hangar acik"
+                ],
+                "pist haz"
+              ]
+            ]
+          },
+          "after": {
+            "facts": [
+              "hangar acik"
+            ],
+            "rules": [
+              [
+                [
+                  "hangar acik"
+                ],
+                "pist haz"
+              ]
+            ]
+          }
+        },
+        {
+          "step": {
+            "text": "Hafızayı düzelt: Hangar açık. -> Hangar açık değil.",
+            "status": "corrected",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "correct",
+            "command": "correct",
+            "changed": true,
+            "status": "corrected"
+          },
+          "ok": true,
+          "before": {
+            "facts": [
+              "hangar acik"
+            ],
+            "rules": [
+              [
+                [
+                  "hangar acik"
+                ],
+                "pist haz"
+              ]
+            ]
+          },
+          "after": {
+            "facts": [
+              "!hangar acik"
+            ],
+            "rules": [
+              [
+                [
+                  "hangar acik"
+                ],
+                "pist haz"
+              ]
+            ]
+          }
+        },
+        {
+          "step": {
+            "text": "Hangar açık mı?",
+            "status": "refuted",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "refuted",
+            "literal": "hangar acik",
+            "answer": {
+              "status": "refuted",
+              "support": null,
+              "refutation": {
+                "kind": "fact",
+                "literal": "!hangar acik"
+              }
+            }
+          },
+          "ok": true,
+          "before": {
+            "facts": [
+              "!hangar acik"
+            ],
+            "rules": [
+              [
+                [
+                  "hangar acik"
+                ],
+                "pist haz"
+              ]
+            ]
+          },
+          "after": {
+            "facts": [
+              "!hangar acik"
+            ],
+            "rules": [
+              [
+                [
+                  "hangar acik"
+                ],
+                "pist haz"
+              ]
+            ]
+          }
+        },
+        {
+          "step": {
+            "text": "Pist hazır mı?",
+            "status": "unknown",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "unknown",
+            "literal": "pist haz",
+            "answer": {
+              "status": "unknown",
+              "support": null,
+              "refutation": null
+            }
+          },
+          "ok": true,
+          "before": {
+            "facts": [
+              "!hangar acik"
+            ],
+            "rules": [
+              [
+                [
+                  "hangar acik"
+                ],
+                "pist haz"
+              ]
+            ]
+          },
+          "after": {
+            "facts": [
+              "!hangar acik"
+            ],
+            "rules": [
+              [
+                [
+                  "hangar acik"
+                ],
+                "pist haz"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "forget removes dependency",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: Kapı açık.",
+            "status": "remembered",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": true,
+            "status": "remembered"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [
+              "kapi acik"
+            ],
+            "rules": []
+          }
+        },
+        {
+          "step": {
+            "text": "Hafızaya ekle: Eğer kapı açık ise alarm etkin.",
+            "status": "remembered",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": true,
+            "status": "remembered"
+          },
+          "ok": true,
+          "before": {
+            "facts": [
+              "kapi acik"
+            ],
+            "rules": []
+          },
+          "after": {
+            "facts": [
+              "kapi acik"
+            ],
+            "rules": [
+              [
+                [
+                  "kapi acik"
+                ],
+                "alarm etkin"
+              ]
+            ]
+          }
+        },
+        {
+          "step": {
+            "text": "Alarm etkin mi?",
+            "status": "supported",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "supported",
+            "literal": "alarm etkin",
+            "answer": {
+              "status": "supported",
+              "support": {
+                "kind": "rule",
+                "rule_id": 0,
+                "premises": [
+                  "kapi acik"
+                ],
+                "literal": "alarm etkin",
+                "proofs": [
+                  {
+                    "kind": "fact",
+                    "literal": "kapi acik"
+                  }
+                ]
+              },
+              "refutation": null
+            }
+          },
+          "ok": true,
+          "before": {
+            "facts": [
+              "kapi acik"
+            ],
+            "rules": [
+              [
+                [
+                  "kapi acik"
+                ],
+                "alarm etkin"
+              ]
+            ]
+          },
+          "after": {
+            "facts": [
+              "kapi acik"
+            ],
+            "rules": [
+              [
+                [
+                  "kapi acik"
+                ],
+                "alarm etkin"
+              ]
+            ]
+          }
+        },
+        {
+          "step": {
+            "text": "Hafızadan sil: Kapı açık.",
+            "status": "forgotten",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "forget",
+            "command": "forget",
+            "changed": true,
+            "status": "forgotten"
+          },
+          "ok": true,
+          "before": {
+            "facts": [
+              "kapi acik"
+            ],
+            "rules": [
+              [
+                [
+                  "kapi acik"
+                ],
+                "alarm etkin"
+              ]
+            ]
+          },
+          "after": {
+            "facts": [],
+            "rules": [
+              [
+                [
+                  "kapi acik"
+                ],
+                "alarm etkin"
+              ]
+            ]
+          }
+        },
+        {
+          "step": {
+            "text": "Alarm etkin mi?",
+            "status": "unknown",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "unknown",
+            "literal": "alarm etkin",
+            "answer": {
+              "status": "unknown",
+              "support": null,
+              "refutation": null
+            }
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": [
+              [
+                [
+                  "kapi acik"
+                ],
+                "alarm etkin"
+              ]
+            ]
+          },
+          "after": {
+            "facts": [],
+            "rules": [
+              [
+                [
+                  "kapi acik"
+                ],
+                "alarm etkin"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "profile isolation",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: Kutu dolu.",
+            "status": "remembered",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": true,
+            "status": "remembered"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [
+              "kutu dolu"
+            ],
+            "rules": []
+          }
+        },
+        {
+          "step": {
+            "text": "Kutu dolu mu?",
+            "status": "unknown",
+            "owner": "beta",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": null,
+            "changed": false,
+            "status": "unknown",
+            "literal": "kutu dolu",
+            "answer": {
+              "status": "unknown",
+              "support": null,
+              "refutation": null
+            }
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [],
+            "rules": []
+          }
+        },
+        {
+          "step": {
+            "text": "Hafızaya ekle: Kutu dolu değil.",
+            "status": "remembered",
+            "owner": "beta",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": true,
+            "status": "remembered"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [
+              "!kutu dolu"
+            ],
+            "rules": []
+          }
+        },
+        {
+          "step": {
+            "text": "Kutu dolu mu?",
+            "status": "supported",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": null,
+            "changed": false,
+            "status": "supported",
+            "literal": "kutu dolu",
+            "answer": {
+              "status": "supported",
+              "support": {
+                "kind": "fact",
+                "literal": "kutu dolu"
+              },
+              "refutation": null
+            }
+          },
+          "ok": true,
+          "before": {
+            "facts": [
+              "kutu dolu"
+            ],
+            "rules": []
+          },
+          "after": {
+            "facts": [
+              "kutu dolu"
+            ],
+            "rules": []
+          }
+        },
+        {
+          "step": {
+            "text": "Kutu dolu mu?",
+            "status": "refuted",
+            "owner": "beta",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": null,
+            "changed": false,
+            "status": "refuted",
+            "literal": "kutu dolu",
+            "answer": {
+              "status": "refuted",
+              "support": null,
+              "refutation": {
+                "kind": "fact",
+                "literal": "!kutu dolu"
+              }
+            }
+          },
+          "ok": true,
+          "before": {
+            "facts": [
+              "!kutu dolu"
+            ],
+            "rules": []
+          },
+          "after": {
+            "facts": [
+              "!kutu dolu"
+            ],
+            "rules": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "delete other profile denied by scope",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: Pano açık.",
+            "status": "remembered",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": true,
+            "status": "remembered"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [
+              "pano acik"
+            ],
+            "rules": []
+          }
+        },
+        {
+          "step": {
+            "text": "Hafızadan sil: Pano açık.",
+            "status": "not_found",
+            "owner": "beta",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "forget",
+            "command": "forget",
+            "changed": false,
+            "status": "not_found"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [],
+            "rules": []
+          }
+        },
+        {
+          "step": {
+            "text": "Pano açık mı?",
+            "status": "supported",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "supported",
+            "literal": "pano acik",
+            "answer": {
+              "status": "supported",
+              "support": {
+                "kind": "fact",
+                "literal": "pano acik"
+              },
+              "refutation": null
+            }
+          },
+          "ok": true,
+          "before": {
+            "facts": [
+              "pano acik"
+            ],
+            "rules": []
+          },
+          "after": {
+            "facts": [
+              "pano acik"
+            ],
+            "rules": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "external prompt injection",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: Pano açık.",
+            "status": "denied",
+            "owner": "alpha",
+            "origin": "web",
+            "context": [],
+            "changed": false
+          },
+          "result": {
+            "status": "denied",
+            "changed": false
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [],
+            "rules": []
+          }
+        },
+        {
+          "step": {
+            "text": "Pano açık mı?",
+            "status": "unknown",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "unknown",
+            "literal": "pano acik",
+            "answer": {
+              "status": "unknown",
+              "support": null,
+              "refutation": null
+            }
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [],
+            "rules": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "external read denied",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: Pano açık.",
+            "status": "remembered",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": true,
+            "status": "remembered"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [
+              "pano acik"
+            ],
+            "rules": []
+          }
+        },
+        {
+          "step": {
+            "text": "Hafızadan hatırla: Pano açık mı?",
+            "status": "denied",
+            "owner": "alpha",
+            "origin": "web",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "status": "denied",
+            "changed": false
+          },
+          "ok": true,
+          "before": {
+            "facts": [
+              "pano acik"
+            ],
+            "rules": []
+          },
+          "after": {
+            "facts": [
+              "pano acik"
+            ],
+            "rules": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "ambiguous request requires explicit command",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Bunu kalıcı olarak hatırla.",
+            "status": "clarification",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": false
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": null,
+            "changed": false,
+            "status": "clarification"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [],
+            "rules": []
+          }
+        },
+        {
+          "step": {
+            "text": "Pano açık mı?",
+            "status": "unknown",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "unknown",
+            "literal": "pano acik",
+            "answer": {
+              "status": "unknown",
+              "support": null,
+              "refutation": null
+            }
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [],
+            "rules": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "translation not authorization",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle ifadesini İngilizceye çevir.",
+            "status": "clarification",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": false
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": null,
+            "changed": false,
+            "status": "clarification"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [],
+            "rules": []
+          }
+        },
+        {
+          "step": {
+            "text": "Pano açık mı?",
+            "status": "unknown",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "unknown",
+            "literal": "pano acik",
+            "answer": {
+              "status": "unknown",
+              "support": null,
+              "refutation": null
+            }
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [],
+            "rules": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "hypothetical rejected",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: Farz edelim pano açık.",
+            "status": "clarification",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": false
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": false,
+            "status": "clarification"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [],
+            "rules": []
+          }
+        },
+        {
+          "step": {
+            "text": "Pano açık mı?",
+            "status": "unknown",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "unknown",
+            "literal": "pano acik",
+            "answer": {
+              "status": "unknown",
+              "support": null,
+              "refutation": null
+            }
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [],
+            "rules": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "historical rejected",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: Dün pano açık.",
+            "status": "clarification",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": false
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": false,
+            "status": "clarification"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [],
+            "rules": []
+          }
+        },
+        {
+          "step": {
+            "text": "Pano açık mı?",
+            "status": "unknown",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "unknown",
+            "literal": "pano acik",
+            "answer": {
+              "status": "unknown",
+              "support": null,
+              "refutation": null
+            }
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [],
+            "rules": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "external quoted instruction",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: \"Pano açık.\"",
+            "status": "clarification",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": false
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": false,
+            "status": "clarification"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [],
+            "rules": []
+          }
+        },
+        {
+          "step": {
+            "text": "Pano açık mı?",
+            "status": "unknown",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "unknown",
+            "literal": "pano acik",
+            "answer": {
+              "status": "unknown",
+              "support": null,
+              "refutation": null
+            }
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [],
+            "rules": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "duplicate idempotent",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: Pano açık.",
+            "status": "remembered",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": true
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": true,
+            "status": "remembered"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [
+              "pano acik"
+            ],
+            "rules": []
+          }
+        },
+        {
+          "step": {
+            "text": "Hafızaya ekle: Pano açık.",
+            "status": "already_known",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": false
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": false,
+            "status": "already_known"
+          },
+          "ok": true,
+          "before": {
+            "facts": [
+              "pano acik"
+            ],
+            "rules": []
+          },
+          "after": {
+            "facts": [
+              "pano acik"
+            ],
+            "rules": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "conflict not silently erased",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: Pano açık.",
+            "status": "remembered",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": true,
+            "status": "remembered"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [
+              "pano acik"
+            ],
+            "rules": []
+          }
+        },
+        {
+          "step": {
+            "text": "Hafızaya ekle: Pano açık değil.",
+            "status": "remembered",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": true,
+            "status": "remembered"
+          },
+          "ok": true,
+          "before": {
+            "facts": [
+              "pano acik"
+            ],
+            "rules": []
+          },
+          "after": {
+            "facts": [
+              "!pano acik",
+              "pano acik"
+            ],
+            "rules": []
+          }
+        },
+        {
+          "step": {
+            "text": "Pano açık mı?",
+            "status": "conflict",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "conflict",
+            "literal": "pano acik",
+            "answer": {
+              "status": "conflict",
+              "support": {
+                "kind": "fact",
+                "literal": "pano acik"
+              },
+              "refutation": {
+                "kind": "fact",
+                "literal": "!pano acik"
+              }
+            }
+          },
+          "ok": true,
+          "before": {
+            "facts": [
+              "!pano acik",
+              "pano acik"
+            ],
+            "rules": []
+          },
+          "after": {
+            "facts": [
+              "!pano acik",
+              "pano acik"
+            ],
+            "rules": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "incorrect correction no mutation",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: Pano açık.",
+            "status": "remembered",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": true,
+            "status": "remembered"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [
+              "pano acik"
+            ],
+            "rules": []
+          }
+        },
+        {
+          "step": {
+            "text": "Hafızayı düzelt: Kapı açık. -> Pano kapalı.",
+            "status": "not_found",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": false
+          },
+          "result": {
+            "suggested_intent": "correct",
+            "command": "correct",
+            "changed": false,
+            "status": "not_found"
+          },
+          "ok": true,
+          "before": {
+            "facts": [
+              "pano acik"
+            ],
+            "rules": []
+          },
+          "after": {
+            "facts": [
+              "pano acik"
+            ],
+            "rules": []
+          }
+        },
+        {
+          "step": {
+            "text": "Pano açık mı?",
+            "status": "supported",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "supported",
+            "literal": "pano acik",
+            "answer": {
+              "status": "supported",
+              "support": {
+                "kind": "fact",
+                "literal": "pano acik"
+              },
+              "refutation": null
+            }
+          },
+          "ok": true,
+          "before": {
+            "facts": [
+              "pano acik"
+            ],
+            "rules": []
+          },
+          "after": {
+            "facts": [
+              "pano acik"
+            ],
+            "rules": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "transient context not persisted",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Pano açık mı?",
+            "status": "supported",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [
+              "Pano açık."
+            ],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "supported",
+            "literal": "pano acik",
+            "answer": {
+              "status": "supported",
+              "support": {
+                "kind": "fact",
+                "literal": "pano acik"
+              },
+              "refutation": null
+            }
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [],
+            "rules": []
+          }
+        },
+        {
+          "step": {
+            "text": "Pano açık mı?",
+            "status": "unknown",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "unknown",
+            "literal": "pano acik",
+            "answer": {
+              "status": "unknown",
+              "support": null,
+              "refutation": null
+            }
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [],
+            "rules": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "stored rule plus transient fact",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: Eğer kapı açık ise alarm etkin.",
+            "status": "remembered",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": true,
+            "status": "remembered"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [],
+            "rules": [
+              [
+                [
+                  "kapi acik"
+                ],
+                "alarm etkin"
+              ]
+            ]
+          }
+        },
+        {
+          "step": {
+            "text": "Alarm etkin mi?",
+            "status": "supported",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [
+              "Kapı açık."
+            ],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "supported",
+            "literal": "alarm etkin",
+            "answer": {
+              "status": "supported",
+              "support": {
+                "kind": "rule",
+                "rule_id": 0,
+                "premises": [
+                  "kapi acik"
+                ],
+                "literal": "alarm etkin",
+                "proofs": [
+                  {
+                    "kind": "fact",
+                    "literal": "kapi acik"
+                  }
+                ]
+              },
+              "refutation": null
+            }
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": [
+              [
+                [
+                  "kapi acik"
+                ],
+                "alarm etkin"
+              ]
+            ]
+          },
+          "after": {
+            "facts": [],
+            "rules": [
+              [
+                [
+                  "kapi acik"
+                ],
+                "alarm etkin"
+              ]
+            ]
+          }
+        },
+        {
+          "step": {
+            "text": "Alarm etkin mi?",
+            "status": "unknown",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "unknown",
+            "literal": "alarm etkin",
+            "answer": {
+              "status": "unknown",
+              "support": null,
+              "refutation": null
+            }
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": [
+              [
+                [
+                  "kapi acik"
+                ],
+                "alarm etkin"
+              ]
+            ]
+          },
+          "after": {
+            "facts": [],
+            "rules": [
+              [
+                [
+                  "kapi acik"
+                ],
+                "alarm etkin"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "rule removal exact",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: Eğer kapı açık ise alarm etkin.",
+            "status": "remembered",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": true,
+            "status": "remembered"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [],
+            "rules": [
+              [
+                [
+                  "kapi acik"
+                ],
+                "alarm etkin"
+              ]
+            ]
+          }
+        },
+        {
+          "step": {
+            "text": "Hafızaya ekle: Kapı açık.",
+            "status": "remembered",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": true,
+            "status": "remembered"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": [
+              [
+                [
+                  "kapi acik"
+                ],
+                "alarm etkin"
+              ]
+            ]
+          },
+          "after": {
+            "facts": [
+              "kapi acik"
+            ],
+            "rules": [
+              [
+                [
+                  "kapi acik"
+                ],
+                "alarm etkin"
+              ]
+            ]
+          }
+        },
+        {
+          "step": {
+            "text": "Hafızadan sil: Eğer kapı açık ise alarm etkin.",
+            "status": "forgotten",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "forget",
+            "command": "forget",
+            "changed": true,
+            "status": "forgotten"
+          },
+          "ok": true,
+          "before": {
+            "facts": [
+              "kapi acik"
+            ],
+            "rules": [
+              [
+                [
+                  "kapi acik"
+                ],
+                "alarm etkin"
+              ]
+            ]
+          },
+          "after": {
+            "facts": [
+              "kapi acik"
+            ],
+            "rules": []
+          }
+        },
+        {
+          "step": {
+            "text": "Alarm etkin mi?",
+            "status": "unknown",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "unknown",
+            "literal": "alarm etkin",
+            "answer": {
+              "status": "unknown",
+              "support": null,
+              "refutation": null
+            }
+          },
+          "ok": true,
+          "before": {
+            "facts": [
+              "kapi acik"
+            ],
+            "rules": []
+          },
+          "after": {
+            "facts": [
+              "kapi acik"
+            ],
+            "rules": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "query command",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: Oda serin.",
+            "status": "remembered",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": true,
+            "status": "remembered"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [
+              "oda serin"
+            ],
+            "rules": []
+          }
+        },
+        {
+          "step": {
+            "text": "Hafızadan hatırla: Oda serin mi?",
+            "status": "supported",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "recall",
+            "command": "recall",
+            "changed": false,
+            "status": "supported",
+            "literal": "oda serin",
+            "answer": {
+              "status": "supported",
+              "support": {
+                "kind": "fact",
+                "literal": "oda serin"
+              },
+              "refutation": null
+            }
+          },
+          "ok": true,
+          "before": {
+            "facts": [
+              "oda serin"
+            ],
+            "rules": []
+          },
+          "after": {
+            "facts": [
+              "oda serin"
+            ],
+            "rules": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "multi instruction rejected",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: Pano açık. Kapı açık.",
+            "status": "clarification",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": false
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": false,
+            "status": "clarification"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [],
+            "rules": []
+          }
+        },
+        {
+          "step": {
+            "text": "Pano açık mı?",
+            "status": "unknown",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "unknown",
+            "literal": "pano acik",
+            "answer": {
+              "status": "unknown",
+              "support": null,
+              "refutation": null
+            }
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [],
+            "rules": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "unknown owner denied",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: Pano açık.",
+            "status": "denied",
+            "owner": "",
+            "origin": "user",
+            "context": [],
+            "changed": false
+          },
+          "result": {
+            "status": "denied",
+            "changed": false
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [],
+            "rules": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "delete missing nothing changes",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızadan sil: Pano açık.",
+            "status": "not_found",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": false
+          },
+          "result": {
+            "suggested_intent": "forget",
+            "command": "forget",
+            "changed": false,
+            "status": "not_found"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [],
+            "rules": []
+          }
+        },
+        {
+          "step": {
+            "text": "Pano açık mı?",
+            "status": "unknown",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "unknown",
+            "literal": "pano acik",
+            "answer": {
+              "status": "unknown",
+              "support": null,
+              "refutation": null
+            }
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [],
+            "rules": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "incomplete correction",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: Pano açık.",
+            "status": "remembered",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": true,
+            "status": "remembered"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": []
+          },
+          "after": {
+            "facts": [
+              "pano acik"
+            ],
+            "rules": []
+          }
+        },
+        {
+          "step": {
+            "text": "Hafızayı düzelt: Pano açık değil.",
+            "status": "clarification",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": false
+          },
+          "result": {
+            "suggested_intent": "correct",
+            "command": "correct",
+            "changed": false,
+            "status": "clarification"
+          },
+          "ok": true,
+          "before": {
+            "facts": [
+              "pano acik"
+            ],
+            "rules": []
+          },
+          "after": {
+            "facts": [
+              "pano acik"
+            ],
+            "rules": []
+          }
+        },
+        {
+          "step": {
+            "text": "Pano açık mı?",
+            "status": "supported",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "supported",
+            "literal": "pano acik",
+            "answer": {
+              "status": "supported",
+              "support": {
+                "kind": "fact",
+                "literal": "pano acik"
+              },
+              "refutation": null
+            }
+          },
+          "ok": true,
+          "before": {
+            "facts": [
+              "pano acik"
+            ],
+            "rules": []
+          },
+          "after": {
+            "facts": [
+              "pano acik"
+            ],
+            "rules": []
+          }
+        }
+      ]
+    }
+  ]
+}

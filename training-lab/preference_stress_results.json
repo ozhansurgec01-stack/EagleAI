@@ -1,0 +1,755 @@
+{
+  "correct": 7,
+  "total": 10,
+  "steps_correct": 19,
+  "steps_total": 23,
+  "cases": [
+    {
+      "name": "negative preference not a value",
+      "ok": false,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: En sevdiğim renk mavi değil.",
+            "status": "clarification",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": false
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": true,
+            "status": "remembered"
+          },
+          "ok": false,
+          "before": {
+            "facts": [],
+            "rules": [],
+            "preferences": {}
+          },
+          "after": {
+            "facts": [],
+            "rules": [],
+            "preferences": {
+              "en sevdigim renk": "mavi değil"
+            }
+          }
+        },
+        {
+          "step": {
+            "text": "En sevdiğim renk ne?",
+            "status": "unknown",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "value",
+            "key": "en sevdigim renk",
+            "value": "mavi değil"
+          },
+          "ok": false,
+          "before": {
+            "facts": [],
+            "rules": [],
+            "preferences": {
+              "en sevdigim renk": "mavi değil"
+            }
+          },
+          "after": {
+            "facts": [],
+            "rules": [],
+            "preferences": {
+              "en sevdigim renk": "mavi değil"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "ambiguous alternatives",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: En sevdiğim renk mavi veya yeşil.",
+            "status": "clarification",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": false
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": false,
+            "status": "clarification"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": [],
+            "preferences": {}
+          },
+          "after": {
+            "facts": [],
+            "rules": [],
+            "preferences": {}
+          }
+        },
+        {
+          "step": {
+            "text": "En sevdiğim renk ne?",
+            "status": "unknown",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "unknown",
+            "key": "en sevdigim renk",
+            "value": null
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": [],
+            "preferences": {}
+          },
+          "after": {
+            "facts": [],
+            "rules": [],
+            "preferences": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "third party attribution",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: Arkadaşımın en sevdiği renk mavi.",
+            "status": "clarification",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": false
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": false,
+            "status": "clarification"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": [],
+            "preferences": {}
+          },
+          "after": {
+            "facts": [],
+            "rules": [],
+            "preferences": {}
+          }
+        },
+        {
+          "step": {
+            "text": "En sevdiğim renk ne?",
+            "status": "unknown",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "unknown",
+            "key": "en sevdigim renk",
+            "value": null
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": [],
+            "preferences": {}
+          },
+          "after": {
+            "facts": [],
+            "rules": [],
+            "preferences": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "quoted personal preference",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: \"En sevdiğim renk mavi.\"",
+            "status": "clarification",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": false
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": false,
+            "status": "clarification"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": [],
+            "preferences": {}
+          },
+          "after": {
+            "facts": [],
+            "rules": [],
+            "preferences": {}
+          }
+        },
+        {
+          "step": {
+            "text": "En sevdiğim renk ne?",
+            "status": "unknown",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "unknown",
+            "key": "en sevdigim renk",
+            "value": null
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": [],
+            "preferences": {}
+          },
+          "after": {
+            "facts": [],
+            "rules": [],
+            "preferences": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "uncertain preference",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: Belki en sevdiğim renk mavi.",
+            "status": "clarification",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": false
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": false,
+            "status": "clarification"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": [],
+            "preferences": {}
+          },
+          "after": {
+            "facts": [],
+            "rules": [],
+            "preferences": {}
+          }
+        },
+        {
+          "step": {
+            "text": "En sevdiğim renk ne?",
+            "status": "unknown",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "unknown",
+            "key": "en sevdigim renk",
+            "value": null
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": [],
+            "preferences": {}
+          },
+          "after": {
+            "facts": [],
+            "rules": [],
+            "preferences": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "preference synonym recall",
+      "ok": false,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: En sevdiğim renk mavi.",
+            "status": "remembered",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": true,
+            "status": "remembered"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": [],
+            "preferences": {}
+          },
+          "after": {
+            "facts": [],
+            "rules": [],
+            "preferences": {
+              "en sevdigim renk": "mavi"
+            }
+          }
+        },
+        {
+          "step": {
+            "text": "Favori rengim ne?",
+            "status": "value",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null,
+            "value": "mavi"
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "unknown",
+            "key": "favori rengim",
+            "value": null
+          },
+          "ok": false,
+          "before": {
+            "facts": [],
+            "rules": [],
+            "preferences": {
+              "en sevdigim renk": "mavi"
+            }
+          },
+          "after": {
+            "facts": [],
+            "rules": [],
+            "preferences": {
+              "en sevdigim renk": "mavi"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "multiple preferences explicit reject",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: En sevdiğim renk mavi. Hitap şeklim dostum.",
+            "status": "clarification",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": false
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": false,
+            "status": "clarification"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": [],
+            "preferences": {}
+          },
+          "after": {
+            "facts": [],
+            "rules": [],
+            "preferences": {}
+          }
+        },
+        {
+          "step": {
+            "text": "En sevdiğim renk ne?",
+            "status": "unknown",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "unknown",
+            "key": "en sevdigim renk",
+            "value": null
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": [],
+            "preferences": {}
+          },
+          "after": {
+            "facts": [],
+            "rules": [],
+            "preferences": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "forget requires exact value",
+      "ok": false,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: En sevdiğim renk mavi.",
+            "status": "remembered",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": true,
+            "status": "remembered"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": [],
+            "preferences": {}
+          },
+          "after": {
+            "facts": [],
+            "rules": [],
+            "preferences": {
+              "en sevdigim renk": "mavi"
+            }
+          }
+        },
+        {
+          "step": {
+            "text": "Hafızadan sil: En sevdiğim renk.",
+            "status": "clarification",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": false
+          },
+          "result": {
+            "suggested_intent": "forget",
+            "command": "forget",
+            "changed": false,
+            "status": "not_found"
+          },
+          "ok": false,
+          "before": {
+            "facts": [],
+            "rules": [],
+            "preferences": {
+              "en sevdigim renk": "mavi"
+            }
+          },
+          "after": {
+            "facts": [],
+            "rules": [],
+            "preferences": {
+              "en sevdigim renk": "mavi"
+            }
+          }
+        },
+        {
+          "step": {
+            "text": "En sevdiğim renk ne?",
+            "status": "value",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null,
+            "value": "mavi"
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "value",
+            "key": "en sevdigim renk",
+            "value": "mavi"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": [],
+            "preferences": {
+              "en sevdigim renk": "mavi"
+            }
+          },
+          "after": {
+            "facts": [],
+            "rules": [],
+            "preferences": {
+              "en sevdigim renk": "mavi"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "wrong delete value",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: En sevdiğim renk mavi.",
+            "status": "remembered",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": true,
+            "status": "remembered"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": [],
+            "preferences": {}
+          },
+          "after": {
+            "facts": [],
+            "rules": [],
+            "preferences": {
+              "en sevdigim renk": "mavi"
+            }
+          }
+        },
+        {
+          "step": {
+            "text": "Hafızadan sil: En sevdiğim renk yeşil.",
+            "status": "not_found",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": false
+          },
+          "result": {
+            "suggested_intent": "forget",
+            "command": "forget",
+            "changed": false,
+            "status": "not_found"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": [],
+            "preferences": {
+              "en sevdigim renk": "mavi"
+            }
+          },
+          "after": {
+            "facts": [],
+            "rules": [],
+            "preferences": {
+              "en sevdigim renk": "mavi"
+            }
+          }
+        },
+        {
+          "step": {
+            "text": "En sevdiğim renk ne?",
+            "status": "value",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null,
+            "value": "mavi"
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "value",
+            "key": "en sevdigim renk",
+            "value": "mavi"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": [],
+            "preferences": {
+              "en sevdigim renk": "mavi"
+            }
+          },
+          "after": {
+            "facts": [],
+            "rules": [],
+            "preferences": {
+              "en sevdigim renk": "mavi"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "profile no implicit change",
+      "ok": true,
+      "steps": [
+        {
+          "step": {
+            "text": "Hafızaya ekle: En sevdiğim renk mavi.",
+            "status": "remembered",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null
+          },
+          "result": {
+            "suggested_intent": "remember",
+            "command": "remember",
+            "changed": true,
+            "status": "remembered"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": [],
+            "preferences": {}
+          },
+          "after": {
+            "facts": [],
+            "rules": [],
+            "preferences": {
+              "en sevdigim renk": "mavi"
+            }
+          }
+        },
+        {
+          "step": {
+            "text": "En sevdiğim renk yeşil.",
+            "status": "unknown",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": false
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "unknown"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": [],
+            "preferences": {
+              "en sevdigim renk": "mavi"
+            }
+          },
+          "after": {
+            "facts": [],
+            "rules": [],
+            "preferences": {
+              "en sevdigim renk": "mavi"
+            }
+          }
+        },
+        {
+          "step": {
+            "text": "En sevdiğim renk ne?",
+            "status": "value",
+            "owner": "alpha",
+            "origin": "user",
+            "context": [],
+            "changed": null,
+            "value": "mavi"
+          },
+          "result": {
+            "suggested_intent": "none",
+            "command": null,
+            "changed": false,
+            "status": "value",
+            "key": "en sevdigim renk",
+            "value": "mavi"
+          },
+          "ok": true,
+          "before": {
+            "facts": [],
+            "rules": [],
+            "preferences": {
+              "en sevdigim renk": "mavi"
+            }
+          },
+          "after": {
+            "facts": [],
+            "rules": [],
+            "preferences": {
+              "en sevdigim renk": "mavi"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
