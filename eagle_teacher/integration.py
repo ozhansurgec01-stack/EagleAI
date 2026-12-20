@@ -96,6 +96,30 @@ def _failure_reason(z,used_live=False):
     return z.get('status','insufficient')
 
 
+def _with_attempt_report(answer,z,used_live,alternative=False,excluded=()):
+    if not used_live:return answer
+    raw=z.get('provider_report')
+    if isinstance(raw,dict):
+        keys=('pages_attempted','unavailable_pages','pages_without_exact_evidence',
+              'pages_with_exact_evidence','search_calls','page_budget')
+        report={k:raw[k] for k in keys if type(raw.get(k)) is int and raw[k]>=0}
+        groups=raw.get('publisher_groups_attempted',[])
+        report['publisher_groups_attempted']=sorted({g for g in groups if g in engine.HOSTS.values()})
+        report['groups_with_exact_evidence']=sorted({g for g in raw.get('groups_with_exact_evidence',[]) if g in engine.HOSTS.values()})
+        report['budget_exhausted']=raw.get('budget_exhausted') is True
+        answer['teacher_research_attempts']=report
+        if not answer.get('ok') and report.get('pages_attempted',0)>0:
+            answer['answer']+=f" Bu turda {len(report['publisher_groups_attempted'])} yayıncıdan {report['pages_attempted']} sayfa denendi; {report.get('unavailable_pages',0)} sayfaya erişilemedi, {report.get('pages_without_exact_evidence',0)} sayfada kapsamı uygun kesin ifade bulunamadı."
+    if alternative:
+        answer['teacher_alternative_excluded_publishers']=sorted(excluded)
+        if excluded:
+            answer['answer']+=' Önceden doğrulanmış kayıtlardaki yayıncılar bu turda kullanılmadı.'
+        else:
+            answer['answer']+=' Önceki yayıncıları onaylı kayıtlardan belirleyemedim; bu turda yeni bir araştırma yaptım, ancak önceki yayıncıların tekrar kullanılmadığını garanti edemiyorum.'
+    if not answer.get('ok'):answer['error']=answer['answer']
+    return answer
+
+
 def _clarify_context():
     return dict(ok=False,answer='Hangi konuyu veya özelliği kastettiğini açıkça yazar mısın? Tahmin etmek istemiyorum.',eagle_direct=True,web_search=False,teacher_mode='serve',teacher_context=True,teacher_followup_kind='ambiguous')
 
@@ -134,6 +158,7 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
     context=_first_planet(message,history)
     if context is not None:return context if mode=='serve' else None
     original_message=message
+    alternative=engine.alternative_requested(message)
     if engine.refresh_followup_requested(message):
         previous=public_antecedent(message,history)
         slot=engine.slots(previous) if previous else None
@@ -232,6 +257,7 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
     previous_urls=(stale_ledger['historical_urls'] if stale_ledger else
         [r['url'] for r in z.get('records',[]) if not r.get('reasons') and r.get('value')==previous_value]
         if previous_value is not None else [])
+    excluded=tuple(sorted({engine.trusted_group(u) for u in previous_urls if engine.trusted_group(u)})) if alternative else ()
     if (explicit_refresh or z.get('status') not in ('corroborated','remembered_verified')) and web_enabled:
         # Disabled unless the operator specifies a separate queue path.
         # Only the built-in publisher provider is allowed to stage evidence.
@@ -239,11 +265,19 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
         try:
             if provider_factory is not None:
                 provider=provider_factory(p,em,day)
+            elif alternative:
+                links=list(dict.fromkeys(discovery_urls(p)+previous_urls))
+                provider=make_provider(p,em,retrieved_at=day,known_urls=links,excluded_groups=excluded)
             elif previous_urls:
                 links=list(dict.fromkeys(previous_urls+discovery_urls(p)))
                 provider=make_provider(p,em,retrieved_at=day,known_urls=links)
             else:
                 provider=make_provider(p,em,retrieved_at=day)
+            if alternative and excluded and provider_factory is not None:
+                upstream=provider
+                def provider(q):
+                    got=upstream(q)
+                    return [r for r in got if isinstance(r,dict) and engine.trusted_group(r.get('url')) not in excluded] if isinstance(got,list) else got
             z=engine.research(message,provider,permission=True,planner=pm,model=em,as_of=day,capture_review=bool(review_path),fresh_only=True)
             used_live=bool(z.get('provider_calls'));kind='live'
         except Exception:return _uncertain('provider_error')
@@ -263,7 +297,7 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
             local=answer_geometry(message) or answer_fact(message)
             if local is not None:
                 return dict(ok=True,answer=local['answer'],eagle_direct=True,web_search=False,teacher_mode='serve',research_status='local_answer',research_sources=[],verification_status='local_knowledge',event_verified=False,place_gallery=False,media_images={'images':[]})
-        return _uncertain(_failure_reason(z,used_live),used_live)
+        return _with_attempt_report(_uncertain(_failure_reason(z,used_live),used_live),z,used_live,alternative,excluded)
     if previous_value is not None and used_live and z['value']!=previous_value:
         # Two current publishers may agree on a changed count, but the
         # previous reviewed record must not be silently replaced or
@@ -272,7 +306,7 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
         answer['answer']='Yeni kaynaklar önceki incelenmiş bilgiyle uyuşmuyor. Bilginin yeniden incelenmesi gerekiyor; kesin sayı vermiyorum.'
         answer['error']=answer['answer']
         answer['teacher_recheck_status']='changed_requires_review'
-        return answer
+        return _with_attempt_report(answer,z,used_live,alternative,excluded)
     answer=_answer(p,z,kind,used_live)
     if previous_value is not None and used_live and answer.get('ok'):
         answer['teacher_recheck_status']='agrees'
@@ -282,5 +316,4 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
         matches=claim==z['value']
         answer['teacher_claim_verified']=matches
         answer['answer']=('Evet, verdiğin sayı doğrulandı. ' if matches else 'Hayır, verdiğin sayı doğrulanmış sonuçla uyuşmuyor. ')+answer['answer']
-    return answer
-
+    return _with_attempt_report(answer,z,used_live,alternative,excluded)

@@ -13,6 +13,7 @@ on:
       - training/lesson-29-apk-regression
       - training/lesson-30-local-reasoning
       - training/lesson-35-comparison
+      - training/lesson-37-adaptive-research
 
 permissions:
   contents: read
@@ -55,7 +56,7 @@ jobs:
         run: python -m unittest -v test_conversation_engine_v3 test_research_natural_questions test_research_v7
 
       - name: Verify teacher runtime without third-party packages
-        run: python -S -m unittest -v test_eagle_teacher_runtime test_eagle_teacher_hook test_lesson27_runtime test_lesson29_runtime test_lesson29_retrieval test_lesson29_review test_lesson29_refresh test_lesson30_reasoning test_lesson31_reasoning test_lesson32_evidence test_lesson33_memory test_lesson34_dialogue test_lesson35_comparison test_lesson36_discovery
+        run: python -S -m unittest -v test_eagle_teacher_runtime test_eagle_teacher_hook test_lesson27_runtime test_lesson29_runtime test_lesson29_retrieval test_lesson29_review test_lesson29_refresh test_lesson30_reasoning test_lesson31_reasoning test_lesson32_evidence test_lesson33_memory test_lesson34_dialogue test_lesson35_comparison test_lesson36_discovery test_lesson37_adaptive
 
       - name: Verify teacher Flask route and deterministic priority
         run: python -m unittest -v test_eagle_teacher_api
@@ -149,6 +150,39 @@ jobs:
           # Demonstrate actual uncached discovery on at least one topic;
           # other unavailable sources should explicitly abstain.
           assert successful, "No new topic corroborated from live publishers"
+          PY
+
+      - name: Probe alternate live publishers (Lesson 37)
+        if: always()
+        timeout-minutes: 3
+        run: |
+          python -u - <<'PY'
+          from eagle_teacher.integration import current_day, models
+          from eagle_teacher import research
+          from eagle_teacher.provider import make_provider, discovery_urls, fetch_html
+          q = "Bir ahtapotun kaç kolu var?"
+          pm, em = models()
+          day = current_day()
+          plan = research.retry_plan(pm, q, permission=True)
+          # Deliberately simulate the previous inaccessible publishers.
+          # Alternative pages must be fetched from the actual internet.
+          attempted = []
+          def fetch(url):
+              group = research.trusted_group(url)
+              attempted.append(group)
+              if group in ("Smithsonian", "AMNH"):
+                  return ""
+              return fetch_html(url)
+          provider = make_provider(plan, em, retrieved_at=day,
+              known_urls=discovery_urls(plan), fetch=fetch, searcher=lambda q: [])
+          result = research.research(q, provider, permission=True,
+              planner=pm, model=em, as_of=day, fresh_only=True)
+          print("Lesson 37 alternate live:", result["status"], "value:", result["value"],
+                "groups:", result.get("groups", {}), "attempts:", result.get("provider_report", {}))
+          assert attempted[:2] == ["Smithsonian", "AMNH"], attempted
+          assert result["status"] == "corroborated" and result["value"] == 8, result
+          assert set(result["groups"]["8"]) == {"MontereyBayAquarium", "NOAAFisheries"}, result
+          assert result["provider_report"]["unavailable_pages"] >= 2, result
           PY
 
   android-compile:
