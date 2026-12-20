@@ -37,6 +37,8 @@ class TeacherApi(unittest.TestCase):
                     ("Ali Mehmet'ten uzun, Mehmet Can'dan uzun. En kısa kim? Neden?",'Can'),
                     ('Dondurma satışları ve sıcaklık birlikte artıyorsa dondurma satışı havayı mı ısıtıyor?','kanıtlamaz'),
                     ("Mars'ın kaç uydusu var? Güvenilir kaynaklarını göster.",': 2 '),
+                    ("Mars'ın doğal uydu sayısı nedir?",': 2 '),
+                    ("Kaynaklarını göster.",': 2 '),
                 ]:
                     with self.subTest(question=question):
                         r=client.post('/api/sohbet',json={'message':question,'history':history,'defer_images':True})

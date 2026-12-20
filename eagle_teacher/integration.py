@@ -152,6 +152,7 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
     context=_first_planet(message,history)
     if context is not None:return context if mode=='serve' else None
     original_message=message
+    _,explicit_sources=engine.public_question_parts(message)
     proposed=engine.claim_question(message)
     if proposed:message,claim=proposed
     else:claim=None
@@ -180,8 +181,8 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
     except (OSError,ValueError,KeyError,TypeError,sqlite3.Error):z,kind={'status':'review_required'},'ledger'
     # Stable anatomy is local knowledge, not a claim of publisher verification.
     # Only use it for an ordinary question with no reviewed evidence or conflict.
-    if mode=='serve' and kind=='seed' and not followup and claim is None and not context_switch and (p['entity'],p['property'])==('adult human','bone') and z.get('status')=='uncertain' and not z.get('records') and not z.get('conflict'):
-        local=answer_fact(message)
+    if mode=='serve' and kind=='seed' and not followup and not explicit_sources and claim is None and not context_switch and (p['entity'],p['property'])==('adult human','bone') and z.get('status')=='uncertain' and not z.get('records') and not z.get('conflict'):
+        local=answer_fact('Bir yetişkinin kaç kemiği var?')
         if local is not None:
             return dict(ok=True,answer=local['answer'],eagle_direct=True,web_search=False,teacher_mode='serve',research_status='local_answer',research_sources=[],verification_status='local_knowledge',event_verified=False,place_gallery=False,media_images={'images':[]})
     used_live=False
@@ -223,7 +224,7 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
     if z.get('status') not in ('corroborated','remembered_verified'):
         # Only stable local knowledge, never override conflicting or stale evidence,
         # explicit verification requests, or a ledger decision.
-        if kind=='seed' and not used_live and claim is None and not context_switch and z.get('status') in ('unknown','insufficient','uncertain') and not z.get('conflict') and not z.get('records'):
+        if kind=='seed' and not used_live and not explicit_sources and claim is None and not context_switch and z.get('status') in ('unknown','insufficient','uncertain') and not z.get('conflict') and not z.get('records'):
             local=answer_geometry(message) or answer_fact(message)
             if local is not None:
                 return dict(ok=True,answer=local['answer'],eagle_direct=True,web_search=False,teacher_mode='serve',research_status='local_answer',research_sources=[],verification_status='local_knowledge',event_verified=False,place_gallery=False,media_images={'images':[]})
@@ -235,3 +236,4 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
         answer['teacher_claim_verified']=matches
         answer['answer']=('Evet, verdiğin sayı doğrulandı. ' if matches else 'Hayır, verdiğin sayı doğrulanmış sonuçla uyuşmuyor. ')+answer['answer']
     return answer
+

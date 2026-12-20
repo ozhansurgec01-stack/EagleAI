@@ -53,7 +53,7 @@ jobs:
         run: python -m unittest -v test_conversation_engine_v3 test_research_natural_questions test_research_v7
 
       - name: Verify teacher runtime without third-party packages
-        run: python -S -m unittest -v test_eagle_teacher_runtime test_eagle_teacher_hook test_lesson27_runtime test_lesson29_runtime
+        run: python -S -m unittest -v test_eagle_teacher_runtime test_eagle_teacher_hook test_lesson27_runtime test_lesson29_runtime test_lesson29_retrieval
 
       - name: Verify teacher Flask route and deterministic priority
         run: python -m unittest -v test_eagle_teacher_api
@@ -108,7 +108,7 @@ jobs:
           pm, em = models()
           day = current_day()
           failures = []
-          for q, expected in (("Mars kaç uydusu var?", 2), ("Bir sekizgenin kaç kenarı var?", 8), ("Bir üçgenin kaç kenarı var?", 3)):
+          for q, expected in (("Mars’ın doğal uydu sayısı nedir?", 2), ("Bir sekizgenin kaç kenarı var?", 8), ("Bir üçgenin kaç kenarı var?", 3)):
               plan = research.retry_plan(pm, q, permission=True)
               provider = make_provider(plan, em, retrieved_at=day, diagnostic=True)
               result = research.research(q, provider, permission=True, planner=pm, model=em, as_of=day)

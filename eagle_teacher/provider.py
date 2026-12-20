@@ -7,7 +7,7 @@ from urllib.error import HTTPError
 from html.parser import HTMLParser
 import re
 from urllib.request import Request, build_opener, HTTPRedirectHandler
-from .research import trusted_group,extract
+from .research import trusted_group,extract,HOSTS,independent_retry_query
 
 MAX_BYTES=3_000_000
 class NoRedirect(HTTPRedirectHandler):
@@ -118,27 +118,38 @@ def make_provider(plan,model,*,retrieved_at,searcher=None,fetch=None,budget=24.0
     live=searcher is None and fetch is None
     if known_urls is None:known_urls=discovery_urls(plan) if live else []
     searcher=searcher or existing_search;fetch=fetch or fetch_html
-    allowed=set(plan.get('queries',[])) if plan.get('status')=='planned' else set()
-    seen=set();remaining=6;deadline=time.monotonic()+budget
+    queries=plan.get('queries',[]) if plan.get('status')=='planned' else []
+    allowed={q:(index,None) for index,q in enumerate(queries)}
+    for group in set(HOSTS.values()):
+        variant=independent_retry_query(plan,group)
+        if variant:allowed[variant]=(2,group)
+    seen=set();used_slots=set();remaining=6;deadline=time.monotonic()+budget
     def provider(q):
         nonlocal remaining
         if q not in allowed or remaining<=0 or time.monotonic()>=deadline:return []
+        index,excluded=allowed[q]
+        if index in used_slots:return []
+        used_slots.add(index)
+        # Reserve capacity for later attempts instead of spending every
+        # request on the first publisher or the first search result page.
+        quota=max(0,remaining-2*max(0,2-index))
+        if quota<=0:return []
         out=[];per_group={}
         def read(rows):
-            nonlocal remaining
+            nonlocal remaining,quota
             first=[];rest=[];groups=set()
             for r in rows[:12]:
                 if not isinstance(r,dict):continue
                 url=r.get('url');group=trusted_group(url)
-                if not group or url in seen:continue
+                if not group or group==excluded or url in seen:continue
                 (rest if group in groups else first).append(r)
                 groups.add(group)
             for r in first+rest:
-                if remaining<=0 or time.monotonic()>=deadline:break
+                if remaining<=0 or quota<=0 or time.monotonic()>=deadline:break
                 if not isinstance(r,dict):continue
                 url=r.get('url');group=trusted_group(url)
-                if not group or url in seen or per_group.get(group,0)>=2:continue
-                seen.add(url);remaining-=1;per_group[group]=per_group.get(group,0)+1
+                if not group or group==excluded or url in seen or per_group.get(group,0)>=2:continue
+                seen.add(url);remaining-=1;quota-=1;per_group[group]=per_group.get(group,0)+1
                 try:html=fetch(url)
                 except Exception as exc:
                     if live:print('[EagleTeacher live]',group,'fetch_error',type(exc).__name__,flush=True)
@@ -160,9 +171,10 @@ def make_provider(plan,model,*,retrieved_at,searcher=None,fetch=None,budget=24.0
                 if live:print('[EagleTeacher live]',group,'page_read' if html else 'empty_page','accepted',kept,flush=True)
         # Direct publisher pages are tried before potentially slow search.
         read([{'url':u} for u in known_urls])
-        if remaining>0 and time.monotonic()<deadline:
+        if remaining>0 and quota>0 and time.monotonic()<deadline:
             try:rows=searcher(q)
             except Exception:rows=[]
             if isinstance(rows,list):read(rows)
         return out[:12]
     return provider
+
