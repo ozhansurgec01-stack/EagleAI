@@ -426,4 +426,39 @@ class TeacherApi(unittest.TestCase):
                     self.assertIn('kayıt oluşturulmadı',z['answer'].lower())
                     history.extend([{'role':'user','text':q},{'role':'model','text':z['answer']}])
 
+
+    def test_lesson42_public_presentation_real_apk_route(self):
+        from eagle_teacher import integration
+        day='2026-12-20'
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'1','EAGLE_TEACHER_DB':str(Path(d)/'public.sqlite'),'EAGLE_TEACHER_REVIEW_DB':''}), patch.object(integration,'current_day',return_value=day), patch.object(integration,'make_provider',side_effect=AssertionError('cached presentation does not need web')):
+            with self.app.test_client() as client:
+                for turns in [
+                    [('Mars’ın doğal uydularının sayısı kaçtır?',2,None,'Mars: 2'),
+                     ('Kaynaklar ne diyor?',2,'explain','Phobos ve Deimos'),
+                     ('Kısaca söyle',2,'brief',"Mars'ın 2 doğal uydusu var"),
+                     ('O zaman Venüs?',0,None,'Venüs: 0'),
+                     ('Daha sade anlat',0,'simple','doğal uydusu yok'),
+                     ('Kaynakların neler?',0,None,'Kullandığım kaynak kayıtları')],
+                    [('Bir örümcek kaç bacaklı?',8,None,'8 bacak'),
+                     ('Bu sayıyı nasıl doğruladın?',8,'explain','4 × 2 = 8'),
+                     ('Daha basit anlat',8,'simple','4 çift bacak'),
+                     ('Kısaca söyle',8,'brief','8 bacağı var')],
+                    [('Altıgen kaç kenarlıdır? Kısaca söyle.',6,'brief','6 kenarı var'),
+                     ('Kendi cümlelerinle açıkla',6,'explain','kenarlı bir çokgen olarak tanımlıyor')],
+                ]:
+                    history=[]
+                    for q,value,style,phrase in turns:
+                        r=client.post('/api/sohbet',json={'message':q,'history':history,'defer_images':True})
+                        self.assertEqual(r.status_code,200);z=r.get_json()
+                        self.assertTrue(z['ok'],z);self.assertIn(phrase,z['answer'])
+                        self.assertEqual(z['teacher_count']['value'],value)
+                        self.assertFalse(z['web_search'])
+                        self.assertEqual(z['verification_status'],'two_publisher_count_agreement')
+                        self.assertGreaterEqual(len({r['title'] for r in z['research_sources']}),2)
+                        if style:
+                            self.assertEqual(z['presentation_version'],'lesson42')
+                            self.assertEqual(z['presentation_style'],style)
+                        history.extend([{'role':'user','text':q},{'role':'model','text':z['answer']}])
+            self.assertFalse((Path(d)/'public.sqlite').exists())
+
 if __name__=='__main__':unittest.main()

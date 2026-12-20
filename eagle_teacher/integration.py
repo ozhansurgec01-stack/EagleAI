@@ -15,13 +15,13 @@ from .followup import classify_followup
 from .local_arithmetic import answer_arithmetic
 from .geometry import answer_geometry
 from .facts import answer_fact
-from .explanation import answer_why
 from .category_language import answer_category
 from .causal_language import answer_causal
 from .verify_language import answer_verify
 from .context_arithmetic import answer_context_arithmetic
 from .lesson30 import answer_reasoning
-from .dialogue import transition,apply_transition,public_antecedent,source_requested,LABELS
+from .dialogue import transition,apply_transition,public_antecedent,source_requested,public_presentation,LABELS
+from .public_explanation import present
 from .research_topics import TOPICS as NEW_TOPICS
 from . import comparison
 
@@ -158,6 +158,7 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
     context=_first_planet(message,history)
     if context is not None:return context if mode=='serve' else None
     original_message=message
+    _,direct_style=engine.question_style_parts(message)
     alternative=engine.alternative_requested(message)
     if engine.refresh_followup_requested(message):
         previous=public_antecedent(message,history)
@@ -171,10 +172,18 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
     if proposed:message,claim=proposed
     else:claim=None
     followup=None
+    style=None
     context_switch=False
     if not engine.slots(message):
         edit=transition(message)
-        intent='switch' if edit else 'sources' if source_requested(message) else classify_followup(message)
+        # Preserve prior explicit source/why/repeat intent contracts. A new
+        # presentation request must still resolve an immediately relevant
+        # public antecedent before re-reading its confirmed evidence.
+        style=public_presentation(message)
+        old_intent=classify_followup(message)
+        bare_why=norm(message).strip().rstrip('?.!') in ('neden','niye','nicin')
+        intent=('switch' if edit else 'sources' if source_requested(message)
+                else 'presentation' if style and not bare_why else old_intent)
         if intent=='other':return None
         previous=public_antecedent(message,history)
         if not previous:return None
@@ -222,29 +231,28 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
                 reply=_uncertain('pending_conflict' if guard=='held' else 'review_unavailable')
                 if followup:reply.update(teacher_followup=True,teacher_followup_kind=followup)
                 return reply
-    if followup=='why' and norm(original_message).strip().rstrip('?.!') in ('neden','niye') and z.get('status') in ('corroborated','remembered_verified'):
-        topic={('mars','moon',2):'mars_moons',('octagon','side',8):'octagon_sides'}.get((p['entity'],p['property'],z['value']))
-        if topic:
-            local=answer_why('Neden?',{'topic':topic,'ambiguous':False})
-            answer=_answer(p,z,kind,False)
-            if answer.get('ok'):
-                answer['answer']=local['answer']
-                answer['teacher_followup']=True
-                answer['teacher_followup_kind']='why'
-                return answer
     if followup:
         # Followups may re-read confirmed public evidence, never initiate
         # another external request or inherit an answer from untrusted text.
         if z.get('status') not in ('corroborated','remembered_verified'):
-            answer=_uncertain(z.get('status','insufficient'))
-            answer['answer']='Önceki konuyu anladım, ancak şu anda kayıtlı kanıtları yeniden doğrulayamadım. Açık soruyu tekrar sorarsan araştırabilirim.'
+            answer=_uncertain(_failure_reason(z))
+            answer['answer']+=' Önceki konuyu anladım; açık soruyu tekrar sorarsan yeni kaynaklarla araştırabilirim.'
             answer['error']=answer['answer']
         else:
             answer=_answer(p,z,kind,False)
             if followup=='sources' and answer.get('ok'):
                 answer['answer']+='\nKullandığım kaynak kayıtları:\n'+ '\n'.join(f"• {r['title']}: {r['url']}" for r in answer['research_sources'])+'\nBu kayıtlar aynı sayı ve kapsamı destekliyor; yeni web araştırması yapılmadı.'
+            elif followup=='presentation' and style:
+                answer=present(p,z,answer,style)
             elif followup=='why' and answer.get('ok'):
-                answer['answer']='Doğrulama gerekçem: aynı sayı ve kapsamı destekleyen iki farklı yayıncı kaydını karşılaştırdım. '+answer['answer']
+                if norm(original_message).strip().rstrip('?.!') in ('neden','niye','nicin'):
+                    answer=present(p,z,answer,'explain')
+                else:
+                    # Older source-verification wording retains its count
+                    # label, while still giving an evidence-specific reason.
+                    original=answer['answer']
+                    answer=present(p,z,answer,'explain')
+                    answer['answer']=original.split('\n',1)[0].split(' Bu bilgi',1)[0]+' '+answer['answer']
         answer['teacher_followup']=True;answer['teacher_followup_kind']=followup
         return answer
     if z.get('status')=='review_required':return _uncertain('review_required')
@@ -308,6 +316,7 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
         answer['teacher_recheck_status']='changed_requires_review'
         return _with_attempt_report(answer,z,used_live,alternative,excluded)
     answer=_answer(p,z,kind,used_live)
+    if direct_style:answer=present(p,z,answer,direct_style)
     if previous_value is not None and used_live and answer.get('ok'):
         answer['teacher_recheck_status']='agrees'
         answer['answer']+=' Yeni kaynak kayıtları daha önce incelenmiş bilgiyle uyumlu.'
