@@ -79,3 +79,20 @@ class RuntimeArithmeticTests(unittest.TestCase):
         model=train()
         self.assertEqual(extract('adult human','bone','The adult human skeleton consists of 206 bones.',model),206)
         self.assertIsNone(extract('adult human','bone','The adult human skeleton may contain 206 bones.',model))
+
+    def test_research_source_independence_and_conflict(self):
+        from eagle_teacher.research import reconcile, train
+        p={'status':'planned','entity':'mars','property':'moon'}
+        def row(url,passage):
+            return dict(url=url,passage=passage,reviewed=True,retrieved_at='2026-12-20')
+        rows=[row('https://www.nasa.gov/a','Mars has two moons.'),row('https://science.nasa.gov/b','Mars has 2 natural moons.')]
+        model=train()
+        z=reconcile(p,rows,model,as_of='2026-12-20')
+        self.assertEqual(z['status'],'uncertain')
+        rows.append(row('https://www.esa.int/a','Mars has 2 moons.'))
+        self.assertEqual(reconcile(p,rows,model,as_of='2026-12-20')['status'],'corroborated')
+        rows.append(row('https://www.nasa.gov/c','Mars has three moons.'))
+        z=reconcile(p,rows,model,as_of='2026-12-20')
+        self.assertTrue(z['conflict'])
+        self.assertEqual(z['conflicting_publishers'],['NASA'])
+        self.assertIsNone(z['value'])

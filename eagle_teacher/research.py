@@ -178,7 +178,7 @@ def reconcile(p,rows,model,*,as_of):
     if p.get('status')!='planned':return dict(status=p.get('status','unsupported'),value=None,records=[],changed=False)
     try:today=date.fromisoformat(as_of)
     except (ValueError,TypeError):return dict(status='uncertain',value=None,records=[],changed=False)
-    votes=defaultdict(set);records=[];seen=set()
+    votes=defaultdict(set);records=[];seen=set();publisher_values=defaultdict(set)
     for r in rows[:40]:
         if not isinstance(r,dict):continue
         url=r.get('url');text=r.get('passage');g=trusted_group(url);why=[];value=None
@@ -194,12 +194,13 @@ def reconcile(p,rows,model,*,as_of):
             else:
                 fingerprint=' '.join(text.lower().strip().rstrip('.').split())
                 if fingerprint in seen:why.append('duplicate_excerpt')
-                else:seen.add(fingerprint);votes[value].add(g)
+                else:seen.add(fingerprint);votes[value].add(g);publisher_values[g].add(value)
         records.append(dict(url=url,publisher=g,value=value,reasons=why))
     conflict=len(votes)>1
+    conflicting_publishers=sorted(g for g,values in publisher_values.items() if len(values)>1)
     confirmed=[v for v,gs in votes.items() if len(gs)>=2]
     answer=confirmed[0] if len(confirmed)==1 and not conflict else None
-    return dict(status='corroborated' if answer is not None else 'uncertain',value=answer,conflict=conflict,groups={str(v):sorted(gs) for v,gs in votes.items()},records=records,changed=False,
+    return dict(status='corroborated' if answer is not None else 'uncertain',value=answer,conflict=conflict,conflicting_publishers=conflicting_publishers,groups={str(v):sorted(gs) for v,gs in votes.items()},records=records,changed=False,
                 qualifier='typical adult anatomy' if p['entity']=='insect' else 'public stable count')
 
 def retry_plan(model,question,*,permission=False):
