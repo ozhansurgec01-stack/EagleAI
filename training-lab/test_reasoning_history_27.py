@@ -3,7 +3,7 @@ import unittest
 
 PLANETS={'mars':'Mars','venus':'Venüs','merkur':'Merkür','jupiter':'Jüpiter','saturn':'Satürn','uranus':'Uranüs','neptun':'Neptün','dunya':'Dünya'}
 def norm(s):
-    return s.strip().lower().translate(str.maketrans('ıçğöşü','icgosu'))
+    return s.strip().replace('İ','i').lower().translate(str.maketrans('ıçğöşü','icgosu'))
 def recall_first_planet(message,history):
     if not isinstance(message,str) or norm(message) not in ('ilk sordugum gezegen hangisiydi?','ilk sordugum gezegen hangisiydi'):
         return None
@@ -30,5 +30,7 @@ class HistoryTests(unittest.TestCase):
         r=recall_first_planet('İlk sorduğum gezegen hangisiydi?',[])
         self.assertFalse(r['writes'])
         self.assertFalse(r['web_search'])
+    def test_uppercase_turkish(self):
+        self.assertEqual(norm('İLK SORDUĞUM GEZEGEN'),'ilk sordugum gezegen')
     def test_unrelated(self):
         self.assertIsNone(recall_first_planet('Borç ekle',[]))
