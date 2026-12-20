@@ -106,7 +106,7 @@ jobs:
           pm, em = models()
           day = current_day()
           plan = research.retry_plan(pm, q, permission=True)
-          provider = make_provider(plan, em, retrieved_at=day)
+          provider = make_provider(plan, em, retrieved_at=day, diagnostic=True)
           result = research.research(q, provider, permission=True, planner=pm, model=em, as_of=day)
           print("Teacher live status:", result["status"], "publisher groups:", result.get("groups", {}))
           assert result["status"] == "corroborated" and result["value"] == 2, "Live sources insufficient; do not enable EAGLE_TEACHER_WEB"

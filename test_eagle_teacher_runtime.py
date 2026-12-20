@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 from eagle_teacher.integration import maybe_answer,models,seed_rows
 from eagle_teacher.knowledge import PublicKnowledge
-from eagle_teacher.provider import make_provider,discovery_urls,redirect_target
+from eagle_teacher.provider import make_provider,discovery_urls,redirect_target,passages
 from eagle_teacher import research
 
 DATE='2026-12-20'
@@ -85,6 +85,13 @@ class TeacherRuntime(unittest.TestCase):
         pm,em=models();p=research.retry_plan(pm,Q,permission=True)
         provider=make_provider(p,em,retrieved_at=DATE,searcher=lambda q:[{'url':A,'snippet':'Mars has two moons.'},{'url':B}],fetch=lambda u:'<p>Mars has two moons, but this is false.</p>')
         z=research.research(Q,provider,permission=True,planner=pm,model=em,as_of=DATE);self.assertIsNone(z['value'])
+    def test_article_not_buried_by_malformed_navigation(self):
+        html='<nav><ul>'+''.join('<li>Navigation for visitors '+str(i) for i in range(250))+'</ul></nav>'
+        html+='<ul><li>Other links <li>More links</ul><main><p>Mars has two moons, <a>Phobos</a> and <a>Deimos</a>. Both are thought to be captured asteroids.</p></main>'
+        out=passages(html)
+        self.assertEqual(out[0],'Mars has two moons, Phobos and Deimos.')
+        self.assertFalse(any('Navigation for visitors' in t for t in out))
+        self.assertEqual(research.extract('mars','moon',out[0],models()[1]),2)
     def test_origin_uncertainty_not_count_uncertainty(self):
         _,em=models()
         for text,expected in [

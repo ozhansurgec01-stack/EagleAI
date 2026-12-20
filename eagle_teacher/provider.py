@@ -40,31 +40,44 @@ def fetch_html(url):
     return ''
 
 class Blocks(HTMLParser):
+    # Real publisher pages have large navigation menus, optional closing
+    # list tags and nested headings. Never let these bury article paragraphs.
+    forbidden={'script','style','noscript','template','nav','footer'}
+    block_tags={'p','li','td','h1','h2','h3','h4','dt','dd'}
     def __init__(self):
-        super().__init__(convert_charrefs=True);self.skip=0;self.active=0;self.buf=[];self.blocks=[]
+        super().__init__(convert_charrefs=True)
+        self.skip=[];self.main=0;self.active=None;self.buf=[];self.blocks=[]
+    def flush(self):
+        if self.active:
+            tag,in_main=self.active
+            text=re.sub(r'\s+([,.!?;:])',r'\1',' '.join(' '.join(self.buf).split()))
+            if text:self.blocks.append((tag,in_main,text))
+        self.active=None;self.buf=[]
     def handle_starttag(self,tag,attrs):
-        if tag in ('script','style','noscript','template'):self.skip+=1;return
+        if tag in self.forbidden:
+            self.flush();self.skip.append(tag);return
         if self.skip:return
-        if tag in ('p','li','td','h1','h2','h3'):
-            if not self.active:self.buf=[]
-            self.active+=1
+        if tag in ('main','article'):
+            self.flush();self.main+=1
+        if tag in self.block_tags:
+            self.flush();self.active=(tag,self.main>0)
     def handle_endtag(self,tag):
-        if tag in ('script','style','noscript','template'):
-            if self.skip:self.skip-=1
+        if self.skip:
+            if tag==self.skip[-1]:self.skip.pop()
             return
-        if self.skip:return
-        if tag in ('p','li','td','h1','h2','h3') and self.active:
-            self.active-=1
-            if not self.active:
-                self.blocks.append(re.sub(r'\s+([,.!?;:])',r'\1',' '.join(' '.join(self.buf).split())));self.buf=[]
+        if tag in ('main','article'):
+            self.flush();self.main=max(0,self.main-1)
+        elif self.active and tag==self.active[0]:
+            self.flush()
     def handle_data(self,data):
         if self.active and not self.skip:self.buf.append(data)
 
 def passages(html):
     if not isinstance(html,str) or len(html)>MAX_BYTES:return []
-    parser=Blocks();parser.feed(html)
-    blocks=parser.blocks or ([html] if '<' not in html else [])
-    return [s.strip() for b in blocks for s in re.split(r'(?<=[.!?])\s+',b) if 10<=len(s.strip())<=600][:160]
+    parser=Blocks();parser.feed(html);parser.close();parser.flush()
+    blocks=sorted(parser.blocks,key=lambda b:(not b[1],b[0]!='p'))
+    texts=[b[2] for b in blocks] or ([html] if '<' not in html else [])
+    return [s.strip() for b in texts for s in re.split(r'(?<=[.!?])\s+',b) if 10<=len(s.strip())<=600][:1000]
 
 def existing_search(query):
     from eagle_derin_arastirma import search_web
@@ -91,7 +104,7 @@ def discovery_urls(plan):
         groups.add(group)
     return list(dict.fromkeys(first+rest))
 
-def make_provider(plan,model,*,retrieved_at,searcher=None,fetch=None,budget=24.0,known_urls=None):
+def make_provider(plan,model,*,retrieved_at,searcher=None,fetch=None,budget=24.0,known_urls=None,diagnostic=False):
     """Only policy-approved publishers and exact full sentences cast votes.
     No captured text, PDF, cross-publisher redirects or auto-persistence.
     Best-effort deadline cannot interrupt a running helper.
@@ -118,7 +131,12 @@ def make_provider(plan,model,*,retrieved_at,searcher=None,fetch=None,budget=24.0
                     if live:print('[EagleTeacher live]',group,'fetch_error',type(exc).__name__,flush=True)
                     continue
                 kept=0;fingerprints=set()
-                for text in passages(html):
+                extracted=passages(html)
+                if diagnostic:
+                    noun=plan['property']
+                    candidates=[t for t in extracted if plan['entity'].lower() in t.lower() and noun in t.lower()]
+                    print('[EagleTeacher diagnostic]',group,'sentences',len(extracted),'candidates',candidates[:4],flush=True)
+                for text in extracted:
                     if extract(plan['entity'],plan['property'],text,model) is None:continue
                     fp=' '.join(text.lower().split())
                     if fp in fingerprints:continue
