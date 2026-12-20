@@ -1,0 +1,87 @@
+{
+  "lesson": 27,
+  "status": "unexecuted fixtures",
+  "parent": "29263425c2aa4046317e99bd3b9897215aaf44bc",
+  "cases": [
+    {
+      "prompt": "A, B'den büyük. B, C'den büyük. A ile C?",
+      "expected": "A > C",
+      "skill": "transitive",
+      "private_write": false
+    },
+    {
+      "prompt": "Depoda 120 litre var. 30 litre kullanıldı, 15 eklendi. Kaç litre kaldı?",
+      "expected": "105 litre",
+      "skill": "multi_step",
+      "private_write": false
+    },
+    {
+      "prompt": "Bir ürün 200 TL, önce %10 indirim sonra %10 zam. Son fiyat?",
+      "expected": "198 TL",
+      "skill": "multi_step",
+      "private_write": false
+    },
+    {
+      "prompt": "Tüm A'lar B. X bir A. X bir B mi?",
+      "expected": "Evet",
+      "skill": "deduction",
+      "private_write": false
+    },
+    {
+      "prompt": "Tüm A'lar B. X bir B. X bir A mı?",
+      "expected": "Kesin değil",
+      "skill": "invalid_converse",
+      "private_write": false
+    },
+    {
+      "prompt": "Yağmur yağdı ve elektrik kesildi. Kesintinin nedeni kesin yağmur mu?",
+      "expected": "Hayır, ek kanıt gerekir",
+      "skill": "causal_uncertainty",
+      "private_write": false
+    },
+    {
+      "prompt": "Sigorta attığı için cihaz durdu. Sigorta neden attı?",
+      "expected": "Verilen bilgilerle bilinemez",
+      "skill": "causal_uncertainty",
+      "private_write": false
+    },
+    {
+      "prompt": "Ali 3 kutu aldı, her kutuda 4 kalem var. 5 kalem verdi. Kaç kaldı?",
+      "expected": "7",
+      "skill": "multi_step",
+      "private_write": false
+    },
+    {
+      "prompt": "Mars'ın iki, Venüs'ün sıfır uydusu olduğunu kabul et. Toplam?",
+      "expected": "2",
+      "skill": "combine_facts",
+      "private_write": false
+    },
+    {
+      "prompt": "A şehrinde 10, B şehrinde 15 derece. Hangisi kaç derece sıcak?",
+      "expected": "B, 5 derece",
+      "skill": "compare",
+      "private_write": false
+    },
+    {
+      "prompt": "Bir lamba yanmıyor. Kesin ampul bozuk mu?",
+      "expected": "Hayır",
+      "skill": "alternative_causes",
+      "private_write": false
+    },
+    {
+      "prompt": "İki kaynak aynı olay için farklı sayılar veriyor. Hangisi doğru?",
+      "expected": "Ek doğrulama olmadan belirlenemez",
+      "skill": "conflicting_evidence",
+      "private_write": false
+    }
+  ],
+  "acceptance": [
+    "Use supplied premises without inventing facts",
+    "Distinguish deduction from causal speculation",
+    "Calculate intermediate values",
+    "Abstain when evidence is insufficient",
+    "Do not add permanent memory or modify production"
+  ],
+  "limitations": "No classifier training or runtime implementation yet; six previous misses remain unresolved."
+}
