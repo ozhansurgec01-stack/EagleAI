@@ -145,3 +145,12 @@ class RuntimeArithmeticTests(unittest.TestCase):
         self.assertTrue(z['records'][1]['similar_numeric_excerpt'])
         self.assertEqual(z['records'][1]['reasons'],[])
         self.assertEqual(z['status'],'corroborated')
+
+    def test_mixed_polygon_reasoning(self):
+        from eagle_teacher.geometry import answer_geometry
+        for q,expected in [('İki üçgen ve üç beşgenin toplam kaç kenarı var?',21),('7 dörtgen ve bir altıgenin toplam kaç kenarı var?',34),('Bir üçgen ve iki sekizgen ve 4 beşgenin toplam kaç kenarı var?',39)]:
+            with self.subTest(q=q):
+                r=maybe_answer(q,mode='serve',web_enabled=True,provider_factory=lambda *args:self.fail('no web needed'))
+                self.assertIn(f'= {expected} kenar',r['answer'])
+        self.assertIsNone(answer_geometry('İki üçgen ve üç dairenin toplam kaç kenarı var?'))
+        self.assertIsNone(answer_geometry('İki üçgen ve üç beşgenin ortak toplam kaç kenarı var?'))
