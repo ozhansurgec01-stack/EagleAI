@@ -18,18 +18,72 @@ PATTERNS=(
     TOPIC+r"\s+(?:hakkında|hakkinda|ile ilgili|konusunda)\s+(?:bana\s+)?(?:biraz\s+|kısaca\s+|genel\s+)?(?:bilgi(?:ler)?\s+ver(?:ir)?|anlat(?:ır)?|tanıt(?:ır)?|açıkla(?:r)?)(?:\s*m[ıi]s[ıi]n(?:[ıi]z)?)?",
     TOPIC+r"\s+(?:bana\s+)?(?:biraz\s+|kısaca\s+)?(?:anlat(?:ır)?|tanıt(?:ır)?)(?:\s*m[ıi]s[ıi]n(?:[ıi]z)?)?",
 )
-def parse(message,aliases):
-    if not isinstance(message,str) or len(message)>180 or '\n' in message or '\r' in message:return None
-    t=' '.join(message.lower().replace('\u0307','').split()).strip(' ?!.')
+# A profile can include several explicit read-only facets. Match whole
+# continuations, never just the presence of a country or a keyword.
+FACET_TERMS = {
+    'neighbours': ('komşuları','komşularını','komşu ülkeleri','kara komşularını','sınır komşularını','komşu ülkelerini'),
+    'culture': ('kültürü','kültürünü','kültürel özellikleri','kültürel özelliklerini','gelenekleri','geleneklerini'),
+    'living': ('yaşam koşulları','yaşam koşullarını','yaşam şartları','yaşam şartlarını','yaşam kalitesi','yaşam kalitesini','günlük yaşamı','yaşamı'),
+    'capital': ('başkenti','başkentini'),
+    'languages': ('dilleri','dillerini','resmi dilleri','resmî dilleri','resmi dillerini','resmî dillerini'),
+    'currency': ('para birimi','para birimini'),
+    'population': ('nüfusu','nüfusunu'),
+    'area': ('yüzölçümü','yüzölçümünü'),
+    'government': ('yönetim biçimi','yönetim biçimini','yönetim şeklini'),
+    'geography': ('coğrafyası','coğrafyasını','coğrafi özelliklerini','konumunu'),
+    'economy': ('ekonomisi','ekonomisini','ekonomik durumunu'),
+    'history': ('tarihi','tarihini','tarihçesini'),
+}
+FACET_NAMES = {
+    'neighbours':'komşuluk', 'culture':'kültür', 'living':'yaşam koşulları',
+    'capital':'başkent','languages':'resmî diller','currency':'para birimi',
+    'population':'nüfus','area':'yüzölçümü','government':'yönetim',
+    'geography':'coğrafya','economy':'ekonomi','history':'tarih',
+}
+_FACET_LOOKUP = {term:key for key,terms in FACET_TERMS.items() for term in terms}
+_FACET = '(?:'+'|'.join(re.escape(t) for t in sorted(_FACET_LOOKUP,key=len,reverse=True))+')'
+_STYLE = r"(?:\s+(?:kaynak(?:ları)?yla(?:\s+birlikte)?|kaynak\s+göstererek|doğal\s+bir\s+dille|sade\s+bir\s+dille|kısaca|ayrıntılı\s+olarak|detaylı\s+olarak))*"
+_TAIL = re.compile(r"(?:ayrıca\s+|özellikle\s+|ülkenin\s+|bu\s+ülkenin\s+)?"
+    r"(?P<facets>"+_FACET+r"(?:\s*(?:,\s*(?:ve\s+)?|\s+ve\s+|\s+ile\s+)"+_FACET+r")*)"
+    +_STYLE+r"\s+(?:anlat(?:ır)?|açıkla(?:r)?|tanıt(?:ır)?|bilgi\s+ver(?:ir)?)"
+    r"(?:\s*m[ıi]s[ıi]n(?:[ıi]z)?)?")
+_SOURCE_ONLY = re.compile(r"(?:kaynak(?:ları)?yla(?:\s+birlikte)?|kaynakları\s+göstererek)"+_STYLE+r"\s+(?:anlat|açıkla|bilgi\s+ver)(?:\s*m[ıi]s[ıi]n(?:[ıi]z)?)?")
+
+def _parse_intro(t,aliases):
     for pattern in PATTERNS:
         m=re.fullmatch(pattern,t)
         if not m:continue
         subject=m['topic']
         if aliases(subject,subject):return subject
-        # Match only a unique known name after dropping a Turkish object suffix.
         candidates={subject[:-len(s)] for s in ('yı','yi','yu','yü','ı','i','u','ü') if subject.endswith(s) and len(subject)>len(s) and aliases(subject[:-len(s)],subject[:-len(s)])}
         if len(candidates)==1:return candidates.pop()
     return None
+
+def parse_request(message,aliases):
+    """Return (known country, requested facets), only for complete read-only grammar."""
+    if not isinstance(message,str) or len(message)>360:return None
+    t=' '.join(message.lower().replace('\u0307','').split()).strip(' ?!.')
+    if not t:return None
+    clauses=re.split(r'[?!.]+\s*',t)
+    if len(clauses)>5 or any(not c.strip() for c in clauses):return None
+    subject=_parse_intro(clauses[0].strip(),aliases)
+    if not subject:return None
+    fields=[]
+    for clause in clauses[1:]:
+        clause=clause.strip()
+        if _SOURCE_ONLY.fullmatch(clause):continue
+        match=_TAIL.fullmatch(clause)
+        if not match:return None
+        terms=re.split(r"\s*(?:,\s*(?:ve\s+)?|\s+ve\s+|\s+ile\s+)\s*",match['facets'])
+        for term in terms:
+            field=_FACET_LOOKUP.get(term.strip())
+            if not field:return None
+            if field not in fields:fields.append(field)
+    return subject,tuple(fields)
+
+def parse(message,aliases):
+    request=parse_request(message,aliases)
+    return request[0] if request else None
 
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,*args,**kw):return None
@@ -130,7 +184,7 @@ REGIONS={'Europe & Central Asia':'Avrupa ve Orta Asya','East Asia & Pacific':'Do
          'Middle East, North Africa, Afghanistan & Pakistan':'Orta Doğu, Kuzey Afrika, Afganistan ve Pakistan'}
 INCOME={'High income':'yüksek gelirli','Upper middle income':'üst-orta gelirli','Lower middle income':'alt-orta gelirli','Low income':'düşük gelirli'}
 
-def answer(subject,aliases,*,structured,encyclopedia,world_bank=None,geonames=None,display_country=None):
+def answer(subject,aliases,*,structured,encyclopedia,world_bank=None,geonames=None,display_country=None,requested_fields=()):
     # All source failures are independent; nothing is written to memory.
     def attempt(fn,arg=None):
         try:return fn(arg) if arg is not None else fn()
@@ -139,7 +193,8 @@ def answer(subject,aliases,*,structured,encyclopedia,world_bank=None,geonames=No
     row=attempt(structured,subject)
     wiki_ok=_trusted_row(subject,row,aliases,'www.wikidata.org','_eagle_country_structured')
     geo=geonames_record(subject,aliases,attempt(geonames or fetch_geonames),data['iso'] if data else None)
-    sources=[];parts=[];agreed=[];field_evidence={}
+    sources=[];parts=[];agreed=[];field_evidence={}; covered=set()
+    requested=tuple(dict.fromkeys(f for f in requested_fields if f in FACET_NAMES))
     today=date.today().isoformat()
     if wiki_ok:
         fields=row.get('country_fields')
@@ -149,10 +204,13 @@ def answer(subject,aliases,*,structured,encyclopedia,world_bank=None,geonames=No
             line=name+(', '+continent+' kıtasında yer alıyor.' if continent and ',' not in continent else ' hakkında temel bilgiler.')
             if continent and ',' in continent:line+=' Kıta kaydı: '+continent+'.'
             line+=' Başkenti '+_plain(fields['capital'])+'.'
+            covered.add('capital')
             descriptions=[]
             for key,title in [('languages','Resmî dil kayıtları'),('currency','Para birimi'),('government','Yönetim biçimi'),('population','Nüfus'),('area','Yüzölçümü')]:
                 value=_plain(fields.get(key),200)
-                if value:descriptions.append(title+': '+value+'.')
+                if value:
+                    descriptions.append(title+': '+value+'.')
+                    covered.add(key)
             if descriptions:line+='\n\n'+' '.join(descriptions)
             parts.append(line)
         else:
@@ -164,6 +222,7 @@ def answer(subject,aliases,*,structured,encyclopedia,world_bank=None,geonames=No
         sources.append(dict(title='Wikidata',url=row['url'],retrieved_at=today))
     else:fields={}
     if data:
+        covered.add('capital')
         region=REGIONS.get(data['region'],data['region'])
         income=INCOME.get(data['income'],data['income'])
         lines=[]
@@ -173,25 +232,51 @@ def answer(subject,aliases,*,structured,encyclopedia,world_bank=None,geonames=No
         else:
             lines.append('Dünya Bankası kaydında başkent: '+data['capital']+'.')
         if region:lines.append('Dünya Bankası bölge sınıflandırması: '+region+'.')
-        if income:lines.append('Gelir sınıflandırması: '+income+'.')
+        if income:
+            lines.append('Gelir sınıflandırması: '+income+'.')
         if lines:parts.append(' '.join(lines))
         sources.append(dict(title='Dünya Bankası',url=data['url'],retrieved_at=today))
     if geo:
         if not wiki_ok and not data and geo['capital']:
             parts.append(geo['name']+' için GeoNames başkent kaydı: '+geo['capital']+'.')
+        if geo['capital']:covered.add('capital')
         if geo['neighbours']:
+            covered.add('neighbours')
             names=[]
             for code,name in geo['neighbours']:
                 translated=attempt(display_country,name) if display_country else None
                 names.append(_plain(translated) or name)
             parts.append('GeoNames komşuluk listesi: '+', '.join(names)+'.')
         else:
+            covered.add('neighbours')
             parts.append('GeoNames komşuluk listesinde ülke kaydı yok. Deniz sınırları bu listeden çıkarılamaz.')
         sources.append(dict(title='GeoNames',url=geo['url'],retrieved_at=today))
     elif parts:
         parts.append('Komşuluk listesi ayrı kaynaktan alınamadı; kara ve deniz sınırlarını karıştırmıyorum.')
+    # Extra facets are neither silently ignored nor inferred from a broad
+    # income classification. An attributed sentence is context, not complete
+    # or independently corroborated evidence for a whole qualitative topic.
+    context_fields={'culture':r'kültür|gelenek|mutfak|edebiyat|sanat',
+                    'living':r'yaşam koşul|yaşam kalites|yaşam standart|sağlık sistemi|eğitim sistemi',
+                    'history':r'tarih|bağımsızlığ|kuruldu',
+                    'economy':r'ekonomi|sanayi|tarım|ihracat',
+                    'geography':r'coğrafya|iklim|dağ|ova|nehir'}
+    extra=[f for f in requested if f in context_fields]
+    context=set()
+    intro=attempt(encyclopedia,subject) if extra else None
+    if extra and _trusted_row(subject,intro,aliases,'tr.wikipedia.org','_eagle_country_extract'):
+        sentences=re.split(r'(?<=[.!?])\s+(?=[A-ZÇĞİÖŞÜ])',intro['text'][:4500])
+        for sentence in sentences:
+            sentence=' '.join(sentence.split())
+            if not (25<=len(sentence)<=250 and sentence.endswith('.') and len(sentence.split())<=24):continue
+            matches={f for f in extra if re.search(context_fields[f],sentence.casefold())}
+            if matches:
+                parts.append('Türkçe Vikipedi girişinden ilgili kısa alıntı: '+sentence)
+                sources.append(dict(title='Türkçe Vikipedi',url=intro['url'],retrieved_at=today))
+                context.update(matches)
+                break
     if not parts:
-        row=attempt(encyclopedia,subject)
+        row=intro if extra else attempt(encyclopedia,subject)
         if _trusted_row(subject,row,aliases,'tr.wikipedia.org','_eagle_country_extract'):
             first=row['text'].split('\n',1)[0]
             sentences=re.split(r'(?<=[.!?])\s+(?=[A-ZÇĞİÖŞÜ])',first)
@@ -203,13 +288,24 @@ def answer(subject,aliases,*,structured,encyclopedia,world_bank=None,geonames=No
         line=subject[:1].upper()+subject[1:]+' hakkında ülke kaynaklarına ulaşamadım. Bilgi uydurmayacağım.'
         return dict(ok=False,answer=line,error=line,web_search=True,eagle_direct=True,
                     research_status='insufficient',verification_status='unverified',research_sources=[],
-                    reasoning_version='lesson53',place_gallery=True,media_images={'images':[]})
+                    reasoning_version='lesson54' if requested else 'lesson53',place_gallery=True,media_images={'images':[]},
+                    country_requested_fields=list(requested),country_covered_fields=[],
+                    country_context_fields=[],country_incomplete_fields=list(requested))
     if agreed:
         note='Başkent bilgisi iki kaynak kaydında eşleşiyor. Diğer alanların bağımsız doğrulaması tamamlanmadı.'
     else:
         note='Bilgiler belirtilen kaynaklardan alınmıştır; her alan iki bağımsız kaynakla doğrulanmış değildir.'
+    if requested:
+        remaining=[f for f in requested if f not in covered]
+        if remaining:
+            parts.append('Bu başlıklarda kapsamlı açıklama için yeterli kanıt bulamadım: '+', '.join(FACET_NAMES[f] for f in remaining)+'.')
+        if 'living' in requested and data and data.get('income'):
+            parts.append('Gelir sınıflandırması tek başına yaşam koşullarını göstermez.')
     line='\n\n'.join(parts)+'\n\n'+note
     return dict(ok=True,answer=line,web_search=True,eagle_direct=True,research_status='country_source_profile',
                 verification_status='partial_field_agreement' if agreed else 'source_reported_unverified',
                 country_agreed_fields=agreed,country_field_evidence=field_evidence,
-                research_sources=sources,reasoning_version='lesson53')
+                research_sources=sources,reasoning_version='lesson54' if requested else 'lesson53',
+                country_requested_fields=list(requested),country_covered_fields=[f for f in requested if f in covered],
+                country_context_fields=[f for f in requested if f in context],
+                country_incomplete_fields=[f for f in requested if f not in covered])

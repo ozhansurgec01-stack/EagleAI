@@ -742,4 +742,38 @@ class TeacherApi(unittest.TestCase):
                 self.assertEqual({x['title'] for x in z['research_sources']},{'Wikidata','Dünya Bankası','GeoNames'})
                 self.assertTrue(z['images_pending'])
 
+    def test_lesson54_exact_long_question_shared_chat_eva_route(self):
+        from eagle_teacher import country_profile
+        from test_lesson52_country_profile import payload,wb_row
+        from test_lesson53_profile import FIELD_WIKI,GEO
+        from test_lesson54_country_scope import QUESTION,FIELDS
+        with patch('eagle_api._eagle_yapilandirilmis_ulke',return_value=FIELD_WIKI) as structured, patch('eagle_api._eagle_ulke_ansiklopedi',return_value=None), patch.object(country_profile,'fetch_world_bank',return_value=payload(wb_row())), patch.object(country_profile,'fetch_geonames',return_value=GEO), patch('eagle_api.sohbet_hafizaya_ekle',side_effect=AssertionError('country lookup writes no memory')):
+            with self.app.test_client() as client:
+                for mode in ('off','shadow','serve'):
+                    with patch.dict(os.environ,{'EAGLE_TEACHER_MODE':mode,'EAGLE_TEACHER_WEB':'0'}):
+                        for images in (False,True):
+                            r=client.post('/api/sohbet',json={'message':QUESTION,'history':[],'defer_images':images})
+                            self.assertEqual(r.status_code,200);z=r.get_json()
+                            self.assertTrue(z['ok'],z);self.assertEqual(z['reasoning_version'],'lesson54')
+                            self.assertEqual(z['country_requested_fields'],list(FIELDS))
+                            self.assertIn('Hollanda',z['answer'])
+                            self.assertEqual(z['country_incomplete_fields'],['culture','living'])
+                            self.assertEqual(bool(z.get('images_pending')),images)
+                self.assertEqual(structured.call_count,6)
+
+    def test_lesson55_astronomy_gallery_with_wikimedia_rate_limited(self):
+        import requests
+        import eagle_api
+        from eagle_teacher import astronomy_images
+        from test_lesson55_astronomy_images import payload,record
+        get=eagle_api._eagle_yer_gorsellerini_getir
+        rows=astronomy_images.candidates(payload(record()),'Pluto')
+        with patch.object(get,'_cache',{},create=True),patch.object(get,'_retry_after',{},create=True),patch('eagle_api.kontrollu_get',side_effect=requests.HTTPError('429: provider rate limited')),patch('eagle_api._openverse_baslat',return_value=None),patch('eagle_arastirma_v2.kavram_profili',return_value={}),patch.object(astronomy_images,'research',return_value=rows) as reserve:
+            images=get('Plüton ile ilgili bilgi verirmisin','Plüton bir cüce gezegen olarak bilinir.')
+            self.assertEqual(len(images),1,images)
+            self.assertEqual(images[0]['provider'],'NASA Image and Video Library')
+            self.assertEqual(images[0]['url'],rows[0]['url'])
+            self.assertEqual(images[0]['source'],rows[0]['source'])
+            reserve.assert_called_once_with('Pluto',limit=2)
+
 if __name__=='__main__':unittest.main()
