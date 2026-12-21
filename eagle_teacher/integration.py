@@ -23,7 +23,7 @@ from .lesson30 import answer_reasoning
 from .dialogue import transition,apply_transition,public_antecedent,source_requested,public_presentation,LABELS
 from .public_explanation import present
 from .research_topics import TOPICS as NEW_TOPICS
-from . import comparison
+from . import comparison, composition
 from .evidence_report import annotate as explain_evidence
 
 ROOT=Path(__file__).resolve().parent
@@ -142,6 +142,14 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
     mode=os.getenv('EAGLE_TEACHER_MODE','off') if mode is None else mode
     if mode not in ('shadow','serve'):return None
     if not isinstance(message,str) or len(message)>240:return None
+    composed=composition.resolve(message,history)
+    if composed is not None:
+        if mode!='serve':return None
+        day=current_day() if as_of is None else as_of
+        enabled=os.getenv('EAGLE_TEACHER_WEB','0')=='1' if web_enabled is None else web_enabled is True
+        return composition.answer(composed,lambda q,live:maybe_answer(
+            q,mode='serve',web_enabled=live,as_of=day,db_path=db_path,
+            provider_factory=provider_factory,allow_review=False),as_of=day,web_enabled=enabled)
     request=comparison.parse(message) or comparison.source_followup(message,history)
     if request is not None:
         if mode!='serve':return None

@@ -570,4 +570,28 @@ class TeacherApi(unittest.TestCase):
                 self.assertTrue(z['web_search'])
             self.assertFalse((Path(d)/'public.sqlite').exists())
 
+
+    def test_lesson47_composition_real_apk_route(self):
+        from eagle_teacher import integration
+        from test_lesson47_composition import Q,DAY,EARTH,A,B,row,hist
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'1','EAGLE_TEACHER_DB':str(Path(d)/'public.sqlite'),'EAGLE_TEACHER_REVIEW_DB':''}), patch.object(integration,'current_day',return_value=DAY), patch.object(integration,'make_provider',side_effect=AssertionError('cached operands')):
+            with self.app.test_client() as client:
+                z=client.post('/api/sohbet',json={'message':Q,'defer_images':True}).get_json()
+                self.assertTrue(z['ok'],z);self.assertEqual(z['reasoning_version'],'lesson47')
+                self.assertEqual(z['teacher_composition']['total'],36);self.assertFalse(z['web_search'])
+                z=client.post('/api/sohbet',json={'message':'Kaynaklarını göster.','history':hist(Q),'defer_images':True}).get_json()
+                self.assertEqual(z['teacher_composition']['style'],'sources')
+                self.assertTrue(all(r['url'] in z['answer'] for r in z['research_sources']))
+                z=client.post('/api/sohbet',json={'message':Q+'\n19 × 8 kaç eder?','defer_images':True}).get_json()
+                self.assertEqual(z['batch_answered'],2)
+                self.assertEqual(z['batch_items'][0]['teacher_composition']['total'],36)
+                self.assertEqual(z['batch_items'][1]['calculation_value'],152);self.assertFalse(z['web_search'])
+            self.assertFalse((Path(d)/'public.sqlite').exists())
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'1','EAGLE_TEACHER_DB':str(Path(d)/'public.sqlite'),'EAGLE_TEACHER_REVIEW_DB':str(Path(d)/'review.sqlite')}), patch.object(integration,'current_day',return_value=DAY), patch.object(integration,'make_provider',return_value=lambda q:[row(A,'Earth has one moon.'),row(B,'Earth has 1 natural satellite.')]):
+            with self.app.test_client() as client:
+                z=client.post('/api/sohbet',json={'message':EARTH,'defer_images':True}).get_json()
+                self.assertTrue(z['ok'],z);self.assertEqual(z['teacher_composition']['total'],3)
+                self.assertTrue(z['web_search'])
+            self.assertFalse((Path(d)/'public.sqlite').exists());self.assertFalse((Path(d)/'review.sqlite').exists())
+
 if __name__=='__main__':unittest.main()
