@@ -742,4 +742,23 @@ class TeacherApi(unittest.TestCase):
                 self.assertEqual({x['title'] for x in z['research_sources']},{'Wikidata','Dünya Bankası','GeoNames'})
                 self.assertTrue(z['images_pending'])
 
+    def test_lesson54_exact_long_question_shared_chat_eva_route(self):
+        from eagle_teacher import country_profile
+        from test_lesson52_country_profile import payload,wb_row
+        from test_lesson53_profile import FIELD_WIKI,GEO
+        from test_lesson54_country_scope import QUESTION,FIELDS
+        with patch('eagle_api._eagle_yapilandirilmis_ulke',return_value=FIELD_WIKI) as structured, patch('eagle_api._eagle_ulke_ansiklopedi',return_value=None), patch.object(country_profile,'fetch_world_bank',return_value=payload(wb_row())), patch.object(country_profile,'fetch_geonames',return_value=GEO), patch('eagle_api.sohbet_hafizaya_ekle',side_effect=AssertionError('country lookup writes no memory')):
+            with self.app.test_client() as client:
+                for mode in ('off','shadow','serve'):
+                    with patch.dict(os.environ,{'EAGLE_TEACHER_MODE':mode,'EAGLE_TEACHER_WEB':'0'}):
+                        for images in (False,True):
+                            r=client.post('/api/sohbet',json={'message':QUESTION,'history':[],'defer_images':images})
+                            self.assertEqual(r.status_code,200);z=r.get_json()
+                            self.assertTrue(z['ok'],z);self.assertEqual(z['reasoning_version'],'lesson54')
+                            self.assertEqual(z['country_requested_fields'],list(FIELDS))
+                            self.assertIn('Hollanda',z['answer'])
+                            self.assertEqual(z['country_incomplete_fields'],['culture','living'])
+                            self.assertEqual(bool(z.get('images_pending')),images)
+                self.assertEqual(structured.call_count,6)
+
 if __name__=='__main__':unittest.main()

@@ -14100,13 +14100,15 @@ def sohbet():
     # no private/action requests and no attachment or memory writes.
     if not file_base64 and mesaj:
         from eagle_teacher import country_profile
-        country_topic = country_profile.parse(mesaj, merkez_motor.genel_web_ulke_token_eslesiyor)
-        if country_topic:
+        country_request = country_profile.parse_request(mesaj, merkez_motor.genel_web_ulke_token_eslesiyor)
+        if country_request:
+            country_topic, country_fields = country_request
             profile = country_profile.answer(
                 country_topic, merkez_motor.genel_web_ulke_token_eslesiyor,
                 structured=_eagle_yapilandirilmis_ulke,
                 encyclopedia=_eagle_ulke_ansiklopedi,
                 display_country=merkez_motor.ulke_kaynak_adini_goster,
+                requested_fields=country_fields,
             )
             if data.get("defer_images") is True and profile["ok"]:
                 profile.update(place_gallery=True, images_pending=True, media_images={"images": []})
