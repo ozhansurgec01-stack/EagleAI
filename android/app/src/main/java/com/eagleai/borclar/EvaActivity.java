@@ -320,14 +320,15 @@ public class EvaActivity extends Activity {
 
                 JSONObject veri = new JSONObject();
                 veri.put("message", soru);
+                veri.put("defer_images", true);
 
                 try (OutputStream os = con.getOutputStream()) {
                     os.write(veri.toString().getBytes("UTF-8"));
                 }
 
-                if (con.getResponseCode() != 200) {
-                    throw new IOException("HTTP " +
-                        con.getResponseCode());
+                int status = con.getResponseCode();
+                if (status < 200 || status >= 300) {
+                    throw new IOException("HTTP " + status);
                 }
 
                 StringBuilder sb = new StringBuilder();
@@ -341,10 +342,13 @@ public class EvaActivity extends Activity {
                 }
 
                 JSONObject json = new JSONObject(sb.toString());
-                String yanit = json.optString("answer").trim();
-
-                if (!json.optBoolean("ok", true) || yanit.isEmpty())
-                    throw new IOException("API yaniti gecersiz");
+                // A valid research abstention (ok=false) is still a reply,
+                // not a connection error. Display the actual server message.
+                Object answerValue = json.opt("answer");
+                Object errorValue = json.opt("error");
+                String yanit = EvaApiReply.message(
+                    status, answerValue instanceof String ? (String) answerValue : null,
+                    errorValue instanceof String ? (String) errorValue : null);
 
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
@@ -438,3 +442,4 @@ public class EvaActivity extends Activity {
         super.onDestroy();
     }
 }
+
