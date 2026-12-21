@@ -2011,7 +2011,13 @@ class EagleMerkezMotoru:
         # Translate names using existing exact country aliases only; never
         # guess an identity or select an ambiguous alternate.
         source = cls.normalize(name)
-        options = {other for group in _GENEL_WEB_ULKE_AD_ESLESMELERI if source in group for other in group if other != source}
+        groups = [group for group in _GENEL_WEB_ULKE_AD_ESLESMELERI if source in group]
+        if not groups:
+            alternate = re.sub(r"^the\s+|,\s*the$", "", source).strip()
+            groups = [group for group in _GENEL_WEB_ULKE_AD_ESLESMELERI if alternate in group]
+            if groups:
+                source = alternate
+        options = {other for group in groups for other in group if other != source}
         if len(options) != 1:
             return name
         other = next(iter(options))

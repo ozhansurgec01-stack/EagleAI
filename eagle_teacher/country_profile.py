@@ -47,13 +47,20 @@ def _plain(value,limit=100):
     value=' '.join(value.split())
     return value if 0<len(value)<=limit and re.fullmatch(r"[^<>{}\[\]@/\\\x00-\x1f]+",value) else ''
 
+def _source_alias_matches(subject,name,aliases):
+    if aliases(subject,name):return True
+    # English catalogues may use "The X" or "X, The". Remove only the
+    # grammatical article, then still require an existing exact alias.
+    alternate=re.sub(r'^the\s+|,\s*the$', '',name,flags=re.I).strip()
+    return alternate!=name and aliases(subject,alternate)
+
 def world_bank_record(subject,aliases,payload):
     if not isinstance(payload,list) or len(payload)!=2 or not isinstance(payload[1],list):return None
     candidates=[]
     for row in payload[1][:400]:
         if not isinstance(row,dict):continue
         name=_plain(row.get('name'));code=row.get('id');iso=row.get('iso2Code')
-        if not name or not aliases(subject,name) or not isinstance(code,str) or not re.fullmatch(r'[A-Z]{3}',code) or not isinstance(iso,str) or not re.fullmatch(r'[A-Z]{2}',iso):continue
+        if not name or not _source_alias_matches(subject,name,aliases) or not isinstance(code,str) or not re.fullmatch(r'[A-Z]{3}',code) or not isinstance(iso,str) or not re.fullmatch(r'[A-Z]{2}',iso):continue
         region=row.get('region');income=row.get('incomeLevel')
         if not isinstance(region,dict) or region.get('value')=='Aggregates' or region.get('id')=='NA':continue
         capital=_plain(row.get('capitalCity'))
@@ -87,7 +94,7 @@ def geonames_record(subject,aliases,text,iso=None):
         if code in records:duplicate.add(code)
         records[code]=(name,capital,cols[17])
     if not header:return None
-    choices=[(code,row) for code,row in records.items() if code not in duplicate and (iso is None or code==iso) and aliases(subject,row[0])]
+    choices=[(code,row) for code,row in records.items() if code not in duplicate and (iso is None or code==iso) and _source_alias_matches(subject,row[0],aliases)]
     if len(choices)!=1:return None
     code,(name,capital,raw)=choices[0]
     if raw and not re.fullmatch(r'[A-Z]{2}(?:,[A-Z]{2})*',raw):return None
