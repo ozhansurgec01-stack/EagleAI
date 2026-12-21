@@ -127,6 +127,7 @@ jobs:
           result=run(parse("HTML açılımı nedir? Araştır."),as_of=current_day(),web_enabled=True,searcher=reserve_only)
           audit=result["teacher_open_research"]
           print("Lesson 51 reserve live:",audit,flush=True)
+          reserve_ok=result["ok"]
           assert audit["searches"]>=3, "No reserve search occurred"
           if result["ok"]:
               assert audit["value"]=="hypertext markup language"
@@ -142,6 +143,7 @@ jobs:
               assert all(r["status"]=="corroborated" for r in audit["operands"])
           else:
               assert "years" not in audit and not result["research_sources"] and result["verification_status"]=="unverified"
+          assert reserve_ok, "Reserve search did not corroborate the acronym from real publisher pages"
           PYLIVE
 
       - name: Probe actual research and image providers without Gemini

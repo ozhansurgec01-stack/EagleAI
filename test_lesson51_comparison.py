@@ -70,6 +70,23 @@ class Lesson51Comparison(unittest.TestCase):
         z,queries,reads=self.research('HTML açılımı nedir? Araştır.',lambda q,l:hits('http://www.w3schools.com/html','https://127.0.0.1/a','https://developer.mozilla.org/wiki/HTML','https://www.w3schools.com/html?q=secret'))
         self.assertFalse(z['ok']);self.assertEqual(reads,[]);self.assertEqual(len(queries),4)
 
+    def test_same_publisher_landing_links_are_discovery_only(self):
+        landing='https://www.w3schools.com/html/'
+        editor='https://www.w3schools.com/html/html_editor.asp'
+        html='<p>HTML tutorial.</p><a href="html_intro.asp">HTML Introduction</a><a href="https://evil.test/article">HTML Introduction</a><a href="/html/html_intro.asp?x=1">HTML Introduction</a><a href="/wiki/HTML">HTML Introduction</a><a href="/html/other.asp">Other Topic Introduction</a>'
+        def search(q,l):
+            if 'site:www.w3schools.com' in q:return hits(landing,editor)
+            if 'site:developer.mozilla.org' in q:return hits(MDN)
+            return []
+        pages={landing:html, W3:'<ul><li>HTML stands for Hyper Text Markup Language</li></ul>',MDN:'<p>HTML is short for HyperText Markup Language.</p>'}
+        z,queries,reads=self.research('HTML açılımı nedir? Araştır.',search,pages)
+        self.assertTrue(z['ok'],z)
+        self.assertEqual(reads,[landing,W3,MDN])
+        self.assertEqual({r['url'] for r in z['research_sources']},{W3,MDN})
+        self.assertEqual(z['teacher_open_research']['attempts'][0]['related_links'],1)
+        z,_,_=self.research('HTML açılımı nedir? Araştır.',search,{landing:html,W3:'',MDN:pages[MDN]})
+        self.assertFalse(z['ok'])
+
     def test_order_and_gap_use_both_independent_facts(self):
         for question,winner in ((Q,'example museum'),(Q.replace('önce','sonra'),'sample library'),(GAP,None)):
             z,queries,reads=self.research(question)

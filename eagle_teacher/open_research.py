@@ -10,7 +10,8 @@ from dataclasses import dataclass
 from datetime import date
 import re
 import time
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urljoin
+from html.parser import HTMLParser
 from .classifier import norm
 from .evidence_matching import select_evidence
 from .provider import fetch_html, passages
@@ -364,6 +365,42 @@ def reserve_host(request,used):
     category=request.kind if request.kind in RESERVE_HOSTS else 'year'
     return next((h for h in RESERVE_HOSTS[category] if PUBLISHERS[h] not in used),None)
 
+class TopicLinks(HTMLParser):
+    """Discover same-host article links; their labels are never evidence."""
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.active=None;self.parts=[];self.links=[]
+    def handle_starttag(self,tag,attrs):
+        if tag=='a':
+            self.active=dict(attrs).get('href');self.parts=[]
+    def handle_data(self,data):
+        if self.active and sum(map(len,self.parts))<200:self.parts.append(data[:200])
+    def handle_endtag(self,tag):
+        if tag=='a' and self.active:
+            if len(self.links)<5000:self.links.append((self.active,' '.join(self.parts)))
+            self.active=None;self.parts=[]
+
+def linked_candidates(request,url,html):
+    # No generic crawler. Only try topically anchored introductory, history
+    # or definition links, within the existing publisher and page budgets.
+    if request.kind not in FIELDS or not isinstance(html,str) or len(html)>3_000_000:return []
+    parser=TopicLinks();parser.feed(html);parser.close()
+    focus={
+        'acronym':r'introduction|intro|what is|overview|acronym|abbreviation|definition',
+        'definition':r'introduction|intro|what is|overview|definition|about',
+        'location':r'visit|location|about|overview',
+    }.get(request.kind,r'history|timeline|origins|about|overview|founding|foundation')
+    out=[]
+    for href,label in parser.links:
+        if not isinstance(href,str) or len(href)>300 or not _mentions(label,request.subject) or not re.search(r'\b(?:'+focus+r')\b',_clean(label)):continue
+        try:target=urljoin(url,href)
+        except ValueError:continue
+        if target in out or target==url or not group_for(target) or urlsplit(target).hostname!=urlsplit(url).hostname:continue
+        out.append(target)
+        if len(out)>=2:break
+    return out
+
+
 def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages=MAX_PAGES,max_searches=MAX_SEARCHES):
     pair=request.kind.split('_',1)
     if len(pair)==2 and pair[0] in ('earlier','later','gap') and pair[1] in YEAR_FIELDS:
@@ -450,6 +487,17 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
                         rows.append(dict(value=value,display=display,fingerprint=fp,group=group,url=url,date=as_of,passage=passage,positive=positive))
             if found_values:item['status']='typed_evidence' if any(v[2] for v in found_values) else 'typed_denial'
             elif is_relevant:item['status']='topic_mention_only'
+            if not found_values and groups[group]<MAX_PER_PUBLISHER and request.kind in FIELDS:
+                # A relevant landing page may point to its actual article.
+                # Recheck every linked URL, prefer it within that publisher,
+                # and let the global page/host limit decide whether to read.
+                try:links=linked_candidates(request,url,html)
+                except (ValueError,TypeError):links=[]
+                item['related_links']=len(links)
+                for link in reversed(links):
+                    if link not in seen:
+                        if link in queue:queue.remove(link)
+                        queue.insert(0,link)
             if is_relevant or found_values:
                 candidate=dict(url=url,publisher=group)
                 if quote and not any(r.get('quote') and r['publisher']==group for r in report['candidates']):candidate['quote']=quote
