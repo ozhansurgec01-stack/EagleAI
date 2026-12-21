@@ -23,7 +23,7 @@ from .lesson30 import answer_reasoning
 from .dialogue import transition,apply_transition,public_antecedent,source_requested,public_presentation,LABELS
 from .public_explanation import present
 from .research_topics import TOPICS as NEW_TOPICS
-from . import comparison, composition, qualitative
+from . import comparison, composition, qualitative, open_research
 from .evidence_report import annotate as explain_evidence
 
 ROOT=Path(__file__).resolve().parent
@@ -170,6 +170,14 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
     if local is not None:
         if mode!='serve':return None
         return dict(ok=True,answer=local['answer'],eagle_direct=True,web_search=False,teacher_mode='serve',research_status='local_answer',research_sources=[],verification_status=local.get('evidence_status','local_knowledge'),event_verified=False,place_gallery=False,media_images={'images':[]}, **({k:local[k] for k in ('reasoning_version','reasoning_status','conversation_presentation_version','presentation_version','presentation_style','calculation_version','calculation_status','calculation_value') if k in local}))
+    # Open-topic research is a separate, explicit-consent route. Never
+    # override the existing verified count/claim or local solver.
+    if mode=='serve' and not engine.slots(message) and not engine.claim_question(message):
+        public=open_research.parse(message)
+        if public is not None:
+            day=current_day() if as_of is None else as_of
+            enabled=os.getenv('EAGLE_TEACHER_WEB','0')=='1' if web_enabled is None else web_enabled is True
+            return open_research.run(public,as_of=day,web_enabled=enabled)
     context=_first_planet(message,history)
     if context is not None:return context if mode=='serve' else None
     original_message=message

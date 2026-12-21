@@ -7,7 +7,7 @@ or mutation handlers. Only the public teacher can perform a bounded search.
 import os
 import re
 from . import research
-from . import comparison, composition, qualitative
+from . import comparison, composition, qualitative, open_research
 from .classifier import norm
 from .conditional_reasoning import _clean, _event, parse_rule
 from .dialogue import transition, source_requested, public_presentation, public_antecedent, LABELS
@@ -35,7 +35,7 @@ def _whole_question(q):
     # Preserve complete recognized public questions with source/style suffixes,
     # formal comparisons and hypothetical financial exercises.
     return bool(research.slots(q) or research.claim_question(q) or comparison.parse(q)
-                or composition.parse(q) or qualitative.parse(q) or answer_arithmetic(q))
+                or composition.parse(q) or qualitative.parse(q) or open_research.parse(q) or answer_arithmetic(q))
 
 def _fragments(message):
     # Do not split punctuation inside equations or decimal amounts. Question
@@ -55,7 +55,9 @@ def _fragments(message):
             continue
         if pending:
             part=' '.join(pending+[part]);pending=[]
-        items.append(part)
+        if items and open_research.parse(items[-1]+' '+part):
+            items[-1]+=' '+part
+        else:items.append(part)
     if pending:items.append(' '.join(pending))
     return tuple(items)
 
@@ -128,7 +130,7 @@ def _resolve(q,history,*,mode,web_enabled,public_answer,math_answer):
     # Corroborated public count questions and their followups are delegated
     # only to the existing public teacher, never a general action router.
     if _ACTION.search(norm(q)):return None
-    public_direct=research.slots(q) or research.claim_question(q) or comparison.parse(q) or composition.resolve(q,history) or qualitative.resolve(q,history)
+    public_direct=research.slots(q) or research.claim_question(q) or comparison.parse(q) or composition.resolve(q,history) or qualitative.resolve(q,history) or open_research.parse(q)
     public_follow=(transition(q) or source_requested(q) or public_presentation(q)
                    or research.refresh_followup_requested(q) or classify_followup(q) in ('why','repeat'))
     if mode=='serve' and (public_direct or (public_follow and public_antecedent(q,history))):
@@ -220,7 +222,7 @@ def answer_batch(message,history=None,*,mode=None,web_enabled=None,public_answer
         item=dict(index=len(items)+1,status=status,answer=text,web_search=bool(z and z.get('web_search')),
                   research_sources=z.get('research_sources',[]) if z else [])
         if z:
-            for key in ('verification_status','teacher_count','teacher_followup_kind','calculation_value','reasoning_status','presentation_style','calculation_status','conversation_presentation_version','teacher_evidence_audit','teacher_failure_reason','teacher_composition','teacher_composition_status','teacher_composition_missing','teacher_qualitative','teacher_qualitative_status','teacher_qualitative_pages','teacher_qualitative_research_attempts','teacher_qualitative_recovery'):
+            for key in ('verification_status','teacher_count','teacher_followup_kind','calculation_value','reasoning_status','presentation_style','calculation_status','conversation_presentation_version','teacher_evidence_audit','teacher_failure_reason','teacher_composition','teacher_composition_status','teacher_composition_missing','teacher_qualitative','teacher_qualitative_status','teacher_qualitative_pages','teacher_qualitative_research_attempts','teacher_qualitative_recovery','teacher_open_research'):
                 if key in z:item[key]=z[key]
         item=_compact_source_followup(item,items[-1] if items else None)
         items.append(item)

@@ -652,4 +652,30 @@ class TeacherApi(unittest.TestCase):
             self.assertFalse((Path(d)/'public.sqlite').exists())
             self.assertFalse((Path(d)/'review.sqlite').exists())
 
+
+    def test_lesson50_open_research_real_apk_route(self):
+        from eagle_teacher import integration,open_research
+        from test_lesson50_open_research import Q,DAY,UN,A,UN_HTML,AGREE,row
+        sources={UN:UN_HTML,A:AGREE}
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'1','EAGLE_TEACHER_DB':str(Path(d)/'public.sqlite'),'EAGLE_TEACHER_REVIEW_DB':str(Path(d)/'review.sqlite')}), patch.object(integration,'current_day',return_value=DAY), patch.object(open_research,'existing_search',return_value=[row(UN),row(A)]) as search, patch.object(open_research,'fetch_html',side_effect=lambda url,**kw:sources[url]):
+            with self.app.test_client() as client:
+                z=client.post('/api/sohbet',json={'message':Q,'defer_images':True}).get_json()
+                self.assertTrue(z['ok'],z)
+                self.assertEqual(z['reasoning_version'],'lesson50')
+                self.assertEqual(z['teacher_open_research']['value'],1945)
+                self.assertEqual(z['verification_status'],'two_publisher_typed_agreement')
+                self.assertEqual({x['title'] for x in z['research_sources']},{'United Nations','Britannica'})
+                self.assertTrue(z['web_search'])
+                self.assertEqual(search.call_count,2)
+                search.reset_mock()
+                z=client.post('/api/sohbet',json={'message':Q+'\nExample Gallery hangi yıl açıldı? Araştır.\n23 × 8 kaç eder?','defer_images':True}).get_json()
+                self.assertEqual(z['batch_count'],3)
+                self.assertEqual(z['batch_answered'],2)
+                self.assertEqual(z['batch_items'][0]['teacher_open_research']['value'],1945)
+                self.assertEqual(z['batch_items'][1]['teacher_open_research']['status'],'disabled')
+                self.assertEqual(z['batch_items'][2]['calculation_value'],184)
+                self.assertEqual(search.call_count,2)
+            self.assertFalse((Path(d)/'public.sqlite').exists())
+            self.assertFalse((Path(d)/'review.sqlite').exists())
+
 if __name__=='__main__':unittest.main()
