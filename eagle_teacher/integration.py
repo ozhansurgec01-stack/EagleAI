@@ -24,6 +24,7 @@ from .dialogue import transition,apply_transition,public_antecedent,source_reque
 from .public_explanation import present
 from .research_topics import TOPICS as NEW_TOPICS
 from . import comparison
+from .evidence_report import annotate as explain_evidence
 
 ROOT=Path(__file__).resolve().parent
 PROPERTIES={'moon':'uydu','planet':'gezegen','leg':'bacak','side':'kenar','bone':'kemik','tooth':'diş','arm':'kol'}
@@ -254,9 +255,10 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
                     answer=present(p,z,answer,'explain')
                     answer['answer']=original.split('\n',1)[0].split(' Bu bilgi',1)[0]+' '+answer['answer']
         answer['teacher_followup']=True;answer['teacher_followup_kind']=followup
-        return answer
+        return explain_evidence(answer,p,z)
     if z.get('status')=='review_required':return _uncertain('review_required')
     stale_ledger=z if kind=='ledger' and z.get('status')=='stale' else None
+    previous_date=z.get('historical_oldest_retrieved_at') or min((r['retrieved_at'] for r in z.get('records',[]) if not r.get('reasons') and r.get('retrieved_at')),default=None)
     if explicit_refresh and not web_enabled:return _uncertain('refresh_disabled')
     # Explicit recheck also compares against a currently corroborated record.
     # Old counts and dates guide comparison only, not votes in the new round.
@@ -305,7 +307,8 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
             local=answer_geometry(message) or answer_fact(message)
             if local is not None:
                 return dict(ok=True,answer=local['answer'],eagle_direct=True,web_search=False,teacher_mode='serve',research_status='local_answer',research_sources=[],verification_status='local_knowledge',event_verified=False,place_gallery=False,media_images={'images':[]})
-        return _with_attempt_report(_uncertain(_failure_reason(z,used_live),used_live),z,used_live,alternative,excluded)
+        reply=explain_evidence(_uncertain(_failure_reason(z,used_live),used_live),p,z)
+        return _with_attempt_report(reply,z,used_live,alternative,excluded)
     if previous_value is not None and used_live and z['value']!=previous_value:
         # Two current publishers may agree on a changed count, but the
         # previous reviewed record must not be silently replaced or
@@ -314,6 +317,7 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
         answer['answer']='Yeni kaynaklar önceki incelenmiş bilgiyle uyuşmuyor. Bilginin yeniden incelenmesi gerekiyor; kesin sayı vermiyorum.'
         answer['error']=answer['answer']
         answer['teacher_recheck_status']='changed_requires_review'
+        answer=explain_evidence(answer,p,z,previous_value=previous_value,previous_date=previous_date)
         return _with_attempt_report(answer,z,used_live,alternative,excluded)
     answer=_answer(p,z,kind,used_live)
     if direct_style:answer=present(p,z,answer,direct_style)
@@ -325,4 +329,4 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
         matches=claim==z['value']
         answer['teacher_claim_verified']=matches
         answer['answer']=('Evet, verdiğin sayı doğrulandı. ' if matches else 'Hayır, verdiğin sayı doğrulanmış sonuçla uyuşmuyor. ')+answer['answer']
-    return _with_attempt_report(answer,z,used_live,alternative,excluded)
+    return _with_attempt_report(explain_evidence(answer,p,z),z,used_live,alternative,excluded)

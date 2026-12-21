@@ -163,6 +163,7 @@ def _compact_source_followup(item,prior):
     if any(x.get('status')!='answered' or x.get('web_search')
            or x.get('verification_status')!='two_publisher_count_agreement' for x in (prior,item)):
         return item
+    if item.get('teacher_evidence_audit') or prior.get('teacher_evidence_audit'):return item
     count=item.get('teacher_count')
     if not count or count!=prior.get('teacher_count'):return item
     identity=_source_identity(item)
@@ -219,7 +220,7 @@ def answer_batch(message,history=None,*,mode=None,web_enabled=None,public_answer
         item=dict(index=len(items)+1,status=status,answer=text,web_search=bool(z and z.get('web_search')),
                   research_sources=z.get('research_sources',[]) if z else [])
         if z:
-            for key in ('verification_status','teacher_count','teacher_followup_kind','calculation_value','reasoning_status','presentation_style','calculation_status','conversation_presentation_version'):
+            for key in ('verification_status','teacher_count','teacher_followup_kind','calculation_value','reasoning_status','presentation_style','calculation_status','conversation_presentation_version','teacher_evidence_audit','teacher_failure_reason'):
                 if key in z:item[key]=z[key]
         item=_compact_source_followup(item,items[-1] if items else None)
         items.append(item)

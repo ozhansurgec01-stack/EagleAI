@@ -550,4 +550,24 @@ class TeacherApi(unittest.TestCase):
                 self.assertEqual(z['batch_items'][-1]['research_sources'],z['batch_items'][-2]['research_sources'])
                 self.assertFalse(z['web_search'])
 
+
+    def test_lesson46_conflict_explanation_real_apk_route(self):
+        from eagle_teacher import integration
+        from test_lesson46_evidence_report import Q,DAY,A,B,C,row
+        rows=[row(A,'Mars has two moons.'),row(B,'Mars has three moons.'),row(C,'Mars has 2 natural moons.')]
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'1','EAGLE_TEACHER_DB':str(Path(d)/'public.sqlite'),'EAGLE_TEACHER_REVIEW_DB':''}), patch.object(integration,'current_day',return_value=DAY), patch.object(integration,'make_provider',return_value=lambda q:rows):
+            with self.app.test_client() as client:
+                r=client.post('/api/sohbet',json={'message':Q+' Yeniden araştır.','history':[],'defer_images':True})
+                self.assertEqual(r.status_code,200)
+                z=r.get_json()
+                self.assertFalse(z['ok'],z)
+                self.assertEqual(z['teacher_failure_reason'],'conflicting_sources')
+                self.assertEqual(z['teacher_evidence_audit']['version'],'lesson46')
+                self.assertIn('ESA 3 doğal uydu bildiriyor',z['answer'])
+                self.assertIn('Britannica, NASA 2 doğal uydu bildiriyor',z['answer'])
+                self.assertEqual(z['research_sources'],[])
+                self.assertNotIn('teacher_count',z)
+                self.assertTrue(z['web_search'])
+            self.assertFalse((Path(d)/'public.sqlite').exists())
+
 if __name__=='__main__':unittest.main()
