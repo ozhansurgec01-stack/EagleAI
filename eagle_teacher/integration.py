@@ -23,7 +23,8 @@ from .lesson30 import answer_reasoning
 from .dialogue import transition,apply_transition,public_antecedent,source_requested,public_presentation,LABELS
 from .public_explanation import present
 from .research_topics import TOPICS as NEW_TOPICS
-from . import comparison
+from . import comparison, composition, qualitative, open_research
+from .evidence_report import annotate as explain_evidence
 
 ROOT=Path(__file__).resolve().parent
 PROPERTIES={'moon':'uydu','planet':'gezegen','leg':'bacak','side':'kenar','bone':'kemik','tooth':'diş','arm':'kol'}
@@ -141,6 +142,20 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
     mode=os.getenv('EAGLE_TEACHER_MODE','off') if mode is None else mode
     if mode not in ('shadow','serve'):return None
     if not isinstance(message,str) or len(message)>240:return None
+    mechanism=qualitative.resolve(message,history)
+    if mechanism is not None:
+        if mode!='serve':return None
+        day=current_day() if as_of is None else as_of
+        enabled=os.getenv('EAGLE_TEACHER_WEB','0')=='1' if web_enabled is None else web_enabled is True
+        return qualitative.answer(mechanism,as_of=day,web_enabled=enabled)
+    composed=composition.resolve(message,history)
+    if composed is not None:
+        if mode!='serve':return None
+        day=current_day() if as_of is None else as_of
+        enabled=os.getenv('EAGLE_TEACHER_WEB','0')=='1' if web_enabled is None else web_enabled is True
+        return composition.answer(composed,lambda q,live:maybe_answer(
+            q,mode='serve',web_enabled=live,as_of=day,db_path=db_path,
+            provider_factory=provider_factory,allow_review=False),as_of=day,web_enabled=enabled)
     request=comparison.parse(message) or comparison.source_followup(message,history)
     if request is not None:
         if mode!='serve':return None
@@ -154,7 +169,15 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
         local=answer_geometry(message) or answer_fact(message)
     if local is not None:
         if mode!='serve':return None
-        return dict(ok=True,answer=local['answer'],eagle_direct=True,web_search=False,teacher_mode='serve',research_status='local_answer',research_sources=[],verification_status=local.get('evidence_status','local_knowledge'),event_verified=False,place_gallery=False,media_images={'images':[]}, **({k:local[k] for k in ('reasoning_version','reasoning_status','presentation_version','presentation_style','calculation_version','calculation_status','calculation_value') if k in local}))
+        return dict(ok=True,answer=local['answer'],eagle_direct=True,web_search=False,teacher_mode='serve',research_status='local_answer',research_sources=[],verification_status=local.get('evidence_status','local_knowledge'),event_verified=False,place_gallery=False,media_images={'images':[]}, **({k:local[k] for k in ('reasoning_version','reasoning_status','conversation_presentation_version','presentation_version','presentation_style','calculation_version','calculation_status','calculation_value') if k in local}))
+    # Open-topic research is a separate, explicit-consent route. Never
+    # override the existing verified count/claim or local solver.
+    if mode=='serve' and not engine.slots(message) and not engine.claim_question(message):
+        public=open_research.parse(message)
+        if public is not None:
+            day=current_day() if as_of is None else as_of
+            enabled=os.getenv('EAGLE_TEACHER_WEB','0')=='1' if web_enabled is None else web_enabled is True
+            return open_research.run(public,as_of=day,web_enabled=enabled)
     context=_first_planet(message,history)
     if context is not None:return context if mode=='serve' else None
     original_message=message
@@ -254,9 +277,10 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
                     answer=present(p,z,answer,'explain')
                     answer['answer']=original.split('\n',1)[0].split(' Bu bilgi',1)[0]+' '+answer['answer']
         answer['teacher_followup']=True;answer['teacher_followup_kind']=followup
-        return answer
+        return explain_evidence(answer,p,z)
     if z.get('status')=='review_required':return _uncertain('review_required')
     stale_ledger=z if kind=='ledger' and z.get('status')=='stale' else None
+    previous_date=z.get('historical_oldest_retrieved_at') or min((r['retrieved_at'] for r in z.get('records',[]) if not r.get('reasons') and r.get('retrieved_at')),default=None)
     if explicit_refresh and not web_enabled:return _uncertain('refresh_disabled')
     # Explicit recheck also compares against a currently corroborated record.
     # Old counts and dates guide comparison only, not votes in the new round.
@@ -305,7 +329,8 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
             local=answer_geometry(message) or answer_fact(message)
             if local is not None:
                 return dict(ok=True,answer=local['answer'],eagle_direct=True,web_search=False,teacher_mode='serve',research_status='local_answer',research_sources=[],verification_status='local_knowledge',event_verified=False,place_gallery=False,media_images={'images':[]})
-        return _with_attempt_report(_uncertain(_failure_reason(z,used_live),used_live),z,used_live,alternative,excluded)
+        reply=explain_evidence(_uncertain(_failure_reason(z,used_live),used_live),p,z)
+        return _with_attempt_report(reply,z,used_live,alternative,excluded)
     if previous_value is not None and used_live and z['value']!=previous_value:
         # Two current publishers may agree on a changed count, but the
         # previous reviewed record must not be silently replaced or
@@ -314,6 +339,7 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
         answer['answer']='Yeni kaynaklar önceki incelenmiş bilgiyle uyuşmuyor. Bilginin yeniden incelenmesi gerekiyor; kesin sayı vermiyorum.'
         answer['error']=answer['answer']
         answer['teacher_recheck_status']='changed_requires_review'
+        answer=explain_evidence(answer,p,z,previous_value=previous_value,previous_date=previous_date)
         return _with_attempt_report(answer,z,used_live,alternative,excluded)
     answer=_answer(p,z,kind,used_live)
     if direct_style:answer=present(p,z,answer,direct_style)
@@ -325,4 +351,4 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
         matches=claim==z['value']
         answer['teacher_claim_verified']=matches
         answer['answer']=('Evet, verdiğin sayı doğrulandı. ' if matches else 'Hayır, verdiğin sayı doğrulanmış sonuçla uyuşmuyor. ')+answer['answer']
-    return _with_attempt_report(answer,z,used_live,alternative,excluded)
+    return _with_attempt_report(explain_evidence(answer,p,z),z,used_live,alternative,excluded)

@@ -1,0 +1,42 @@
+{
+  "plant": [
+    {
+      "url": "https://askabiologist.asu.edu/explore/snacking-sunlight",
+      "passage": "Plants use photosynthesis to make sugar.",
+      "reviewed": true,
+      "retrieved_at": "2026-12-21"
+    },
+    {
+      "url": "https://askabiologist.asu.edu/explore/snacking-sunlight",
+      "passage": "sugar allows plants to grow and do other important work.",
+      "reviewed": true,
+      "retrieved_at": "2026-12-21"
+    },
+    {
+      "url": "https://www.open.edu/openlearn/mod/oucontent/view.php?id=2178&section=2.1",
+      "passage": "Photosynthesis is a complex process that involves the plant using energy from sunlight to combine carbon dioxide gas with water to make sugar.",
+      "reviewed": true,
+      "retrieved_at": "2026-12-21"
+    },
+    {
+      "url": "https://extension.okstate.edu/fact-sheets/turfgrass-a-middle-school-curriculum",
+      "passage": "The sugar produced by photosynthesis is used as energy by the plant to grow, stay alive, repair itself, and reproduce.",
+      "reviewed": true,
+      "retrieved_at": "2026-12-21"
+    }
+  ],
+  "water": [
+    {
+      "url": "https://www.usgs.gov/water-science-school/science/evaporation-and-water-cycle",
+      "passage": "evaporation removes heat from the environment, leading to a net cooling.",
+      "reviewed": true,
+      "retrieved_at": "2026-12-21"
+    },
+    {
+      "url": "https://openstax.org/books/biology/pages/2-2-water",
+      "passage": "As the water evaporates, energy is taken up by the process, cooling the environment where the evaporation is taking place.",
+      "reviewed": true,
+      "retrieved_at": "2026-12-21"
+    }
+  ]
+}

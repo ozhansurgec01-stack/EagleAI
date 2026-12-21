@@ -526,4 +526,182 @@ class TeacherApi(unittest.TestCase):
                 self.assertEqual(z['batch_items'][0]['reasoning_status'],'derived')
                 self.assertEqual(z['batch_items'][1]['calculation_value'],117);self.assertFalse(z['web_search'])
 
+    def test_lesson45_natural_dialogue_real_apk_route(self):
+        from test_lesson43_batch_reasoning import BATCH
+        from test_lesson44_mixed_questions import MIXED
+        from eagle_teacher import integration
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'1','EAGLE_TEACHER_DB':str(Path(d)/'public.sqlite'),'EAGLE_TEACHER_REVIEW_DB':''}), patch.object(integration,'current_day',return_value='2026-12-20'), patch.object(integration,'make_provider',side_effect=AssertionError('no web required')), patch('eagle_merkez_motoru.tcmb_doviz_kurlarini_getir',side_effect=AssertionError('not FX')):
+            with self.app.test_client() as client:
+                z=client.post('/api/sohbet',json={'message':BATCH,'history':[],'defer_images':True}).get_json()
+                self.assertTrue(z['ok'],z)
+                self.assertEqual(z['conversation_presentation_version'],'lesson45')
+                self.assertEqual(z['reasoning_batch_statuses'],['derived','insufficient','insufficient'])
+                first,second,why=z['answer'].split('\n\n')
+                self.assertEqual(first.count('depo dolar'),1)
+                self.assertIn('yalnızca yeni varsayımı',second)
+                self.assertNotIn('yalnızca yeni varsayımı',why)
+                self.assertNotIn('önce su akar, ardından depo dolar',why)
+                self.assertIn('Bağlantının yönü önemli',why)
+                self.assertFalse(z['web_search'])
+                z=client.post('/api/sohbet',json={'message':MIXED,'history':[],'defer_images':True}).get_json()
+                self.assertEqual(z['conversation_presentation_version'],'lesson45')
+                self.assertEqual(z['batch_answered'],6)
+                self.assertTrue(z['batch_items'][-1]['presentation_compacted'])
+                self.assertEqual(z['batch_items'][-1]['research_sources'],z['batch_items'][-2]['research_sources'])
+                self.assertFalse(z['web_search'])
+
+
+    def test_lesson46_conflict_explanation_real_apk_route(self):
+        from eagle_teacher import integration
+        from test_lesson46_evidence_report import Q,DAY,A,B,C,row
+        rows=[row(A,'Mars has two moons.'),row(B,'Mars has three moons.'),row(C,'Mars has 2 natural moons.')]
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'1','EAGLE_TEACHER_DB':str(Path(d)/'public.sqlite'),'EAGLE_TEACHER_REVIEW_DB':''}), patch.object(integration,'current_day',return_value=DAY), patch.object(integration,'make_provider',return_value=lambda q:rows):
+            with self.app.test_client() as client:
+                r=client.post('/api/sohbet',json={'message':Q+' Yeniden araştır.','history':[],'defer_images':True})
+                self.assertEqual(r.status_code,200)
+                z=r.get_json()
+                self.assertFalse(z['ok'],z)
+                self.assertEqual(z['teacher_failure_reason'],'conflicting_sources')
+                self.assertEqual(z['teacher_evidence_audit']['version'],'lesson46')
+                self.assertIn('ESA 3 doğal uydu bildiriyor',z['answer'])
+                self.assertIn('Britannica, NASA 2 doğal uydu bildiriyor',z['answer'])
+                self.assertEqual(z['research_sources'],[])
+                self.assertNotIn('teacher_count',z)
+                self.assertTrue(z['web_search'])
+            self.assertFalse((Path(d)/'public.sqlite').exists())
+
+
+    def test_lesson47_composition_real_apk_route(self):
+        from eagle_teacher import integration
+        from test_lesson47_composition import Q,DAY,EARTH,A,B,row,hist
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'1','EAGLE_TEACHER_DB':str(Path(d)/'public.sqlite'),'EAGLE_TEACHER_REVIEW_DB':''}), patch.object(integration,'current_day',return_value=DAY), patch.object(integration,'make_provider',side_effect=AssertionError('cached operands')):
+            with self.app.test_client() as client:
+                z=client.post('/api/sohbet',json={'message':Q,'defer_images':True}).get_json()
+                self.assertTrue(z['ok'],z);self.assertEqual(z['reasoning_version'],'lesson47')
+                self.assertEqual(z['teacher_composition']['total'],36);self.assertFalse(z['web_search'])
+                z=client.post('/api/sohbet',json={'message':'Kaynaklarını göster.','history':hist(Q),'defer_images':True}).get_json()
+                self.assertEqual(z['teacher_composition']['style'],'sources')
+                self.assertTrue(all(r['url'] in z['answer'] for r in z['research_sources']))
+                z=client.post('/api/sohbet',json={'message':Q+'\n19 × 8 kaç eder?','defer_images':True}).get_json()
+                self.assertEqual(z['batch_answered'],2)
+                self.assertEqual(z['batch_items'][0]['teacher_composition']['total'],36)
+                self.assertEqual(z['batch_items'][1]['calculation_value'],152);self.assertFalse(z['web_search'])
+            self.assertFalse((Path(d)/'public.sqlite').exists())
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'1','EAGLE_TEACHER_DB':str(Path(d)/'public.sqlite'),'EAGLE_TEACHER_REVIEW_DB':str(Path(d)/'review.sqlite')}), patch.object(integration,'current_day',return_value=DAY), patch.object(integration,'make_provider',return_value=lambda q:[row(A,'Earth has one moon.'),row(B,'Earth has 1 natural satellite.')]):
+            with self.app.test_client() as client:
+                z=client.post('/api/sohbet',json={'message':EARTH,'defer_images':True}).get_json()
+                self.assertTrue(z['ok'],z);self.assertEqual(z['teacher_composition']['total'],3)
+                self.assertTrue(z['web_search'])
+            self.assertFalse((Path(d)/'public.sqlite').exists());self.assertFalse((Path(d)/'review.sqlite').exists())
+
+
+    def test_lesson48_qualitative_real_apk_route(self):
+        from eagle_teacher import integration,qualitative
+        from test_lesson48_qualitative import PLANT,WATER,DAY,PLANT_HTML,hist
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'1','EAGLE_TEACHER_DB':str(Path(d)/'public.sqlite'),'EAGLE_TEACHER_REVIEW_DB':str(Path(d)/'review.sqlite')}), patch.object(integration,'current_day',return_value=DAY), patch.object(qualitative,'fetch_html',side_effect=AssertionError('cached evidence')):
+            with self.app.test_client() as client:
+                z=client.post('/api/sohbet',json={'message':PLANT,'defer_images':True}).get_json()
+                self.assertTrue(z['ok'],z);self.assertEqual(z['reasoning_version'],'lesson48')
+                self.assertEqual(len(z['teacher_qualitative']['edges']),2);self.assertFalse(z['web_search'])
+                z=client.post('/api/sohbet',json={'message':'Kaynaklarını göster.','history':hist(PLANT),'defer_images':True}).get_json()
+                self.assertEqual(z['teacher_qualitative']['style'],'sources')
+                self.assertTrue(all(r['url'] in z['answer'] for r in z['research_sources']))
+                z=client.post('/api/sohbet',json={'message':WATER+'\n17 × 2 kaç eder?','defer_images':True}).get_json()
+                self.assertEqual(z['batch_answered'],2)
+                self.assertEqual(z['batch_items'][0]['teacher_qualitative_status'],'explained')
+                self.assertEqual(z['batch_items'][1]['calculation_value'],34)
+                self.assertFalse(z['web_search'])
+                z=client.post('/api/sohbet',json={'message':'Bitki büyümesi fotosentezi kanıtlar mı?','defer_images':True}).get_json()
+                self.assertFalse(z['ok']);self.assertEqual(z['verification_status'],'unverified')
+                self.assertEqual(z['research_sources'],[])
+            self.assertFalse((Path(d)/'public.sqlite').exists());self.assertFalse((Path(d)/'review.sqlite').exists())
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'1','EAGLE_TEACHER_DB':str(Path(d)/'public.sqlite'),'EAGLE_TEACHER_REVIEW_DB':''}), patch.object(integration,'current_day',return_value=DAY), patch.object(qualitative,'fetch_html',side_effect=lambda url,**kw:PLANT_HTML[url]):
+            with self.app.test_client() as client:
+                z=client.post('/api/sohbet',json={'message':PLANT+' Yeniden araştır.','defer_images':True}).get_json()
+                self.assertTrue(z['ok'],z);self.assertTrue(z['web_search'])
+                self.assertEqual(z['teacher_qualitative_pages'],3)
+                self.assertEqual(len(z['teacher_qualitative']['edges']),2)
+
+
+    def test_lesson49_reserve_publishers_real_apk_route(self):
+        from eagle_teacher import integration,qualitative
+        from test_lesson48_qualitative import PLANT,DAY,ASU,PLANT_HTML
+        from test_lesson49_recovery import OP,RESERVE_PLANT
+        seen=[]
+        def fetch(url,**kwargs):
+            seen.append(url)
+            if url==ASU:return PLANT_HTML[ASU]
+            if url==OP:return RESERVE_PLANT[OP]
+            raise TimeoutError('unavailable')
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'1','EAGLE_TEACHER_DB':str(Path(d)/'public.sqlite'),'EAGLE_TEACHER_REVIEW_DB':str(Path(d)/'review.sqlite')}), patch.object(integration,'current_day',return_value=DAY), patch.object(qualitative,'fetch_html',side_effect=fetch):
+            with self.app.test_client() as client:
+                z=client.post('/api/sohbet',json={'message':PLANT+' Yeniden araştır.','defer_images':True}).get_json()
+                self.assertTrue(z['ok'],z)
+                self.assertTrue(z['web_search'])
+                self.assertEqual(z['teacher_qualitative_recovery'],{'reserve_attempts':1,'recovered':True})
+                self.assertEqual(seen,list(qualitative.SOURCES['plant'])+[OP])
+                self.assertTrue(all(r['retrieved_at']==DAY for r in z['research_sources']))
+                self.assertEqual({r['title'] for r in z['research_sources']},{'Arizona State University','OpenStax'})
+                seen.clear()
+                with patch.object(qualitative,'reviewed_rows',return_value={}):
+                    z=client.post('/api/sohbet',json={'message':PLANT+'\n23 × 8 kaç eder?','defer_images':True}).get_json()
+                self.assertEqual(z['batch_answered'],2)
+                self.assertTrue(z['batch_items'][0]['teacher_qualitative_recovery']['recovered'])
+                self.assertEqual(z['batch_items'][1]['calculation_value'],184)
+                self.assertEqual(seen,list(qualitative.SOURCES['plant'])+[OP])
+            self.assertFalse((Path(d)/'public.sqlite').exists())
+            self.assertFalse((Path(d)/'review.sqlite').exists())
+
+
+    def test_lesson50_open_research_real_apk_route(self):
+        from eagle_teacher import integration,open_research
+        from test_lesson50_open_research import Q,DAY,UN,A,UN_HTML,AGREE,row
+        sources={UN:UN_HTML,A:AGREE}
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'1','EAGLE_TEACHER_DB':str(Path(d)/'public.sqlite'),'EAGLE_TEACHER_REVIEW_DB':str(Path(d)/'review.sqlite')}), patch.object(integration,'current_day',return_value=DAY), patch.object(open_research,'existing_search',return_value=[row(UN),row(A)]) as search, patch.object(open_research,'fetch_html',side_effect=lambda url,**kw:sources[url]):
+            with self.app.test_client() as client:
+                z=client.post('/api/sohbet',json={'message':Q,'defer_images':True}).get_json()
+                self.assertTrue(z['ok'],z)
+                self.assertEqual(z['reasoning_version'],'lesson50')
+                self.assertEqual(z['teacher_open_research']['value'],1945)
+                self.assertEqual(z['verification_status'],'two_publisher_typed_agreement')
+                self.assertEqual({x['title'] for x in z['research_sources']},{'United Nations','Britannica'})
+                self.assertTrue(z['web_search'])
+                self.assertEqual(search.call_count,2)
+                search.reset_mock()
+                z=client.post('/api/sohbet',json={'message':Q+'\nExample Gallery hangi yıl açıldı? Araştır.\n23 × 8 kaç eder?','defer_images':True}).get_json()
+                self.assertEqual(z['batch_count'],3)
+                self.assertEqual(z['batch_answered'],2)
+                self.assertEqual(z['batch_items'][0]['teacher_open_research']['value'],1945)
+                self.assertEqual(z['batch_items'][1]['teacher_open_research']['status'],'disabled')
+                self.assertEqual(z['batch_items'][2]['calculation_value'],184)
+                self.assertEqual(search.call_count,2)
+            self.assertFalse((Path(d)/'public.sqlite').exists())
+            self.assertFalse((Path(d)/'review.sqlite').exists())
+
+    def test_lesson51_comparison_and_reserve_apk_route(self):
+        from eagle_teacher import integration,open_research
+        from test_lesson51_comparison import Q,GAP,DAY,pair_search,pair_fetch,W3,MDN,hits
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'1','EAGLE_TEACHER_DB':str(Path(d)/'public.sqlite'),'EAGLE_TEACHER_REVIEW_DB':str(Path(d)/'review.sqlite')}), patch.object(integration,'current_day',return_value=DAY), patch.object(open_research,'existing_search',side_effect=pair_search), patch.object(open_research,'fetch_html',side_effect=pair_fetch):
+            with self.app.test_client() as client:
+                z=client.post('/api/sohbet',json={'message':Q,'defer_images':True}).get_json()
+                self.assertTrue(z['ok'],z)
+                self.assertEqual(z['reasoning_version'],'lesson51')
+                self.assertEqual(z['teacher_open_research']['winner'],'example museum')
+                self.assertEqual(z['verification_status'],'two_publisher_comparison')
+                self.assertEqual(len(z['research_sources']),4)
+                z=client.post('/api/sohbet',json={'message':GAP+' 23 × 8 kaç eder?','defer_images':True}).get_json()
+                self.assertEqual(z['batch_answered'],2,z)
+                self.assertEqual(z['batch_items'][0]['teacher_open_research']['year_difference'],126)
+                self.assertEqual(z['batch_items'][1]['calculation_value'],184)
+                def discover(q,l):
+                    return hits(W3) if 'site:www.w3schools.com' in q else hits(MDN) if 'site:developer.mozilla.org' in q else []
+                pages={W3:'<p>HTML stands for Hyper Text Markup Language.</p>',MDN:'<p>HTML is short for HyperText Markup Language.</p>'}
+                with patch.object(open_research,'existing_search',side_effect=discover),patch.object(open_research,'fetch_html',side_effect=lambda u,**kw:pages[u]):
+                    z=client.post('/api/sohbet',json={'message':'HTML açılımı nedir? Araştır.','defer_images':True}).get_json()
+                    self.assertTrue(z['ok'],z)
+                    self.assertEqual(z['teacher_open_research']['searches'],4)
+                    self.assertEqual(z['teacher_open_research']['value'],'hypertext markup language')
+            self.assertFalse((Path(d)/'public.sqlite').exists())
+            self.assertFalse((Path(d)/'review.sqlite').exists())
+
 if __name__=='__main__':unittest.main()

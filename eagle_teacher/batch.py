@@ -7,10 +7,10 @@ or mutation handlers. Only the public teacher can perform a bounded search.
 import os
 import re
 from . import research
-from . import comparison
+from . import comparison, composition, qualitative, open_research
 from .classifier import norm
 from .conditional_reasoning import _clean, _event, parse_rule
-from .dialogue import transition, source_requested, public_presentation, public_antecedent
+from .dialogue import transition, source_requested, public_presentation, public_antecedent, LABELS
 from .followup import classify_followup
 from .lesson30 import local_response
 from .session_math import symbolic_base, Chain, display, step, math_style
@@ -35,7 +35,7 @@ def _whole_question(q):
     # Preserve complete recognized public questions with source/style suffixes,
     # formal comparisons and hypothetical financial exercises.
     return bool(research.slots(q) or research.claim_question(q) or comparison.parse(q)
-                or answer_arithmetic(q))
+                or composition.parse(q) or qualitative.parse(q) or open_research.parse(q) or answer_arithmetic(q))
 
 def _fragments(message):
     # Do not split punctuation inside equations or decimal amounts. Question
@@ -55,6 +55,13 @@ def _fragments(message):
             continue
         if pending:
             part=' '.join(pending+[part]);pending=[]
+        if items and open_research.parse(items[-1]+' '+part):
+            items[-1]+=' '+part
+            continue
+        first,sep,rest=part.partition('.')
+        if items and sep and rest.strip() and open_research.parse(items[-1]+' '+first+'.'):
+            items[-1]+=' '+first+'.'
+            part=rest.strip()
         items.append(part)
     if pending:items.append(' '.join(pending))
     return tuple(items)
@@ -128,7 +135,7 @@ def _resolve(q,history,*,mode,web_enabled,public_answer,math_answer):
     # Corroborated public count questions and their followups are delegated
     # only to the existing public teacher, never a general action router.
     if _ACTION.search(norm(q)):return None
-    public_direct=research.slots(q) or research.claim_question(q) or comparison.parse(q)
+    public_direct=research.slots(q) or research.claim_question(q) or comparison.parse(q) or composition.resolve(q,history) or qualitative.resolve(q,history) or open_research.parse(q)
     public_follow=(transition(q) or source_requested(q) or public_presentation(q)
                    or research.refresh_followup_requested(q) or classify_followup(q) in ('why','repeat'))
     if mode=='serve' and (public_direct or (public_follow and public_antecedent(q,history))):
@@ -147,6 +154,38 @@ def _status(z):
     if z.get('calculation_status') in ('ambiguous','clarify','limit') or z.get('teacher_followup_kind')=='ambiguous':return 'clarify'
     return 'answered'
 
+def _source_identity(item):
+    return {(r.get('title'),r.get('url'),r.get('retrieved_at'))
+            for r in item.get('research_sources',[]) if r.get('title') and r.get('url')}
+
+
+def _compact_source_followup(item,prior):
+    """Only compress an immediately repeated, equally verified source list.
+
+    Facts, evidence, dates and individual item status remain intact. Never
+    compare assistant text, hide conflicting evidence, or label a live check
+    as cached. A new topic or changed record retains its complete answer.
+    """
+    if not prior or item.get('teacher_followup_kind')!='sources':return item
+    if any(x.get('status')!='answered' or x.get('web_search')
+           or x.get('verification_status')!='two_publisher_count_agreement' for x in (prior,item)):
+        return item
+    if item.get('teacher_evidence_audit') or prior.get('teacher_evidence_audit'):return item
+    count=item.get('teacher_count')
+    if not count or count!=prior.get('teacher_count'):return item
+    identity=_source_identity(item)
+    if len({title for title,_,_ in identity})<2 or identity!=_source_identity(prior):return item
+    sources=item['research_sources']
+    dates=sorted({r['retrieved_at'] for r in sources if r.get('retrieved_at')})
+    label=LABELS.get(count.get('entity'))
+    if label is None:return item
+    answer='Kullandığım kaynak kayıtları ('+label+'):\n'+ '\n'.join(
+        f"• {r['title']}: {r['url']}" for r in sources)
+    if dates:answer+='\nKayıt tarihi: '+(dates[0] if len(dates)==1 else dates[0]+' – '+dates[-1])+'.'
+    answer+=' Bu kayıtlar aynı sayıyı ve kapsamı destekliyor; yeni web araştırması yapılmadı.'
+    return dict(item,answer=answer,presentation_compacted=True)
+
+
 def _response(items):
     sources=[];seen=set()
     for item in items:
@@ -158,7 +197,7 @@ def _response(items):
                 eagle_direct=True,web_search=any(item.get('web_search') for item in items),
                 research_status='batch_answer',verification_status='batch_per_question',
                 research_sources=sources,event_verified=False,place_gallery=False,media_images={'images':[]},
-                batch_version='lesson44',batch_count=len(items),
+                batch_version='lesson44',conversation_presentation_version='lesson45',batch_count=len(items),
                 batch_answered=sum(item['status']=='answered' for item in items),
                 batch_items=items)
 
@@ -188,8 +227,9 @@ def answer_batch(message,history=None,*,mode=None,web_enabled=None,public_answer
         item=dict(index=len(items)+1,status=status,answer=text,web_search=bool(z and z.get('web_search')),
                   research_sources=z.get('research_sources',[]) if z else [])
         if z:
-            for key in ('verification_status','teacher_count','calculation_value','reasoning_status','presentation_style','calculation_status'):
+            for key in ('verification_status','teacher_count','teacher_followup_kind','calculation_value','reasoning_status','presentation_style','calculation_status','conversation_presentation_version','teacher_evidence_audit','teacher_failure_reason','teacher_composition','teacher_composition_status','teacher_composition_missing','teacher_qualitative','teacher_qualitative_status','teacher_qualitative_pages','teacher_qualitative_research_attempts','teacher_qualitative_recovery','teacher_open_research'):
                 if key in z:item[key]=z[key]
+        item=_compact_source_followup(item,items[-1] if items else None)
         items.append(item)
         # Never let an unanswered or action fragment silently bridge two
         # topics. The original user fragment (not its answer) is the boundary.
@@ -205,7 +245,7 @@ def answer_batch_followup(message,history,*,mode=None,public_answer=None,math_an
     # normal production routing and any normal permission flow.
     contextual=bool(step(message) or math_style(message) or transition(message) or source_requested(message)
                     or public_presentation(message) or _FOLLOW.match(q)
-                    or research.refresh_followup_requested(message) or comparison.parse(message))
+                    or research.refresh_followup_requested(message) or comparison.parse(message) or composition.resolve(message,expanded) or qualitative.resolve(message,expanded))
     if not contextual:return None
     if public_answer is None:
         from .integration import maybe_answer

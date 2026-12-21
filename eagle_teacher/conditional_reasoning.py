@@ -305,10 +305,14 @@ def _unknown_explanation(target,rules,assumptions,known,label,why):
         paths=_proof_rules(hypothetical,reverse)
         flow='; '.join(' + '.join(label(p) for p in r.inputs)+' → '+label(r.output) for r in paths)
         if why:
-            answer='Bağlantının yönü önemli. '+_proof_prose(paths,label)+(
-                ' Ama '+_join(quote(a) for a in reverse)+' bilgisi tek başına '+quote(target)+' sonucunu veren bir kural değil.')
+            # The previous answer already described the forward chain.
+            # A why followup explains what the observed result cannot prove,
+            # using the actual premises and target, without repeating the proof.
+            observed=_join(quote(a) for a in reverse)
+            noun='bilgisi' if len(reverse)==1 else 'bilgileri'
+            answer=f'Bağlantının yönü önemli. {observed} {noun}, {quote(target)} sonucunu tek başına kanıtlamaz; verilen kuralın tersi geçerli olmak zorunda değil.'
         else:
-            answer='Bunu kesin olarak belirleyemeyiz. Kurallar '+flow+' yönünde verilmiş; ters yönde bir kural yok.'
+            answer='Hayır, bunu kesin olarak çıkaramayız. Kurallar '+flow+' yönünde verilmiş; ters yönde bir kural yok.'
     elif producers:
         descriptions=[]
         missing_rules=[]
@@ -347,7 +351,7 @@ def _unknown_explanation(target,rules,assumptions,known,label,why):
         # A concrete additional condition is a sufficient hypothetical route,
         # not a claim that it is the only possible condition in reality.
         for _,missing,blocked in missing_rules:
-            if blocked:continue
+            if why or blocked:continue
             trial,conflicts=derive(rules,tuple(dict.fromkeys(assumptions+tuple(missing))))
             if target in trial and not conflicts:
                 answer+=' Mevcut varsayımlara '+_join(quote(p) for p in missing)+' bilgisini de eklersek, bu kurala göre '+label(target)+'.'
@@ -363,7 +367,7 @@ def _unknown_explanation(target,rules,assumptions,known,label,why):
         if not yes_conf and not no_conf:
             answer+=' Verilen bilgilerle '+quote(target)+' ve '+quote(target.opposite())+' olasılıklarının ikisi de çelişkisiz kalıyor.'
         else:
-            answer+=' Bu motor yalnızca verilen kuralların ileri yönündeki sonuçları kullanıyor.'
+            answer+=' Bu nedenle yalnızca verilen kuralların ileri yönündeki çıkarımlarını kullanabiliriz.'
     return answer
 
 
@@ -406,7 +410,10 @@ def render(facts,rules,query,original):
                 if missing:answer+=' Örneğin '+quote(r.output)+' için '+_join(quote(p) for p in missing)+' bilgisi eksik.'
             status='insufficient'
         else:
-            answer='Şu sonuçlara ulaşabiliriz: '+_join(quote(e) for e in derived)+'. '+_proof_prose(_proof_rules(known,derived),label)+scope
+            # The proof prose already states every derived event; do not
+            # enumerate the very same results again before the explanation.
+            intro='Gerekçesi şu: ' if query.explain_only else 'Verdiğin kurallara göre: '
+            answer=intro+_proof_prose(_proof_rules(known,derived),label)+scope
             status='derived'
     elif query.target in known or query.target.opposite() in known:
         yes=query.target in known
@@ -433,8 +440,14 @@ def render(facts,rules,query,original):
     elif query.style=='brief' and status=='derived':
         answer='Kurallara göre '+_join(quote(e) for e in derived)+'.'
     if query.isolated and facts:
-        answer='Bu soruda yalnızca yeni varsayımı kullanıyoruz; önceki soruda verilen olayları ayrıca varsaymıyoruz. '+answer
+        # State the scope on the new hypothetical, not on every followup.
+        # Explicit short/simple styles keep a minimal reminder of that scope.
+        if not query.explain_only:
+            answer+=' Bu kez yalnızca yeni varsayımı esas alıyoruz.'
+        elif query.style in ('brief','simple'):
+            answer='Bu varsayım altında: '+answer
     return dict(answer=answer,writes=False,web_search=False,reasoning_version='lesson39',
+                conversation_presentation_version='lesson45',
                 evidence_status='conditional_premise_inference',reasoning_status=status,
                 **({'presentation_version':'lesson40','presentation_style':query.style} if query.style else {}))
 
