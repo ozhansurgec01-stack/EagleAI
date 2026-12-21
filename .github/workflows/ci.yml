@@ -59,7 +59,7 @@ jobs:
         run: python -m unittest -v test_conversation_engine_v3 test_research_natural_questions test_research_v7
 
       - name: Verify teacher runtime without third-party packages
-        run: python -S -m unittest -v test_eagle_teacher_runtime test_eagle_teacher_hook test_lesson27_runtime test_lesson29_runtime test_lesson29_retrieval test_lesson29_review test_lesson29_refresh test_lesson30_reasoning test_lesson31_reasoning test_lesson32_evidence test_lesson33_memory test_lesson34_dialogue test_lesson35_comparison test_lesson36_discovery test_lesson37_adaptive test_lesson38_causal test_lesson39_explanation test_lesson40_presentation test_lesson41_math test_lesson42_public_presentation test_lesson43_batch_reasoning test_lesson44_mixed_questions test_lesson45_natural_dialogue test_lesson46_evidence_report test_lesson47_composition test_lesson48_qualitative test_lesson49_recovery test_lesson50_open_research test_lesson51_comparison test_lesson52_country_profile test_lesson53_profile test_lesson54_country_scope test_lesson55_astronomy_images
+        run: python -S -m unittest -v test_eagle_teacher_runtime test_eagle_teacher_hook test_lesson27_runtime test_lesson29_runtime test_lesson29_retrieval test_lesson29_review test_lesson29_refresh test_lesson30_reasoning test_lesson31_reasoning test_lesson32_evidence test_lesson33_memory test_lesson34_dialogue test_lesson35_comparison test_lesson36_discovery test_lesson37_adaptive test_lesson38_causal test_lesson39_explanation test_lesson40_presentation test_lesson41_math test_lesson42_public_presentation test_lesson43_batch_reasoning test_lesson44_mixed_questions test_lesson45_natural_dialogue test_lesson46_evidence_report test_lesson47_composition test_lesson48_qualitative test_lesson49_recovery test_lesson50_open_research test_lesson51_comparison test_lesson52_country_profile test_lesson53_profile test_lesson54_country_scope test_lesson55_astronomy_images test_lesson56_research_presentation
 
       - name: Verify teacher Flask route and deterministic priority
         run: python -m unittest -v test_eagle_teacher_api
@@ -203,6 +203,27 @@ jobs:
           print("Lesson 55 NASA verified previews:",[(r["name"],r["url"],r["source"]) for r in rows],flush=True)
           assert rows, "NASA archive could not return a verified Pluto preview"
           assert all(r["provider"]=="NASA Image and Video Library" for r in rows)
+          PYLIVE
+
+      - name: Probe general research and independent image presentation (Lesson 56)
+        if: always()
+        timeout-minutes: 2
+        run: |
+          python -u - <<'PYLIVE'
+          from eagle_api import app
+          with app.test_client() as client:
+              success=[]
+              for q in ("Plüton hakkında bilgi ver ve gerçek fotoğraflarını göster",
+                        "HTML açılımı nedir ve görsellerini göster"):
+                  z=client.post("/api/sohbet",json={"message":q,"defer_images":True}).get_json()
+                  print("Lesson 56 live:",q,z,flush=True)
+                  assert z["reasoning_version"]=="lesson56" and z["images_pending"],z
+                  if z["ok"]:
+                      assert z["research_sources"] and z["verification_status"] in ("two_publisher_typed_agreement","source_reported_unverified")
+                      success.append(q)
+                  else:
+                      assert z["verification_status"]=="unverified" and not z["research_sources"]
+              assert success,"No live text source could support either topic"
           PYLIVE
 
       - name: Probe actual research and image providers without Gemini

@@ -1209,9 +1209,18 @@ public class MainActivity extends Activity {
                 return hataCevap;
             }
 
+            // Lesson 56: an explicit gallery is independent of text evidence.
+            // Keep the unverified research status and answer, even if the
+            // text request failed, without treating arbitrary errors as success.
+            JSONObject sunum = cevapJson.optJSONObject("presentation_requested");
+            boolean bagimsizGaleri = ResearchStatusLabel.independentGallery(
+                    cevapJson.optString("reasoning_version"),
+                    sunum != null && sunum.optBoolean("images", false),
+                    cevapJson.optBoolean("place_gallery", false),
+                    cevapJson.optString("answer", ""));
             if (kod >= 200 &&
                     kod < 300 &&
-                    cevapJson.optBoolean("ok", false)) {
+                    (cevapJson.optBoolean("ok", false) || bagimsizGaleri)) {
 
                 ApiCevap apiCevap = new ApiCevap();
                 apiCevap.answer = cevapJson.optString(
