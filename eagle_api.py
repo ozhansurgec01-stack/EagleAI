@@ -13747,7 +13747,8 @@ def _eagle_yer_gorsellerini_getir(soru, cevap="", limit=8, partial=None, kaynakl
 
     # Independent official astronomical archive. Use only a resolved public
     # topic and verified image previews; do not relax existing title filters.
-    if tur == "astronomy" and secilebilir_adet() < min(limit, 3):
+    openverse_topla(bekleme=0.5)
+    if tur == "astronomy" and not bulunan:
         from eagle_teacher.astronomy_images import public_alias, research
         nasa_adi = nasa_adi or public_alias(konu, ingilizce_ad if qid and wikidata_ok else "")
         if nasa_adi:
