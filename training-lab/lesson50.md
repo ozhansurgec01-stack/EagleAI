@@ -23,7 +23,7 @@ definition, comparison, mechanism or why topics.
 - Existing local, count and qualitative priority remains intact. Off and shadow
   mode do not activate the new public route.
 
-Exam: 17 deterministic tests, including 100 randomized invented subjects
+Exam: 20 deterministic tests, including 100 randomized invented subjects
 with randomized years; deliberate wrong field/subject, conflicting values,
 copying, shared publisher ownership, irrelevant metadata, blocked URLs,
 limited budgets, explicit permission, and real Flask API coverage. Synthetic
@@ -34,3 +34,12 @@ failure when no live fact is corroborated.
 Limits: exact supported linguistic forms and curated publisher groups;
 not arbitrary-source trust, unrestricted history, a trained language model,
 or general cross-domain causal synthesis.
+
+Follow-up: initial real discovery found relevant official and editorial
+publishers but could not corroborate either year, expansion or class from
+two sources. Add a generic bounded descriptor form for programming language
+definitions, normalize markup spacing around parentheses, and distinguish
+observed explicit same-value denials from evidence. Increase discovery
+candidate consideration without increasing page or search budgets. Preserve
+explicit research suffixes in inline multiple-question messages. Do not
+change the two-publisher threshold or count directory/search text as evidence.

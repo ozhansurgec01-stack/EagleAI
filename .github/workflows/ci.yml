@@ -104,7 +104,7 @@ jobs:
           for question in ("United Nations hangi yıl kuruldu? Araştır.", "HTML açılımı nedir? Araştır.", "Python nedir? Araştır."):
               result=run(parse(question),as_of=current_day(),web_enabled=True)
               audit=result["teacher_open_research"]
-              print("Lesson 50 live:",question,audit["status"],"searches",audit["searches"],"pages",audit["pages"],"attempts",audit["attempts"],flush=True)
+              print("Lesson 50 live:",question,audit["status"],"searches",audit["searches"],"pages",audit["pages"],"discovery",audit["discovery"],"attempts",audit["attempts"],flush=True)
               if result["ok"]:
                   assert result["verification_status"]=="two_publisher_typed_agreement" and len({s["title"] for s in result["research_sources"]})>=2
                   successful.append(question)

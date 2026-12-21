@@ -168,6 +168,23 @@ class Lesson50OpenResearch(unittest.TestCase):
         self.verified(z,1945)
         self.assertEqual(len(queries),2);self.assertEqual(reads,[UN,A,B])
 
+    def test_explicit_same_value_denial_blocks_even_two_positive_publishers(self):
+        z,queries,reads=self.run_research(Q,[row(A),row(B),row(C)],{A:UN_HTML,B:AGREE,C:'<p>The United Nations was not founded in 1945.</p>'})
+        self.uncertain(z)
+        self.assertEqual(z['teacher_open_research']['status'],'conflict')
+        self.assertEqual(len(queries),1);self.assertEqual(reads,[A,B,C])
+        z,_,_=self.run_research(Q,[row(A),row(B),row(C)],{A:UN_HTML,B:AGREE,C:'<p>The United Nations was not founded in 1946.</p>'})
+        self.verified(z,1945)
+    def test_reviewed_source_grammar_and_parentheses_layout(self):
+        r=k.parse('Python nedir? Araştır.')
+        self.assertEqual(k.extract(r,'Python is an interpreted, object-oriented, high-level programming language with dynamic semantics.',DAY),('programlama dili','programlama dili'))
+        self.assertEqual(k.extract(r,'Python is a high-level, general-purpose, interpreted object-oriented programming language.',DAY),('programlama dili','programlama dili'))
+        self.assertIsNone(k.extract(r,'Python is an interpreted, high-level programming language with dynamic semantics, but this is false.',DAY))
+        r=k.parse('HTML açılımı nedir? Araştır.')
+        self.assertEqual(k.extract(r,'HTML ( HyperText Markup Language ) is the code that is used to structure a web page and its content.',DAY)[0],'hypertext markup language')
+    def test_inline_batched_research_suffix_attaches_only_to_previous_question(self):
+        from eagle_teacher.batch import split_batch
+        self.assertEqual(split_batch(Q+' Python nedir? Araştır. 23 × 8 kaç eder?'),(Q,'Python nedir? Araştır.','23 × 8 kaç eder?'))
     def test_search_metadata_not_evidence_and_unavailable_safe(self):
         z,_,_=self.run_research(Q,[row(A,UN_HTML),row(B,AGREE)],{})
         self.uncertain(z)

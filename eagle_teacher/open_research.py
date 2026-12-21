@@ -30,7 +30,8 @@ PUBLISHERS={
     'www.computerhistory.org':'Computer History Museum','computerhistory.org':'Computer History Museum',
     'home.cern':'CERN','www.w3.org':'W3C','www.ieee.org':'IEEE',
     'developer.mozilla.org':'MDN','www.python.org':'Python Software Foundation',
-    'www.w3schools.com':'W3Schools','www.techtarget.com':'TechTarget',
+    'www.w3schools.com':'W3Schools','w3schools.com':'W3Schools',
+    'www.techtarget.com':'TechTarget','techtarget.com':'TechTarget',
     'www.ibm.com':'IBM','www.microsoft.com':'Microsoft','learn.microsoft.com':'Microsoft',
     'docs.python.org':'Python Software Foundation','www.rfc-editor.org':'RFC Editor',
     'www.energy.gov':'US Department of Energy','www.eia.gov':'US EIA',
@@ -163,14 +164,15 @@ def group_for(url):
 
 def existing_search(query,locale):
     from eagle_derin_arastirma import search_web
-    return search_web(query,[],limit=12,locale_override=locale)
+    return search_web(query,[],limit=24,locale_override=locale)
 
 def _identity(s):
     # Compare Unicode-normalized evidence while preserving source URL.
     return ' '.join(re.findall(r'[a-z0-9]+',_clean(s)))
 
 def _sentence(s):
-    return _clean(s).replace('’',"'").strip().rstrip('.')
+    text=_clean(s).replace('’',"'").strip().rstrip('.')
+    return re.sub(r'\s+\)',')',re.sub(r'\(\s+','(',text))
 
 # Reject negation, alternatives, approximation, fiction, future proposals
 # and other clauses that must not become statements of fact.
@@ -228,7 +230,7 @@ def extract(request,passage,as_of):
         # Only an explicitly stated basic class, not a full explanation.
         # Different classes are kept distinct instead of guessing a match.
         words='|'.join(re.escape(x) for x in sorted(CLASSES,key=len,reverse=True))
-        m=re.fullmatch(lead+r' (?:is|is a type of|is a kind of) (?:an? |the )?(?:(?:high-level|general-purpose|open-source|public|historical|traditional|modern|well-known|interpreted|interactive|object-oriented|general purpose|dynamic)(?:, | and | )){0,4}(?P<class>'+words+r')',s)
+        m=re.fullmatch(lead+r' (?:is|is a type of|is a kind of) (?:an? |the )?(?:(?:high-level|general-purpose|open-source|public|historical|traditional|modern|well-known|interpreted|interactive|object-oriented|general purpose|dynamic)(?:, | and | )){0,4}(?P<class>'+words+r')(?: with (?:dynamic|static) (?:semantics|typing))?',s)
         if m:
             value=CLASSES[m['class']]
             return value,value
@@ -292,6 +294,29 @@ def extract(request,passage,as_of):
             return int(y),int(y)
     return None
 
+def extract_denial(request,passage,as_of):
+    if not isinstance(passage,str) or not 10<=len(passage)<=400:return None
+    if request.kind in FIELDS:
+        # English explicit denial of the same predicate; after replacing
+        # the grammatical marker, the *whole* sentence must still parse.
+        # Preserve original proper-name capitalization for location.
+        fixes=((' was not ',' was '),(' is not ',' is '),(' does not stand for ',' stands for '))
+        for negative,positive in fixes:
+            if negative in passage.lower():
+                candidate=re.sub(re.escape(negative),positive,passage,count=1,flags=re.I)
+                return extract(request,candidate,as_of)
+        tr={'founded':'kurulmadi','opened':'acilmadi','signed':'imzalanmadi',
+            'published':'yayimlanmadi','released':'yayinlanmadi','completed':'tamamlanmadi'}
+        replacements={'founded':'kuruldu','opened':'acildi','signed':'imzalandi',
+            'published':'yayimlandi','released':'yayinlandi','completed':'tamamlandi'}
+        if request.kind in tr:
+            normalized=_sentence(passage)
+            ending=' '+tr[request.kind]
+            if normalized.endswith(ending):
+                return extract(request,normalized[:-len(ending)]+' '+replacements[request.kind],as_of)
+    return None
+
+
 def _mentions(text,topic):
     # Whole normalized token sequences; a name fragment or title/snippet
     # alone does not make a fetched page relevant.
@@ -301,13 +326,14 @@ def relevant(request,text):
     return _mentions(text,request.subject) and (not request.related or _mentions(text,request.related))
 
 def reconcile(rows):
-    values={r['value'] for r in rows}
-    if len(values)>1:return 'conflict',None,[]
+    positives=[r for r in rows if r.get('positive',True)]
+    values={r['value'] for r in positives};denied={r['value'] for r in rows if not r.get('positive',True)}
+    if len(values)>1 or values & denied:return 'conflict',None,[]
     if not values:return 'insufficient',None,[]
     value=next(iter(values))
-    candidates=[(i,r['group'],r['fingerprint'],r['date'],r['url'],r['passage']) for i,r in enumerate(rows)]
+    candidates=[(i,r['group'],r['fingerprint'],r['date'],r['url'],r['passage']) for i,r in enumerate(positives)]
     chosen=select_evidence(candidates)
-    selected=[r for i,r in enumerate(rows) if i in chosen]
+    selected=[r for i,r in enumerate(positives) if i in chosen]
     if len({r['group'] for r in selected})<2:return 'insufficient',None,[]
     return 'corroborated',value,selected
 
@@ -315,7 +341,7 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22):
     if request.kind not in set(FIELDS)|{'overview','compare','why','mechanism'}:raise ValueError('invalid public research kind')
     if not _subject(request.subject) or (request.related and not _subject(request.related)):raise ValueError('invalid public research topic')
     queries=plan(request)
-    report=dict(searches=0,pages=0,attempts=[],candidates=[],queries=[q for q,_ in queries],subject=request.subject,property=request.kind)
+    report=dict(searches=0,pages=0,attempts=[],candidates=[],discovery=[],queries=[q for q,_ in queries],subject=request.subject,property=request.kind)
     result=dict(ok=False,eagle_direct=True,web_search=False,teacher_mode='serve',
                 research_status='teacher_open_research',verification_status='unverified',
                 research_sources=[],event_verified=False,place_gallery=False,media_images={'images':[]},
@@ -338,10 +364,14 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22):
         report['searches']+=1;result['web_search']=True
         try:found=searcher(query,locale)
         except Exception:found=[]
+        valid=0;returned=len(found) if isinstance(found,list) else 0
         if isinstance(found,list):
-            for item in found[:20]:
+            for item in found[:24]:
                 url=item.get('url') if isinstance(item,dict) else None
-                if group_for(url) and url not in queue and url not in seen:queue.append(url)
+                if group_for(url):
+                    valid+=1
+                    if url not in queue and url not in seen:queue.append(url)
+        report['discovery'].append(dict(query=query,returned=returned,policy_candidates=valid))
         # Reserve page capacity for the second formulation and prefer new
         # publisher groups. Search excerpts are NEVER read as evidence.
         limit=3 if qi==0 else MAX_PAGES
@@ -363,14 +393,16 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22):
                     if request.kind not in FIELDS and quote is None and 5<=len(passage.split())<=18 and not BAD.search(_clean(passage)) and not UNCERTAIN.search(_clean(passage)) and re.fullmatch(r'[^<>@{}]+',passage):
                         quote=passage
                 fact=extract(request,passage,as_of)
+                positive=fact is not None
+                if not positive:fact=extract_denial(request,passage,as_of)
                 if fact:
                     value,display=fact
                     fp=_identity(passage)
-                    identity=(value,fp)
+                    identity=(value,fp,positive)
                     if identity not in found_values:
                         found_values.add(identity)
-                        rows.append(dict(value=value,display=display,fingerprint=fp,group=group,url=url,date=as_of,passage=passage))
-            if found_values:item['status']='typed_evidence'
+                        rows.append(dict(value=value,display=display,fingerprint=fp,group=group,url=url,date=as_of,passage=passage,positive=positive))
+            if found_values:item['status']='typed_evidence' if any(v[2] for v in found_values) else 'typed_denial'
             elif is_relevant:item['status']='topic_mention_only'
             if is_relevant or found_values:
                 candidate=dict(url=url,publisher=group)

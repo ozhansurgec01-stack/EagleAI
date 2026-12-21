@@ -57,7 +57,12 @@ def _fragments(message):
             part=' '.join(pending+[part]);pending=[]
         if items and open_research.parse(items[-1]+' '+part):
             items[-1]+=' '+part
-        else:items.append(part)
+            continue
+        first,sep,rest=part.partition('.')
+        if items and sep and rest.strip() and open_research.parse(items[-1]+' '+first+'.'):
+            items[-1]+=' '+first+'.'
+            part=rest.strip()
+        items.append(part)
     if pending:items.append(' '.join(pending))
     return tuple(items)
 
