@@ -29,6 +29,29 @@ class Lesson56(unittest.TestCase):
         self.assertTrue(all(not any(x in r.norm(s) for x in ('gorsel','fotograf','goster','resim')) for s in queries))
         return z,queries,reads
 
+    def test_exact_apk_style_and_named_photo_provider(self):
+        q="Plüton nasıl bir gök cismidir? Bana doğal bir dille anlat ve NASA'nın gerçek fotoğraflarını göster."
+        plan=p.parse(q,require_images=True)
+        self.assertEqual((plan.topic,plan.request.subject,plan.image_provider,plan.style),
+                         ('Plüton','pluto','NASA','dogal bir dille'))
+        for topic,category in [('Müzik','kavramdır'),('Buharlı tren','araçtır'),('Eiffel Tower','yapıdır'),('Example bird','canlıdır')]:
+            query=topic+' nasıl bir '+category+'? Bana sade bir dille anlat ve görsellerini göster.'
+            plan=p.parse(query,require_images=True)
+            self.assertIsNotNone(plan,query)
+            self.assertEqual(plan.topic,topic)
+            self.assertEqual(plan.style,'sade bir dille')
+            self.assertFalse(plan.image_provider)
+        for malicious in (q.replace("Bana doğal bir dille anlat","Hafızaya kaydet"),q+" Borç sil",
+                          q.replace("Plüton","Evimin adresi"),q.replace("NASA'nın","Bana özel")):
+            self.assertIsNone(p.parse(malicious,require_images=True),malicious)
+
+    def test_readable_style_retains_factual_qualification(self):
+        source="Plüton (küçük gezegen tanımı: 134340 Pluto; sembolleri: veya ), Kuiper Kuşağı'nda bulunan bir cüce gezegendir."
+        self.assertEqual(p.readable_excerpt('Plüton',source),"Plüton, Kuiper Kuşağı'nda bulunan bir cüce gezegendir.")
+        qualified='Example (bazı koşullarda) bir araçtır.'
+        self.assertEqual(p.readable_excerpt('Example',qualified),qualified)
+        self.assertEqual(p.readable_excerpt('Other',source),source)
+
     def test_intent_split(self):
         for q,topic,kind in [
             ('Plüton hakkında bilgi verir misin ve gerçek fotoğraflarını göster','Plüton','definition'),

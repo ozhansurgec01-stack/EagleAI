@@ -11,6 +11,39 @@ class TeacherApi(unittest.TestCase):
         from eagle_api import app
         cls.app=app
 
+    def test_lesson57_exact_apk_question_and_nasa_only_gallery(self):
+        from eagle_teacher import open_research, research_presentation, astronomy_images
+        q="Plüton nasıl bir gök cismidir? Bana doğal bir dille anlat ve NASA'nın gerçek fotoğraflarını göster."
+        a='https://science.nasa.gov/pluto/'
+        b='https://www.esa.int/Science_Exploration/pluto'
+        pages={a:'<p>Pluto is a dwarf planet.</p>',b:'<p>Pluto is a well-known dwarf planet.</p>'}
+        rows=[{'url':'https://images-assets.nasa.gov/image/example/example~thumb.jpg','source':'https://images.nasa.gov/details/example',
+               'provider':'NASA Image and Video Library','name':'Pluto'}]
+        with patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve'}), \
+             patch.object(open_research,'existing_search',return_value=[{'url':a},{'url':b}]) as search, \
+             patch.object(open_research,'fetch_html',side_effect=lambda url,**kw:pages[url]), \
+             patch.object(astronomy_images,'research',return_value=rows) as nasa, \
+             patch('eagle_kavram_onbellek.kaynaklari_al',side_effect=AssertionError('generic gallery cache bypass')), \
+             patch('eagle_api.kontrollu_get',side_effect=AssertionError('generic image provider bypass')):
+            with self.app.test_client() as client:
+                z=client.post('/api/sohbet',json={'message':q,'defer_images':True}).get_json()
+                self.assertTrue(z['ok'],z);self.assertTrue(z['images_pending'])
+                self.assertEqual(z['research_topic'],'Plüton')
+                self.assertEqual(z['verification_status'],'two_publisher_typed_agreement')
+                self.assertEqual(z['image_provider_requested'],'NASA')
+                nasa.assert_not_called()
+                self.assertTrue(all('Pluto' in c.args[0] and 'NASA' not in c.args[0] for c in search.call_args_list))
+                gallery=client.post('/api/gorseller',json={'message':q,'answer':'untrusted description of Mars'}).get_json()
+                self.assertEqual(gallery['images'],rows)
+                nasa.assert_called_once_with('Pluto',limit=2)
+                nasa.reset_mock()
+                z=client.post('/api/sohbet',json={'message':q,'defer_images':False}).get_json()
+                self.assertEqual(z['media_images']['images'],rows)
+                nasa.assert_called_once_with('Pluto',limit=2)
+                nasa.return_value=[]
+                gallery=client.post('/api/gorseller',json={'message':q}).get_json()
+                self.assertEqual(gallery['images'],[])
+
     def test_lesson56_independent_presentation_real_route(self):
         from eagle_teacher import open_research
         q='Plüton hakkında bilgi verir misin ve gerçek fotoğraflarını göster'
