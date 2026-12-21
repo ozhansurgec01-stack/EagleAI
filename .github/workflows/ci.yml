@@ -16,6 +16,7 @@ on:
       - training/lesson-37-adaptive-research
       - training/lesson-39-specific-explanations
       - training/lesson-43-batch-intent
+      - training/lesson-45-natural-explanations
 
 permissions:
   contents: read
@@ -58,7 +59,7 @@ jobs:
         run: python -m unittest -v test_conversation_engine_v3 test_research_natural_questions test_research_v7
 
       - name: Verify teacher runtime without third-party packages
-        run: python -S -m unittest -v test_eagle_teacher_runtime test_eagle_teacher_hook test_lesson27_runtime test_lesson29_runtime test_lesson29_retrieval test_lesson29_review test_lesson29_refresh test_lesson30_reasoning test_lesson31_reasoning test_lesson32_evidence test_lesson33_memory test_lesson34_dialogue test_lesson35_comparison test_lesson36_discovery test_lesson37_adaptive test_lesson38_causal test_lesson39_explanation test_lesson40_presentation test_lesson41_math test_lesson42_public_presentation test_lesson43_batch_reasoning test_lesson44_mixed_questions
+        run: python -S -m unittest -v test_eagle_teacher_runtime test_eagle_teacher_hook test_lesson27_runtime test_lesson29_runtime test_lesson29_retrieval test_lesson29_review test_lesson29_refresh test_lesson30_reasoning test_lesson31_reasoning test_lesson32_evidence test_lesson33_memory test_lesson34_dialogue test_lesson35_comparison test_lesson36_discovery test_lesson37_adaptive test_lesson38_causal test_lesson39_explanation test_lesson40_presentation test_lesson41_math test_lesson42_public_presentation test_lesson43_batch_reasoning test_lesson44_mixed_questions test_lesson45_natural_dialogue
 
       - name: Verify teacher Flask route and deterministic priority
         run: python -m unittest -v test_eagle_teacher_api

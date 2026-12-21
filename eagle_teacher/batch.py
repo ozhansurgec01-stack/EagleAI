@@ -10,7 +10,7 @@ from . import research
 from . import comparison
 from .classifier import norm
 from .conditional_reasoning import _clean, _event, parse_rule
-from .dialogue import transition, source_requested, public_presentation, public_antecedent
+from .dialogue import transition, source_requested, public_presentation, public_antecedent, LABELS
 from .followup import classify_followup
 from .lesson30 import local_response
 from .session_math import symbolic_base, Chain, display, step, math_style
@@ -147,6 +147,37 @@ def _status(z):
     if z.get('calculation_status') in ('ambiguous','clarify','limit') or z.get('teacher_followup_kind')=='ambiguous':return 'clarify'
     return 'answered'
 
+def _source_identity(item):
+    return {(r.get('title'),r.get('url'),r.get('retrieved_at'))
+            for r in item.get('research_sources',[]) if r.get('title') and r.get('url')}
+
+
+def _compact_source_followup(item,prior):
+    """Only compress an immediately repeated, equally verified source list.
+
+    Facts, evidence, dates and individual item status remain intact. Never
+    compare assistant text, hide conflicting evidence, or label a live check
+    as cached. A new topic or changed record retains its complete answer.
+    """
+    if not prior or item.get('teacher_followup_kind')!='sources':return item
+    if any(x.get('status')!='answered' or x.get('web_search')
+           or x.get('verification_status')!='two_publisher_count_agreement' for x in (prior,item)):
+        return item
+    count=item.get('teacher_count')
+    if not count or count!=prior.get('teacher_count'):return item
+    identity=_source_identity(item)
+    if len({title for title,_,_ in identity})<2 or identity!=_source_identity(prior):return item
+    sources=item['research_sources']
+    dates=sorted({r['retrieved_at'] for r in sources if r.get('retrieved_at')})
+    label=LABELS.get(count.get('entity'))
+    if label is None:return item
+    answer='Kullandığım kaynak kayıtları ('+label+'):\n'+ '\n'.join(
+        f"• {r['title']}: {r['url']}" for r in sources)
+    if dates:answer+='\nKayıt tarihi: '+(dates[0] if len(dates)==1 else dates[0]+' – '+dates[-1])+'.'
+    answer+=' Bu kayıtlar aynı sayıyı ve kapsamı destekliyor; yeni web araştırması yapılmadı.'
+    return dict(item,answer=answer,presentation_compacted=True)
+
+
 def _response(items):
     sources=[];seen=set()
     for item in items:
@@ -158,7 +189,7 @@ def _response(items):
                 eagle_direct=True,web_search=any(item.get('web_search') for item in items),
                 research_status='batch_answer',verification_status='batch_per_question',
                 research_sources=sources,event_verified=False,place_gallery=False,media_images={'images':[]},
-                batch_version='lesson44',batch_count=len(items),
+                batch_version='lesson44',conversation_presentation_version='lesson45',batch_count=len(items),
                 batch_answered=sum(item['status']=='answered' for item in items),
                 batch_items=items)
 
@@ -188,8 +219,9 @@ def answer_batch(message,history=None,*,mode=None,web_enabled=None,public_answer
         item=dict(index=len(items)+1,status=status,answer=text,web_search=bool(z and z.get('web_search')),
                   research_sources=z.get('research_sources',[]) if z else [])
         if z:
-            for key in ('verification_status','teacher_count','calculation_value','reasoning_status','presentation_style','calculation_status'):
+            for key in ('verification_status','teacher_count','teacher_followup_kind','calculation_value','reasoning_status','presentation_style','calculation_status','conversation_presentation_version'):
                 if key in z:item[key]=z[key]
+        item=_compact_source_followup(item,items[-1] if items else None)
         items.append(item)
         # Never let an unanswered or action fragment silently bridge two
         # topics. The original user fragment (not its answer) is the boundary.

@@ -526,4 +526,28 @@ class TeacherApi(unittest.TestCase):
                 self.assertEqual(z['batch_items'][0]['reasoning_status'],'derived')
                 self.assertEqual(z['batch_items'][1]['calculation_value'],117);self.assertFalse(z['web_search'])
 
+    def test_lesson45_natural_dialogue_real_apk_route(self):
+        from test_lesson43_batch_reasoning import BATCH
+        from test_lesson44_mixed_questions import MIXED
+        from eagle_teacher import integration
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'1','EAGLE_TEACHER_DB':str(Path(d)/'public.sqlite'),'EAGLE_TEACHER_REVIEW_DB':''}), patch.object(integration,'current_day',return_value='2026-12-20'), patch.object(integration,'make_provider',side_effect=AssertionError('no web required')), patch('eagle_merkez_motoru.tcmb_doviz_kurlarini_getir',side_effect=AssertionError('not FX')):
+            with self.app.test_client() as client:
+                z=client.post('/api/sohbet',json={'message':BATCH,'history':[],'defer_images':True}).get_json()
+                self.assertTrue(z['ok'],z)
+                self.assertEqual(z['conversation_presentation_version'],'lesson45')
+                self.assertEqual(z['reasoning_batch_statuses'],['derived','insufficient','insufficient'])
+                first,second,why=z['answer'].split('\n\n')
+                self.assertEqual(first.count('depo dolar'),1)
+                self.assertIn('yalnızca yeni varsayımı',second)
+                self.assertNotIn('yalnızca yeni varsayımı',why)
+                self.assertNotIn('önce su akar, ardından depo dolar',why)
+                self.assertIn('Bağlantının yönü önemli',why)
+                self.assertFalse(z['web_search'])
+                z=client.post('/api/sohbet',json={'message':MIXED,'history':[],'defer_images':True}).get_json()
+                self.assertEqual(z['conversation_presentation_version'],'lesson45')
+                self.assertEqual(z['batch_answered'],6)
+                self.assertTrue(z['batch_items'][-1]['presentation_compacted'])
+                self.assertEqual(z['batch_items'][-1]['research_sources'],z['batch_items'][-2]['research_sources'])
+                self.assertFalse(z['web_search'])
+
 if __name__=='__main__':unittest.main()
