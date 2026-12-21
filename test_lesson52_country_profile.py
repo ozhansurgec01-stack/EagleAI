@@ -17,6 +17,10 @@ def unavailable(*args):
     raise TimeoutError('private provider details')
 
 class Lesson52Country(unittest.TestCase):
+    def setUp(self):
+        patcher=patch.object(c,'fetch_geonames',side_effect=unavailable)
+        patcher.start();self.addCleanup(patcher.stop)
+
     def test_natural_country_questions(self):
         pairs=((QUESTION,'belçika'),('Belçika nasıl bir ülke, bana biraz anlatır mısın?','belçika'),
                ('Japonya nasıl bir ülke?','japonya'),('Kanada hakkında bana biraz bilgi verir misin?','kanada'),

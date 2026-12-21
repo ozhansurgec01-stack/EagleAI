@@ -6744,7 +6744,7 @@ def _eagle_yapilandirilmis_ulke(ulke):
     linked = list(dict.fromkeys(capitals + languages + continents + [i for _, group in extra for i in group]))[:50]
     if not capitals or len(linked) > 50:
         return None
-    labels = api(action="wbgetentities", ids="|".join(linked), props="labels|sitelinks|claims", languages="tr|en", sitefilter="trwiki|enwiki").get("entities", {})
+    labels = api(action="wbgetentities", ids="|".join(linked), props="labels|aliases|sitelinks|claims", languages="tr|en", sitefilter="trwiki|enwiki").get("entities", {})
     if not isinstance(labels, dict):
         return None
     def names(items):
@@ -6753,6 +6753,14 @@ def _eagle_yapilandirilmis_ulke(ulke):
         return None
     def number(v):
         return format(v, ",").translate(str.maketrans(",.", ".,"))
+    capital_labels = labels.get(capitals[0], {}).get("labels", {}) if len(capitals) == 1 else {}
+    capital_alternates = labels.get(capitals[0], {}).get("aliases", {}) if len(capitals) == 1 else {}
+    capital_aliases = list(dict.fromkeys(v.get("value") for v in [
+        *capital_labels.values(),
+        *(a for entries in capital_alternates.values() for a in entries if isinstance(a, dict))
+    ] if isinstance(v, dict) and isinstance(v.get("value"), str)))
+    fields = {"capital": names(capitals), "capital_aliases": capital_aliases,
+              "continent": names(continents), "languages": names(languages)}
     parts = [label(e) + ".", "Başkent: " + names(capitals) + "."]
     if names(continents):
         parts.append("Kıta: " + names(continents) + ".")
@@ -6766,7 +6774,13 @@ def _eagle_yapilandirilmis_ulke(ulke):
                 for c in labels.get(i, {}).get("claims", {}).get("P297", [])
             )]
         if names(group):
-            parts.append(field + ": " + names(group) + ".")
+            if field == "Komşu ülkeler":
+                # P47 is not limited to land borders, and preferred-rank
+                # claims are not a complete geographic neighbour list.
+                parts.append("Wikidata sınır komşuluğu kayıtları (kara/deniz ayrımı doğrulanmadı): " + names(group) + ".")
+            else:
+                fields[{"Para birimi":"currency","Yönetim biçimi":"government"}[field]] = names(group)
+                parts.append(field + ": " + names(group) + ".")
     populations = []
     for c in claims("P1082"):
         v = value(c)
@@ -6776,17 +6790,19 @@ def _eagle_yapilandirilmis_ulke(ulke):
                 populations.append((date, int(v["amount"])))
     if populations:
         date, population = max(populations)
-        parts.append(f"Nüfus: {number(population)} ({date[1:5]}).")
+        fields["population"] = f"{number(population)} ({date[1:5]})"
+        parts.append(f"Nüfus: {fields['population']}.")
     areas = claims("P2046")
     areas = [c for c in areas if c.get("rank") == "preferred"] or areas
     for c in areas:
         v = value(c)
         if isinstance(v, dict) and v.get("unit", "").endswith("/Q712226") and re.fullmatch(r"\+?[0-9]+(?:\.[0-9]+)?", v.get("amount", "")):
             area = float(v["amount"])
-            parts.append(f"Yüzölçümü: {number(int(area) if area.is_integer() else area)} km².")
+            fields["area"] = f"{number(int(area) if area.is_integer() else area)} km²"
+            parts.append(f"Yüzölçümü: {fields['area']}.")
             break
     text = " ".join(parts)
-    return {"title": label(e), "text": text, "snippet": text, "url": "https://www.wikidata.org/wiki/" + e["id"], "_eagle_country_structured": True}
+    return {"title": label(e), "text": text, "snippet": text, "url": "https://www.wikidata.org/wiki/" + e["id"], "_eagle_country_structured": True, "country_fields": fields}
 
 
 def _eagle_arastirma_yetersiz(cevap):
@@ -14090,6 +14106,7 @@ def sohbet():
                 country_topic, merkez_motor.genel_web_ulke_token_eslesiyor,
                 structured=_eagle_yapilandirilmis_ulke,
                 encyclopedia=_eagle_ulke_ansiklopedi,
+                display_country=merkez_motor.ulke_kaynak_adini_goster,
             )
             if data.get("defer_images") is True and profile["ok"]:
                 profile.update(place_gallery=True, images_pending=True, media_images={"images": []})

@@ -2,10 +2,12 @@
 from datetime import date
 import json
 import re
+import unicodedata
 from urllib.parse import urlsplit
 from urllib.request import build_opener, Request, HTTPRedirectHandler
 
 WORLD_BANK_URL='https://api.worldbank.org/v2/country?format=json&per_page=400'
+GEONAMES_URL='https://download.geonames.org/export/dump/countryInfo.txt'
 MAX_BYTES=1_000_000
 # Keep the grammar narrowly about introductions, not actions or arbitrary
 # queries. Country names are matched separately against the existing aliases.
@@ -56,10 +58,55 @@ def world_bank_record(subject,aliases,payload):
         if not isinstance(region,dict) or region.get('value')=='Aggregates' or region.get('id')=='NA':continue
         capital=_plain(row.get('capitalCity'))
         if not capital:continue
-        candidates.append(dict(name=name,capital=capital,region=_plain(region.get('value')),
+        candidates.append(dict(name=name,capital=capital,iso=iso,region=_plain(region.get('value')),
             income=_plain(income.get('value')) if isinstance(income,dict) else '',
             url='https://api.worldbank.org/v2/country/'+code+'?format=json'))
     return candidates[0] if len(candidates)==1 else None
+
+def fetch_geonames():
+    """Public fixed ISO-indexed neighbour catalogue; no raw user question."""
+    with build_opener(NoRedirect()).open(Request(GEONAMES_URL,headers={'User-Agent':'EagleAI-country-profile/1.0','Accept':'text/plain'}),timeout=7) as response:
+        if response.status!=200 or response.geturl()!=GEONAMES_URL or response.headers.get_content_type()!='text/plain':return None
+        raw=response.read(MAX_BYTES+1)
+        return raw.decode('utf-8') if len(raw)<=MAX_BYTES else None
+
+def geonames_record(subject,aliases,text,iso=None):
+    # Validate the schema; an unlabelled or truncated row is not evidence of
+    # zero neighbours. Resolve codes through the SAME downloaded catalogue.
+    if not isinstance(text,str) or len(text)>MAX_BYTES:return None
+    header=False;records={};duplicate=set()
+    for line in text.splitlines()[:1000]:
+        if line.startswith('#ISO\t'):
+            cols=line[1:].split('\t')
+            header=len(cols)>=18 and cols[0]=='ISO' and cols[4]=='Country' and cols[5]=='Capital' and cols[17]=='neighbours'
+        if line.startswith('#'):continue
+        cols=line.split('\t')
+        if len(cols)<18 or not re.fullmatch('[A-Z]{2}',cols[0]) or not re.fullmatch('[A-Z]{3}',cols[1]):continue
+        code=cols[0];name=_plain(cols[4]);capital=_plain(cols[5])
+        if not name:continue
+        if code in records:duplicate.add(code)
+        records[code]=(name,capital,cols[17])
+    if not header:return None
+    choices=[(code,row) for code,row in records.items() if code not in duplicate and (iso is None or code==iso) and aliases(subject,row[0])]
+    if len(choices)!=1:return None
+    code,(name,capital,raw)=choices[0]
+    if raw and not re.fullmatch(r'[A-Z]{2}(?:,[A-Z]{2})*',raw):return None
+    codes=raw.split(',') if raw else []
+    if code in codes or len(codes)!=len(set(codes)) or any(n not in records or n in duplicate for n in codes):return None
+    return dict(name=name,capital=capital,neighbours=[(n,records[n][0]) for n in codes],url=GEONAMES_URL)
+
+def _normalized_name(s):
+    if not isinstance(s,str):return ''
+    # Preserve complete names; only case/diacritics and whitespace vary.
+    return ' '.join(''.join(c for c in unicodedata.normalize('NFKD',s.casefold()) if not unicodedata.combining(c)).split())
+
+def _capital_agrees(fields,capital):
+    if not isinstance(fields,dict) or not isinstance(capital,str):return False
+    names=fields.get('capital_aliases')
+    if not isinstance(names,list) or not names or not fields.get('capital'):return False
+    target=_normalized_name(capital)
+    return bool(target and any(_normalized_name(n)==target for n in names if isinstance(n,str)))
+
 
 def _trusted_row(subject,row,aliases,host,marker):
     if not isinstance(row,dict) or row.get(marker) is not True or not aliases(subject,str(row.get('title',''))):return False
@@ -76,26 +123,66 @@ REGIONS={'Europe & Central Asia':'Avrupa ve Orta Asya','East Asia & Pacific':'Do
          'Middle East, North Africa, Afghanistan & Pakistan':'Orta Doğu, Kuzey Afrika, Afganistan ve Pakistan'}
 INCOME={'High income':'yüksek gelirli','Upper middle income':'üst-orta gelirli','Lower middle income':'alt-orta gelirli','Low income':'düşük gelirli'}
 
-def answer(subject,aliases,*,structured,encyclopedia,world_bank=None):
+def answer(subject,aliases,*,structured,encyclopedia,world_bank=None,geonames=None,display_country=None):
     # All source failures are independent; nothing is written to memory.
     def attempt(fn,arg=None):
         try:return fn(arg) if arg is not None else fn()
         except Exception:return None
     data=world_bank_record(subject,aliases,attempt(world_bank or fetch_world_bank))
     row=attempt(structured,subject)
-    sources=[];parts=[]
+    wiki_ok=_trusted_row(subject,row,aliases,'www.wikidata.org','_eagle_country_structured')
+    geo=geonames_record(subject,aliases,attempt(geonames or fetch_geonames),data['iso'] if data else None)
+    sources=[];parts=[];agreed=[];field_evidence={}
     today=date.today().isoformat()
-    if _trusted_row(subject,row,aliases,'www.wikidata.org','_eagle_country_structured'):
-        parts.append('Wikidata ülke kaydına göre:\n'+row['text'][:1600])
+    if wiki_ok:
+        fields=row.get('country_fields')
+        if isinstance(fields,dict) and _plain(fields.get('capital')):
+            name=_plain(row.get('title'))
+            continent=_plain(fields.get('continent'))
+            line=name+(', '+continent+' kıtasında yer alıyor.' if continent and ',' not in continent else ' hakkında temel bilgiler.')
+            if continent and ',' in continent:line+=' Kıta kaydı: '+continent+'.'
+            line+=' Başkenti '+_plain(fields['capital'])+'.'
+            descriptions=[]
+            for key,title in [('languages','Resmî dil kayıtları'),('currency','Para birimi'),('government','Yönetim biçimi'),('population','Nüfus'),('area','Yüzölçümü')]:
+                value=_plain(fields.get(key),200)
+                if value:descriptions.append(title+': '+value+'.')
+            if descriptions:line+='\n\n'+' '.join(descriptions)
+            parts.append(line)
+        else:
+            # Legacy structured records are still usable, but P47 alone
+            # cannot support an unqualified land-neighbour claim.
+            fields={}
+            filtered=re.sub(r'(?:Wikidata sınır komşuluğu kayıtları \(kara/deniz ayrımı doğrulanmadı\)|Komşu ülkeler):[^.]*\.\s*','',row['text'][:1600])
+            parts.append('Wikidata ülke kaydına göre:\n'+filtered)
         sources.append(dict(title='Wikidata',url=row['url'],retrieved_at=today))
+    else:fields={}
     if data:
         region=REGIONS.get(data['region'],data['region'])
         income=INCOME.get(data['income'],data['income'])
-        lines=['Dünya Bankası ülke kaydı: '+data['name']+'.','Başkent (kaynakta yazıldığı biçimde): '+data['capital']+'.']
+        lines=[]
+        if wiki_ok and _capital_agrees(fields,data['capital']):
+            agreed.append('capital')
+            field_evidence['capital']=[row['url'],data['url']]
+        else:
+            lines.append('Dünya Bankası kaydında başkent: '+data['capital']+'.')
         if region:lines.append('Dünya Bankası bölge sınıflandırması: '+region+'.')
         if income:lines.append('Gelir sınıflandırması: '+income+'.')
-        parts.append(' '.join(lines))
+        if lines:parts.append(' '.join(lines))
         sources.append(dict(title='Dünya Bankası',url=data['url'],retrieved_at=today))
+    if geo:
+        if not wiki_ok and not data and geo['capital']:
+            parts.append(geo['name']+' için GeoNames başkent kaydı: '+geo['capital']+'.')
+        if geo['neighbours']:
+            names=[]
+            for code,name in geo['neighbours']:
+                translated=attempt(display_country,name) if display_country else None
+                names.append(_plain(translated) or name)
+            parts.append('GeoNames komşuluk listesi: '+', '.join(names)+'.')
+        else:
+            parts.append('GeoNames komşuluk listesinde ülke kaydı yok. Deniz sınırları bu listeden çıkarılamaz.')
+        sources.append(dict(title='GeoNames',url=geo['url'],retrieved_at=today))
+    elif parts:
+        parts.append('Komşuluk listesi ayrı kaynaktan alınamadı; kara ve deniz sınırlarını karıştırmıyorum.')
     if not parts:
         row=attempt(encyclopedia,subject)
         if _trusted_row(subject,row,aliases,'tr.wikipedia.org','_eagle_country_extract'):
@@ -109,7 +196,13 @@ def answer(subject,aliases,*,structured,encyclopedia,world_bank=None):
         line=subject[:1].upper()+subject[1:]+' hakkında ülke kaynaklarına ulaşamadım. Bilgi uydurmayacağım.'
         return dict(ok=False,answer=line,error=line,web_search=True,eagle_direct=True,
                     research_status='insufficient',verification_status='unverified',research_sources=[],
-                    reasoning_version='lesson52',place_gallery=True,media_images={'images':[]})
-    line='\n\n'.join(parts)+'\n\nBilgiler belirtilen kaynaklardan alınmıştır; her alan iki bağımsız kaynakla doğrulanmış değildir.'
+                    reasoning_version='lesson53',place_gallery=True,media_images={'images':[]})
+    if agreed:
+        note='Başkent bilgisi iki kaynak kaydında eşleşiyor. Diğer alanların bağımsız doğrulaması tamamlanmadı.'
+    else:
+        note='Bilgiler belirtilen kaynaklardan alınmıştır; her alan iki bağımsız kaynakla doğrulanmış değildir.'
+    line='\n\n'.join(parts)+'\n\n'+note
     return dict(ok=True,answer=line,web_search=True,eagle_direct=True,research_status='country_source_profile',
-                verification_status='source_reported_unverified',research_sources=sources,reasoning_version='lesson52')
+                verification_status='partial_field_agreement' if agreed else 'source_reported_unverified',
+                country_agreed_fields=agreed,country_field_evidence=field_evidence,
+                research_sources=sources,reasoning_version='lesson53')
