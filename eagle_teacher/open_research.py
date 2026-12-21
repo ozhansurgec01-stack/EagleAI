@@ -390,15 +390,29 @@ def linked_candidates(request,url,html):
         'definition':r'introduction|intro|what is|overview|definition|about',
         'location':r'visit|location|about|overview',
     }.get(request.kind,r'history|timeline|origins|about|overview|founding|foundation')
-    out=[]
+    ranked={}
     for href,label in parser.links:
         if not isinstance(href,str) or len(href)>300 or not _mentions(label,request.subject) or not re.search(r'\b(?:'+focus+r')\b',_clean(label)):continue
         try:target=urljoin(url,href)
         except ValueError:continue
-        if target in out or target==url or not group_for(target) or urlsplit(target).hostname!=urlsplit(url).hostname:continue
-        out.append(target)
-        if len(out)>=2:break
-    return out
+        if target==url or not group_for(target) or urlsplit(target).hostname!=urlsplit(url).hostname:continue
+        # A navigation link such as 'HTML and CSS Introduction' is weaker
+        # than 'HTML Introduction'. Rank exact topic+focus matches before
+        # broader labels and prefer the current article's directory.
+        title=_clean(label)
+        topic=re.escape(request.subject)
+        exact=bool(re.fullmatch(r'(?:'+topic+r' (?:'+focus+r')|(?:'+focus+r') (?:to |of |is )?'+topic+r')',title))
+        folder=urlsplit(url).path.rsplit('/',1)[0]+'/'
+        score=(exact,urlsplit(target).path.startswith(folder),-len(title))
+        ranked[target]=max(ranked.get(target,score),score)
+    return sorted(ranked,key=ranked.get,reverse=True)[:2]
+
+def topic_path_score(request,url):
+    # Rank a subject's own entry ahead of tutorials about related material.
+    # A URL remains discovery metadata, never a fact.
+    last=urlsplit(url).path.rstrip('/').rsplit('/',1)[-1].split('.')[0]
+    slug=' '.join(re.findall(r'[a-z0-9]+',_clean(last)))
+    return 2 if slug==request.subject else 1 if _mentions(slug,request.subject) else 0
 
 
 def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages=MAX_PAGES,max_searches=MAX_SEARCHES):
@@ -432,16 +446,22 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
     reserves=set()
     for qi in range(max_searches):
         if not capacity():break
+        reserve_group=None
         if qi<len(queries):
             query,locale=queries[qi]
         else:
             # Don't shop for agreement after a conflict, and don't spend
             # further network time if the ordinary queries already agreed.
             if request.kind not in FIELDS or reconcile(rows)[0]!='insufficient':break
-            host=reserve_host(request,set(groups)|reserves)
+            exhausted={g for g,n in groups.items() if n>=MAX_PER_PUBLISHER}
+            supported={r['group'] for r in rows if r['positive']}
+            host=reserve_host(request,exhausted|supported|reserves)
             if not host:break
-            reserves.add(PUBLISHERS[host])
-            query=queries[1][0]+' site:'+host;locale='en-US'
+            reserve_group=PUBLISHERS[host];reserves.add(reserve_group)
+            # Use an introductory query for an acronym when a publisher's
+            # preliminary page did not supply the expansion.
+            focus=(request.label or request.subject)+' introduction' if request.kind=='acronym' else queries[1][0]
+            query=focus+' site:'+host;locale='en-US'
             report['queries'].append(query)
 
         report['searches']+=1;result['web_search']=True
@@ -451,15 +471,16 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
         if isinstance(found,list):
             for item in found[:24]:
                 url=item.get('url') if isinstance(item,dict) else None
-                if group_for(url):
+                if group_for(url) and (reserve_group is None or group_for(url)==reserve_group):
                     valid+=1
                     if url not in queue and url not in seen:queue.append(url)
+        if reserve_group is not None:queue.sort(key=lambda u:topic_path_score(request,u),reverse=True)
         report['discovery'].append(dict(query=query,returned=returned,policy_candidates=valid))
         # Reserve page capacity for the second formulation and prefer new
         # publisher groups. Search excerpts are NEVER read as evidence.
         limit=min(3,max(1,max_pages-1)) if qi==0 else max_pages
         while capacity() and report['pages']<limit:
-            available=[u for u in queue if u not in seen and groups.get(group_for(u),0)<MAX_PER_PUBLISHER]
+            available=[u for u in queue if u not in seen and groups.get(group_for(u),0)<MAX_PER_PUBLISHER and (reserve_group is None or group_for(u)==reserve_group)]
             if not available:break
             url=min(available,key=lambda u:groups.get(group_for(u),0))
             group=group_for(url);seen.add(url);groups[group]+=1;report['pages']+=1

@@ -73,7 +73,7 @@ class Lesson51Comparison(unittest.TestCase):
     def test_same_publisher_landing_links_are_discovery_only(self):
         landing='https://www.w3schools.com/html/'
         editor='https://www.w3schools.com/html/html_editor.asp'
-        html='<p>HTML tutorial.</p><a href="html_intro.asp">HTML Introduction</a><a href="https://evil.test/article">HTML Introduction</a><a href="/html/html_intro.asp?x=1">HTML Introduction</a><a href="/wiki/HTML">HTML Introduction</a><a href="/html/other.asp">Other Topic Introduction</a>'
+        html='<p>HTML tutorial.</p><a href="/htmlcss/default.asp">HTML CSS Introduction</a><a href="/html/overview.asp">HTML Coding Overview</a><a href="html_intro.asp">HTML Introduction</a><a href="https://evil.test/article">HTML Introduction</a><a href="/html/html_intro.asp?x=1">HTML Introduction</a><a href="/wiki/HTML">HTML Introduction</a><a href="/html/other.asp">Other Topic Introduction</a>'
         def search(q,l):
             if 'site:www.w3schools.com' in q:return hits(landing,editor)
             if 'site:developer.mozilla.org' in q:return hits(MDN)
@@ -83,9 +83,19 @@ class Lesson51Comparison(unittest.TestCase):
         self.assertTrue(z['ok'],z)
         self.assertEqual(reads,[landing,W3,MDN])
         self.assertEqual({r['url'] for r in z['research_sources']},{W3,MDN})
-        self.assertEqual(z['teacher_open_research']['attempts'][0]['related_links'],1)
+        self.assertEqual(z['teacher_open_research']['attempts'][0]['related_links'],2)
         z,_,_=self.research('HTML açılımı nedir? Araştır.',search,{landing:html,W3:'',MDN:pages[MDN]})
         self.assertFalse(z['ok'])
+
+    def test_targeted_search_ignores_unrelated_publisher_and_retries_weak_group(self):
+        weak='https://developer.mozilla.org/en-US/docs/Learn/HTML'
+        def search(q,l):
+            if 'site:www.w3schools.com' in q:return hits(MDN,W3)
+            if 'site:developer.mozilla.org' in q:return hits(MDN)
+            return hits(weak)
+        z,queries,reads=self.research('HTML açılımı nedir? Araştır.',search,{weak:'<p>HTML tutorial for beginners.</p>',W3:'<p>HTML stands for Hyper Text Markup Language.</p>',MDN:'<p>HTML is short for HyperText Markup Language.</p>'})
+        self.assertTrue(z['ok'],z);self.assertEqual(reads,[weak,W3,MDN])
+        self.assertIn('site:developer.mozilla.org',queries[-1][0])
 
     def test_order_and_gap_use_both_independent_facts(self):
         for question,winner in ((Q,'example museum'),(Q.replace('önce','sonra'),'sample library'),(GAP,None)):
