@@ -2007,6 +2007,23 @@ class EagleMerkezMotoru:
         return any(a in grup and b in grup for grup in _GENEL_WEB_ULKE_AD_ESLESMELERI)
 
     @classmethod
+    def ulke_kaynak_adini_goster(cls, name):
+        # Translate names using existing exact country aliases only; never
+        # guess an identity or select an ambiguous alternate.
+        source = cls.normalize(name)
+        groups = [group for group in _GENEL_WEB_ULKE_AD_ESLESMELERI if source in group]
+        if not groups:
+            alternate = re.sub(r"^the\s+|,\s*the$", "", source).strip()
+            groups = [group for group in _GENEL_WEB_ULKE_AD_ESLESMELERI if alternate in group]
+            if groups:
+                source = alternate
+        options = {other for group in groups for other in group if other != source}
+        if len(options) != 1:
+            return name
+        other = next(iter(options))
+        return " ".join(word[:1].replace("i", "İ").upper() + word[1:] for word in other.split())
+
+    @classmethod
     def ulke_tanitim_konusu(cls, mesaj):
         from eagle_teacher.country_profile import parse
         natural = parse(mesaj, cls.genel_web_ulke_token_eslesiyor)

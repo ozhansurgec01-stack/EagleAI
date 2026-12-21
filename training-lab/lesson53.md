@@ -1,0 +1,9 @@
+# Lesson 53 — Country evidence, accurate research labels and EVA local voice
+
+User screenshots confirm the Lesson 52 API path answered the actual question, displayed an image and returned sources. The Android research badge nevertheless interpreted the new status as a failure. EVA's cloud access token was absent; the phone TTS existed but was never invoked on cloud failure.
+
+- Render a country profile using real structured fields. Only count a capital field as matching if the World Bank's full name matches an explicit Wikidata linked capital label or alias. Do not infer independent verification of every field or obscure city distinctions.
+- Read GeoNames' fixed country catalogue using its documented tab-separated header and exact ISO/name identity. Resolve neighbour ISO codes from the same fetched data, label the result as the GeoNames neighbour catalogue (not a guaranteed complete land or maritime border statement), and refuse invalid/incomplete rows. Do not treat P47 (which can include maritime relations) as a definitive list of land borders. When the neighbour catalogue is unavailable, say so. Use existing exact country-name aliases for Turkish display.
+- Use a dedicated Android status mapper for the partial/source-backed country response and other already corroborated teacher response types. Do not promote failure statuses to verified.
+- Keep cloud TTS authentication required. If the token is missing or cloud playback fails, use the phone's Turkish TTS when available; otherwise present an honest status without breaking the text answer. No access key is embedded or disclosed. Phone-side audible playback requires APK/device verification.
+- Test exact-source identity, partial field agreement and contradiction, neighbour catalogue availability/invalidity, Flask route and stand-alone Java status/voice policy. Run live country diagnostics for Belgium and Japan; source availability and semantic correctness are separate.

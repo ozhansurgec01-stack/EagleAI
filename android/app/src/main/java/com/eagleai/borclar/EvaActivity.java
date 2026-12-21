@@ -150,7 +150,7 @@ public class EvaActivity extends Activity {
                         runOnUiThread(() ->
                             {
                             if (!id.equals(aktifSesId) || isFinishing() || isDestroyed()) return;
-                            durum.setText("● Emel Neural konuşuyor...");
+                            durum.setText("● Telefonun Türkçe sesi konuşuyor...");
                             avatar.setState("speaking");
                         });
                     }
@@ -236,6 +236,7 @@ public class EvaActivity extends Activity {
 
         new android.app.AlertDialog.Builder(this)
             .setTitle("EVA bulut bağlantısı")
+            .setMessage("Neural ses için sunucu erişim anahtarı gerekir. Anahtar yoksa telefonun Türkçe sesi kullanılır.")
             .setView(alan)
             .setNegativeButton("İptal", null)
             .setPositiveButton("Kaydet", (d,w) -> {
@@ -404,18 +405,38 @@ public class EvaActivity extends Activity {
         durum.setText("● EVA ses hazırlıyor...");
         avatar.setState("thinking");
 
+        EvaVoicePolicy.Mode mode = EvaVoicePolicy.initial(!EvaTokenStore.load(this).isEmpty(), sesHazir);
+        if (mode != EvaVoicePolicy.Mode.CLOUD) {
+            cihazSesi(ses, id, mode, "Neural anahtar kayıtlı değil");
+            return;
+        }
+
         neural.speak(ses,
             () -> {
+                if (!id.equals(aktifSesId) || isFinishing() || isDestroyed()) return;
                 durum.setText("● Emel Neural konuşuyor...");
                 avatar.setState("speaking");
             },
-            () -> sesiKes(),
-            hata -> {
-                if (!id.equals(aktifSesId)) return;
-                sesiKes();
-                durum.setText("● Neural ses: " + hata);
-            }
+            () -> { if (id.equals(aktifSesId)) sesiKes(); },
+            hata -> cihazSesi(ses, id, EvaVoicePolicy.afterCloudFailure(sesHazir), "Neural ses kullanılamadı")
         );
+    }
+
+    private void cihazSesi(String ses, String id, EvaVoicePolicy.Mode mode, String neden) {
+        if (!id.equals(aktifSesId) || isFinishing() || isDestroyed()) return;
+        if (mode != EvaVoicePolicy.Mode.LOCAL || !sesHazir || tts == null) {
+            sesiKes();
+            durum.setText("● " + neden + "; cihazın Türkçe sesi hazır değil");
+            return;
+        }
+        // Keep the same utterance identity so stop/onDone/onError remain safe.
+        durum.setText("● Telefonun Türkçe sesi hazırlanıyor...");
+        avatar.setState("thinking");
+        int sonuc = tts.speak(ses, TextToSpeech.QUEUE_FLUSH, null, id);
+        if (sonuc == TextToSpeech.ERROR) {
+            sesiKes();
+            durum.setText("● Telefonun Türkçe sesi başlatılamadı");
+        }
     }
 
     private void hazir() {

@@ -59,7 +59,7 @@ jobs:
         run: python -m unittest -v test_conversation_engine_v3 test_research_natural_questions test_research_v7
 
       - name: Verify teacher runtime without third-party packages
-        run: python -S -m unittest -v test_eagle_teacher_runtime test_eagle_teacher_hook test_lesson27_runtime test_lesson29_runtime test_lesson29_retrieval test_lesson29_review test_lesson29_refresh test_lesson30_reasoning test_lesson31_reasoning test_lesson32_evidence test_lesson33_memory test_lesson34_dialogue test_lesson35_comparison test_lesson36_discovery test_lesson37_adaptive test_lesson38_causal test_lesson39_explanation test_lesson40_presentation test_lesson41_math test_lesson42_public_presentation test_lesson43_batch_reasoning test_lesson44_mixed_questions test_lesson45_natural_dialogue test_lesson46_evidence_report test_lesson47_composition test_lesson48_qualitative test_lesson49_recovery test_lesson50_open_research test_lesson51_comparison test_lesson52_country_profile
+        run: python -S -m unittest -v test_eagle_teacher_runtime test_eagle_teacher_hook test_lesson27_runtime test_lesson29_runtime test_lesson29_retrieval test_lesson29_review test_lesson29_refresh test_lesson30_reasoning test_lesson31_reasoning test_lesson32_evidence test_lesson33_memory test_lesson34_dialogue test_lesson35_comparison test_lesson36_discovery test_lesson37_adaptive test_lesson38_causal test_lesson39_explanation test_lesson40_presentation test_lesson41_math test_lesson42_public_presentation test_lesson43_batch_reasoning test_lesson44_mixed_questions test_lesson45_natural_dialogue test_lesson46_evidence_report test_lesson47_composition test_lesson48_qualitative test_lesson49_recovery test_lesson50_open_research test_lesson51_comparison test_lesson52_country_profile test_lesson53_profile
 
       - name: Verify teacher Flask route and deterministic priority
         run: python -m unittest -v test_eagle_teacher_api
@@ -146,24 +146,32 @@ jobs:
           assert reserve_ok, "Reserve search did not corroborate the acronym from real publisher pages"
           PYLIVE
 
-      - name: Probe natural country introduction on real provider (Lesson 52)
+      - name: Probe country field agreement and neighbour catalogue (Lesson 53)
         if: always()
         timeout-minutes: 2
         run: |
           python -u - <<'PYLIVE'
           from eagle_api import app
-          successful=[]
+          successful=[];geo_success=[]
           with app.test_client() as client:
               for question in ("Belçika nasıl bir ülke bana biraz anlatır mısın","Japonya nasıl bir ülke?"):
                   result=client.post("/api/sohbet",json={"message":question,"defer_images":True}).get_json()
-                  print("Lesson 52 live:",question,result,flush=True)
-                  assert result["reasoning_version"]=="lesson52",result
+                  print("Lesson 53 live:",question,result,flush=True)
+                  assert result["reasoning_version"]=="lesson53",result
                   if result["ok"]:
-                      assert result["research_sources"] and result["verification_status"]=="source_reported_unverified"
+                      assert result["research_sources"] and result["verification_status"] in ("source_reported_unverified","partial_field_agreement")
+                      assert result["country_agreed_fields"] in ([],["capital"])
+                      if "GeoNames" in {source["title"] for source in result["research_sources"]}:
+                          if question.startswith("Belçika"):
+                              assert "Hollanda" in result["answer"],result
+                          else:
+                              assert "GeoNames komşuluk listesinde ülke kaydı yok" in result["answer"],result
+                          geo_success.append(question)
                       successful.append(question)
                   else:
                       assert result["answer"]==result["error"] and not result["research_sources"]
           assert successful, "Neither country profile could be obtained from live sources"
+          assert len(geo_success)==2, "GeoNames could not corroborate both catalogue test cases"
           PYLIVE
 
       - name: Probe actual research and image providers without Gemini
@@ -309,6 +317,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/eva-api-test"
           javac -encoding UTF-8 -d "$RUNNER_TEMP/eva-api-test" android/app/src/main/java/com/eagleai/borclar/EvaApiReply.java android/tests/EvaApiReplyTest.java
           java -cp "$RUNNER_TEMP/eva-api-test" com.eagleai.borclar.EvaApiReplyTest
+          javac -encoding UTF-8 -d "$RUNNER_TEMP/eva-api-test" android/app/src/main/java/com/eagleai/borclar/EvaVoicePolicy.java android/app/src/main/java/com/eagleai/borclar/ResearchStatusLabel.java android/tests/Lesson53PresentationTest.java
+          java -cp "$RUNNER_TEMP/eva-api-test" com.eagleai.borclar.Lesson53PresentationTest
 
       - name: Compile Android app
         run: ./gradlew --no-daemon compileDebugJavaWithJavac

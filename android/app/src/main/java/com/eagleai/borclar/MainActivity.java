@@ -1017,12 +1017,7 @@ public class MainActivity extends Activity {
         panel.setPadding(12, 12, 12, 12);
         panel.setBackground(yuvarlakArkaPlan(Color.rgb(244, 247, 250), Color.rgb(211, 222, 232), 12));
         TextView baslik = new TextView(this);
-        baslik.setText("official_record".equals(durum) ? "Resmî katalog kaydı • Bağımsız teyit yok"
-                : "grounded".equals(durum) ? "Kaynak destekli iddia • Bağımsız teyit yok"
-                : "teacher_cached_corroboration".equals(durum) ? "Önceden incelenmiş iki yayıncı kaydı uyumlu"
-                : "teacher_publisher_corroboration".equals(durum) ? "İki yayıncı kaydı uyumlu"
-                : "unverified_source_extract".equals(durum) ? "Kaynak özeti • Bağımsız doğrulama yapılmadı"
-                : "Araştırma tamamlanamadı • Doğrulanmadı");
+        baslik.setText(ResearchStatusLabel.text(durum, bilgi.optString("verification_status", "")));
         baslik.setTextColor(Color.rgb(42, 58, 72));
         baslik.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         panel.addView(baslik);
@@ -5491,3 +5486,4 @@ JSONObject item = new JSONObject();
         }
     }
 }
+
