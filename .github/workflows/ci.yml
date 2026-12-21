@@ -59,7 +59,7 @@ jobs:
         run: python -m unittest -v test_conversation_engine_v3 test_research_natural_questions test_research_v7
 
       - name: Verify teacher runtime without third-party packages
-        run: python -S -m unittest -v test_eagle_teacher_runtime test_eagle_teacher_hook test_lesson27_runtime test_lesson29_runtime test_lesson29_retrieval test_lesson29_review test_lesson29_refresh test_lesson30_reasoning test_lesson31_reasoning test_lesson32_evidence test_lesson33_memory test_lesson34_dialogue test_lesson35_comparison test_lesson36_discovery test_lesson37_adaptive test_lesson38_causal test_lesson39_explanation test_lesson40_presentation test_lesson41_math test_lesson42_public_presentation test_lesson43_batch_reasoning test_lesson44_mixed_questions test_lesson45_natural_dialogue test_lesson46_evidence_report test_lesson47_composition test_lesson48_qualitative test_lesson49_recovery test_lesson50_open_research test_lesson51_comparison test_lesson52_country_profile test_lesson53_profile test_lesson54_country_scope
+        run: python -S -m unittest -v test_eagle_teacher_runtime test_eagle_teacher_hook test_lesson27_runtime test_lesson29_runtime test_lesson29_retrieval test_lesson29_review test_lesson29_refresh test_lesson30_reasoning test_lesson31_reasoning test_lesson32_evidence test_lesson33_memory test_lesson34_dialogue test_lesson35_comparison test_lesson36_discovery test_lesson37_adaptive test_lesson38_causal test_lesson39_explanation test_lesson40_presentation test_lesson41_math test_lesson42_public_presentation test_lesson43_batch_reasoning test_lesson44_mixed_questions test_lesson45_natural_dialogue test_lesson46_evidence_report test_lesson47_composition test_lesson48_qualitative test_lesson49_recovery test_lesson50_open_research test_lesson51_comparison test_lesson52_country_profile test_lesson53_profile test_lesson54_country_scope test_lesson55_astronomy_images
 
       - name: Verify teacher Flask route and deterministic priority
         run: python -m unittest -v test_eagle_teacher_api
@@ -193,6 +193,18 @@ jobs:
               assert result["images_pending"] is True
           PYLIVE
 
+      - name: Probe independent official astronomy image archive (Lesson 55)
+        if: always()
+        timeout-minutes: 2
+        run: |
+          python -u - <<'PYLIVE'
+          from eagle_teacher.astronomy_images import public_alias,research
+          rows=research(public_alias("Plüton"))
+          print("Lesson 55 NASA verified previews:",[(r["name"],r["url"],r["source"]) for r in rows],flush=True)
+          assert rows, "NASA archive could not return a verified Pluto preview"
+          assert all(r["provider"]=="NASA Image and Video Library" for r in rows)
+          PYLIVE
+
       - name: Probe actual research and image providers without Gemini
         if: always()
         run: |
@@ -209,7 +221,7 @@ jobs:
                       question, sources, sayfa_okuyucu=eagle_api.web_sayfa_oku,
                       genel_sayfa_okuyucu=lambda url: eagle_api.web_sayfa_oku(url, metaveri_dahil=False, timeout=(3, 5)),
                   )
-                  images = eagle_api._eagle_yer_gorsellerini_getir(question, answer) or []
+                  images = eagle_api._eagle_yer_gorsellerini_getir(question, answer, kaynaklar=sources) or []
                   print(question, "sources=", len(sources), "confidence=", confidence, "images=", len(images), flush=True)
                   print(answer, flush=True)
                   if not answer or confidence < 0.75:
@@ -338,6 +350,8 @@ jobs:
           java -cp "$RUNNER_TEMP/eva-api-test" com.eagleai.borclar.EvaApiReplyTest
           javac -encoding UTF-8 -d "$RUNNER_TEMP/eva-api-test" android/app/src/main/java/com/eagleai/borclar/EvaVoicePolicy.java android/app/src/main/java/com/eagleai/borclar/ResearchStatusLabel.java android/tests/Lesson53PresentationTest.java
           java -cp "$RUNNER_TEMP/eva-api-test" com.eagleai.borclar.Lesson53PresentationTest
+          javac -encoding UTF-8 -d "$RUNNER_TEMP/eva-api-test" android/app/src/main/java/com/eagleai/borclar/AstronomyImagePolicy.java android/tests/AstronomyImagePolicyTest.java
+          java -cp "$RUNNER_TEMP/eva-api-test" com.eagleai.borclar.AstronomyImagePolicyTest
 
       - name: Compile Android app
         run: ./gradlew --no-daemon compileDebugJavaWithJavac

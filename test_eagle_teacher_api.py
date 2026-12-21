@@ -761,4 +761,19 @@ class TeacherApi(unittest.TestCase):
                             self.assertEqual(bool(z.get('images_pending')),images)
                 self.assertEqual(structured.call_count,6)
 
+    def test_lesson55_astronomy_gallery_with_wikimedia_rate_limited(self):
+        import requests
+        import eagle_api
+        from eagle_teacher import astronomy_images
+        from test_lesson55_astronomy_images import payload,record
+        get=eagle_api._eagle_yer_gorsellerini_getir
+        rows=astronomy_images.candidates(payload(record()),'Pluto')
+        with patch.object(get,'_cache',{},create=True),patch.object(get,'_retry_after',{},create=True),patch('eagle_api.kontrollu_get',side_effect=requests.HTTPError('429: provider rate limited')),patch('eagle_api._openverse_baslat',return_value=None),patch('eagle_arastirma_v2.kavram_profili',return_value={}),patch.object(astronomy_images,'research',return_value=rows) as reserve:
+            images=get('Plüton ile ilgili bilgi verirmisin','Plüton bir cüce gezegen olarak bilinir.')
+            self.assertEqual(len(images),1,images)
+            self.assertEqual(images[0]['provider'],'NASA Image and Video Library')
+            self.assertEqual(images[0]['url'],rows[0]['url'])
+            self.assertEqual(images[0]['source'],rows[0]['source'])
+            reserve.assert_called_once_with('Pluto',limit=2)
+
 if __name__=='__main__':unittest.main()

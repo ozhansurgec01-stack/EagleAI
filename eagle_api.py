@@ -13119,6 +13119,17 @@ def _eagle_yer_gorsellerini_getir(soru, cevap="", limit=8, partial=None, kaynakl
         flush=True
     )
 
+    # Preserve a bilingual astronomical alias even when Wikimedia is rate
+    # limited. These are names, not fixed data or preselected photo URLs.
+    nasa_adi = ""
+    if tur == "astronomy":
+        from eagle_teacher.astronomy_images import public_alias
+        nasa_adi = public_alias(konu, ingilizce_ad if profil else "")
+        if nasa_adi:
+            if not ingilizce_ad:
+                ingilizce_ad = nasa_adi
+            etiketler = list(dict.fromkeys(etiketler + [nasa_adi]))
+
 
     olumsuz = {"map", "maps", "location", "locator", "cartography", "chart", "diagram", "banknote", "banknotes", "currency", "money", "coin", "coins", "stamp", "stamps", "ticket", "document", "agreement", "treaty", "conference", "meeting", "delegation", "signing", "summit", "diplomatic", "logo", "coat of arms", "flag", "seal", "poster", "harita", "para", "banknot", "sikke", "pul", "bilet", "belge", "anlasma", "konferans", "toplanti", "heyet", "imza", "afis", "arma", "bayrak", "rozet", "roadmap"}
     sahne = {"landscape", "scenery", "view", "panorama", "aerial", "nature", "ocean", "atlantic", "pacific", "sea", "seascape", "marine", "undersea", "mountain", "lake", "forest", "waterfall", "coast", "beach", "shore", "wave", "waves", "water", "underwater", "reef", "island", "river", "desert", "national park", "cityscape", "skyline", "street", "architecture", "building", "exterior", "temple", "pyramid", "pyramids", "monument", "ruins", "archaeological", "historic", "photograph", "photo", "sunset", "sunrise", "manzara", "dogal", "dag", "gol", "orman", "selale", "sahil", "plaj", "dalga", "kiyi", "col", "sehir", "mimari", "tapinak", "piramit", "anit", "kalinti", "misir",
@@ -13498,6 +13509,8 @@ def _eagle_yer_gorsellerini_getir(soru, cevap="", limit=8, partial=None, kaynakl
             score += 40
         if provider == "Openverse":
             score += 20
+        if provider == "NASA Image and Video Library":
+            score += 40
         gorulen.add(url)
         bulunan.append({"url": url, "type": "place", "name": title or konu,
             "category": ("sehir" if tur == "city" else "tarih" if tur == "landmark" else "doga" if tur in {"water", "nature"} else "diger"),
@@ -13731,6 +13744,18 @@ def _eagle_yer_gorsellerini_getir(soru, cevap="", limit=8, partial=None, kaynakl
                 if "429" in str(hata):
                     commons_429 = True
                 print(f"ℹ️ Commons metin araması atlandı: {hata}", flush=True)
+
+    # Independent official astronomical archive. Use only a resolved public
+    # topic and verified image previews; do not relax existing title filters.
+    if tur == "astronomy" and secilebilir_adet() < min(limit, 3):
+        from eagle_teacher.astronomy_images import public_alias, research
+        nasa_adi = nasa_adi or public_alias(konu, ingilizce_ad if qid and wikidata_ok else "")
+        if nasa_adi:
+            etiketler = list(dict.fromkeys(etiketler + [nasa_adi]))
+            konu_ankorlari.update(tokens(nasa_adi))
+            for aday in research(nasa_adi, limit=min(limit, 2)):
+                ekle(aday["url"], aday["name"], aday["source"], aday["provider"],
+                     aday["description"], guvenilir_sorgu=True)
 
     # Commons 429 verdiğinde de çalışan bağımsız görsel sağlayıcı.
     # Wikimedia yeterli (>=3) sonuç verdiyse alakasız olma riski taşıyan

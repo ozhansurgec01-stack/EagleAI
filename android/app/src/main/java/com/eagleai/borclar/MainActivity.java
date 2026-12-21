@@ -1618,9 +1618,10 @@ public class MainActivity extends Activity {
             TextView kaynakView = new TextView(this);
             String kategori = item.optString("category", "");
             kaynakView.setText("Kaynak: " +
-                    ("Bing".equalsIgnoreCase(kategori)
-                            ? "Bing"
-                            : "Wikimedia Commons"));
+                    ("NASA".equalsIgnoreCase(kategori)
+                            ? "NASA Image and Video Library"
+                            : ("Bing".equalsIgnoreCase(kategori)
+                            ? "Bing" : "Wikimedia Commons")));
             kaynakView.setTextSize(11);
             kaynakView.setTextColor(Color.GRAY);
             kaynakView.setOnClickListener(v -> {
@@ -3184,8 +3185,10 @@ private void sohbetYukle(String id) {
                             boolean bing =
                                     host.endsWith(".mm.bing.net");
 
+                            boolean nasa = AstronomyImagePolicy.isPreview(adres);
+
                             if (!"https".equalsIgnoreCase(uri.getScheme())
-                                    || (!wiki && !bing)
+                                    || (!wiki && !bing && !nasa)
                                     || !adresler.add(adres)) {
                                 continue;
                             }
@@ -3204,9 +3207,12 @@ private void sohbetYukle(String id) {
 
                             kayit.put("thumb", adres);
                             kayit.put("original", adres);
-                            kayit.put("source", adres);
+                            String kaynak = item.optString("source", "");
+                            kayit.put("source", nasa
+                                    ? (AstronomyImagePolicy.sourceMatchesPreview(adres, kaynak) ? kaynak : adres)
+                                    : adres);
                             kayit.put("category",
-                                    wiki ? "Wikimedia" : "Bing");
+                                    nasa ? "NASA" : (wiki ? "Wikimedia" : "Bing"));
 
                             kayitlar.put(kayit);
                         }
@@ -3958,6 +3964,7 @@ JSONObject item = new JSONObject();
             String arkaPlanAdresi = "";
             boolean wikimediaVar = false;
             boolean bingVar = false;
+            boolean nasaVar = false;
             boolean tmdbVar = false;
 
             for (int i = 0; i < gorseller.length(); i++) {
@@ -3973,8 +3980,9 @@ JSONObject item = new JSONObject();
                         || "thumb.wikimedia.org".equals(host)
                         || "commons.wikimedia.org".equals(host);
                 boolean bingAdres = host.endsWith(".mm.bing.net");
+                boolean nasaAdres = AstronomyImagePolicy.isPreview(adres);
                 if (!"https".equalsIgnoreCase(uri.getScheme())
-                        || (!tmdbAdres && !wikimediaAdres && !bingAdres)) continue;
+                        || (!tmdbAdres && !wikimediaAdres && !bingAdres && !nasaAdres)) continue;
 
                 if (tmdbAdres) {
                     if ("poster".equals(tur)) {
@@ -3992,6 +4000,7 @@ JSONObject item = new JSONObject();
                             && !"landmark".equals(tur)) continue;
                     if (wikimediaAdres) wikimediaVar = true;
                     if (bingAdres) bingVar = true;
+                    if (nasaAdres) nasaVar = true;
                 }
 
                 String ad = item.optString("name", item.optString("title", ""));
@@ -4012,7 +4021,8 @@ JSONObject item = new JSONObject();
                 etiketView.setTextColor(Color.LTGRAY);
                 etiketView.setPadding(0, 10, 0, 4);
                 String kaynakUrl = item.optString("source", "");
-                if (kaynakUrl.startsWith("https://") && (wikimediaAdres || bingAdres)) {
+                if ((kaynakUrl.startsWith("https://") && (wikimediaAdres || bingAdres))
+                        || (nasaAdres && AstronomyImagePolicy.sourceMatchesPreview(adres, kaynakUrl))) {
                     etiketView.setOnClickListener(v -> {
                         try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(kaynakUrl))); }
                         catch (Exception ignored) {}
@@ -4061,6 +4071,14 @@ JSONObject item = new JSONObject();
             if (bingVar) {
                 TextView kaynak = new TextView(this);
                 kaynak.setText("Görsel sonuçları: Bing Görseller (kaynak sayfası için görsel etiketine dokun)");
+                kaynak.setTextSize(11);
+                kaynak.setTextColor(Color.GRAY);
+                kaynak.setPadding(0, 8, 0, 2);
+                galeri.addView(kaynak);
+            }
+            if (nasaVar) {
+                TextView kaynak = new TextView(this);
+                kaynak.setText("Görsel kaynağı: NASA Image and Video Library (arşiv kaydı için görsel etiketine dokun)");
                 kaynak.setTextSize(11);
                 kaynak.setTextColor(Color.GRAY);
                 kaynak.setPadding(0, 8, 0, 2);
@@ -4209,7 +4227,9 @@ JSONObject item = new JSONObject();
             HttpURLConnection bag = null;
             try {
                 bag = (HttpURLConnection) new URL(adres).openConnection();
-                bag.setInstanceFollowRedirects(true);
+                // NASA preview URLs have already been scoped to the
+                // official image archive; do not follow off-host redirects.
+                bag.setInstanceFollowRedirects(!AstronomyImagePolicy.isPreview(adres));
                 bag.setConnectTimeout(10000);
                 bag.setReadTimeout(15000);
                 bag.setRequestProperty("User-Agent",
