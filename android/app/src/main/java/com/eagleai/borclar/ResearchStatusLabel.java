@@ -3,6 +3,10 @@ package com.eagleai.borclar;
 /** Exact status/verification pairs; do not infer verification from source count. */
 final class ResearchStatusLabel {
     private ResearchStatusLabel() {}
+    static boolean independentGallery(String version, boolean explicitImages, boolean gallery, String answer) {
+        return "lesson56".equals(version) && explicitImages && gallery
+                && answer != null && !answer.trim().isEmpty();
+    }
     static String text(String status, String verification) {
         if ("country_source_profile".equals(status)) {
             if ("partial_field_agreement".equals(verification))

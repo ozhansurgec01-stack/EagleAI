@@ -11,6 +11,51 @@ class TeacherApi(unittest.TestCase):
         from eagle_api import app
         cls.app=app
 
+    def test_lesson56_independent_presentation_real_route(self):
+        from eagle_teacher import open_research
+        q='Plüton hakkında bilgi verir misin ve gerçek fotoğraflarını göster'
+        a='https://science.nasa.gov/pluto/'
+        b='https://www.esa.int/Science_Exploration/pluto'
+        pages={a:'<p>Pluto is a dwarf planet.</p>',b:'<p>Pluto is a well-known dwarf planet.</p>'}
+        for mode in ('off','serve'):
+            with self.subTest(mode=mode), patch.dict(os.environ,{'EAGLE_TEACHER_MODE':mode}), \
+                 patch.object(open_research,'existing_search',return_value=[{'url':a},{'url':b}]) as search, \
+                 patch.object(open_research,'fetch_html',side_effect=lambda url,**kw:pages[url]), \
+                 patch('eagle_api._eagle_yer_gorsellerini_guvenli_getir',return_value=[{'url':'https://example.test/photo.jpg'}]) as gallery, \
+                 patch('eagle_kavram_onbellek.kaynaklari_al',return_value=[]):
+                with self.app.test_client() as client:
+                    result=client.post('/api/sohbet',json={'message':q,'defer_images':True})
+                    self.assertEqual(result.status_code,200)
+                    z=result.get_json()
+                    self.assertEqual(z['reasoning_version'],'lesson56',z)
+                    self.assertTrue(z['ok'],z)
+                    self.assertEqual(z['verification_status'],'two_publisher_typed_agreement')
+                    self.assertEqual(z['research_topic'],'Plüton')
+                    self.assertTrue(z['images_pending'])
+                    self.assertEqual(z['media_images'],{'images':[]})
+                    gallery.assert_not_called()
+                    self.assertTrue(all('fotograf' not in open_research.norm(c.args[0]) for c in search.call_args_list))
+                    images=client.post('/api/gorseller',json={'message':q,'answer':'Untrusted answer about Mars'}).get_json()
+                    self.assertEqual(len(images['images']),1)
+                    gallery.assert_called_once_with('Plüton hakkında bilgi','')
+
+    def test_lesson56_text_outage_does_not_cancel_gallery(self):
+        from eagle_teacher import open_research
+        q='Buharlı tren hakkında görsellerle birlikte anlat'
+        with patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'off'}), \
+             patch.object(open_research,'existing_search',return_value=[]), \
+             patch('eagle_teacher.research_presentation.exact_encyclopedia',return_value=[]), \
+             patch('eagle_api._eagle_yer_gorsellerini_guvenli_getir',return_value=[{'url':'https://example.test/train.jpg'}]) as gallery:
+            with self.app.test_client() as client:
+                z=client.post('/api/sohbet',json={'message':q,'defer_images':True}).get_json()
+                self.assertEqual(z['reasoning_version'],'lesson56',z)
+                self.assertFalse(z['ok']);self.assertTrue(z['images_pending'])
+                self.assertEqual(z['verification_status'],'unverified')
+                self.assertFalse(z['research_sources']);gallery.assert_not_called()
+                z=client.post('/api/sohbet',json={'message':q}).get_json()
+                self.assertFalse(z['ok']);self.assertEqual(len(z['media_images']['images']),1)
+                gallery.assert_called_once_with('Buharlı tren hakkında bilgi','')
+
     def test_public_route_serve_revalidates_seed_and_followup(self):
         from eagle_teacher import integration
         q="Mars'ın kaç uydusu var?"

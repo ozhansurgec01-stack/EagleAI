@@ -216,6 +216,10 @@ CLASSES={
  'bridge':'köprü','tower':'kule','treaty':'antlaşma','protocol':'protokol',
  'snake':'yılan','reptile':'sürüngen','sport':'spor dalı','team sport':'takım sporu','board game':'masa oyunu',
  'painting':'tablo','sculpture':'heykel','currency':'para birimi',
+ 'planet':'gezegen','dwarf planet':'cüce gezegen','natural satellite':'doğal uydu',
+ 'galaxy':'galaksi','star':'yıldız','comet':'kuyruklu yıldız','asteroid':'asteroit',
+ 'metal':'metal','chemical element':'kimyasal element','mammal':'memeli',
+ 'bird':'kuş','insect':'böcek','vehicle':'araç','steam locomotive':'buharlı lokomotif',
 }
 PLACE=r'(?P<place>[a-z]+(?:[ -][a-z]+){0,5}(?:, [a-z]+(?:[ -][a-z]+){0,5})?)'
 
@@ -348,6 +352,14 @@ def _mentions(text,topic):
 def relevant(request,text):
     return _mentions(text,request.subject) and (not request.related or _mentions(text,request.related))
 
+def definition_excerpt(request,passage):
+    """A short subject-led declarative definition, not a mere mention."""
+    s=_sentence(passage)
+    if not passage.endswith('.') or UNCERTAIN.search(s) or BAD.search(s):return False
+    lead=r'(?:the )?'+re.escape(request.subject)
+    return bool(re.fullmatch(lead+r' (?:is|are) (?:an? |the )?[a-z][a-z ,\-]{8,160}',s)
+                or re.fullmatch(lead+r' [a-z][a-z ,\-]{8,155}(?:dir|dur|tir|tur)',s))
+
 def reconcile(rows):
     positives=[r for r in rows if r.get('positive',True)]
     values={r['value'] for r in positives};denied={r['value'] for r in rows if not r.get('positive',True)}
@@ -360,10 +372,10 @@ def reconcile(rows):
     if len({r['group'] for r in selected})<2:return 'insufficient',None,[]
     return 'corroborated',value,selected
 
-def reserve_host(request,used):
+def reserve_host(request,used,preferred_hosts=()):
     """Choose an untried publisher group, not an answer or specific URL."""
     category=request.kind if request.kind in RESERVE_HOSTS else 'year'
-    return next((h for h in RESERVE_HOSTS[category] if PUBLISHERS[h] not in used),None)
+    return next((h for h in (*preferred_hosts,*RESERVE_HOSTS[category]) if h in PUBLISHERS and PUBLISHERS[h] not in used),None)
 
 class TopicLinks(HTMLParser):
     """Discover same-host article links; their labels are never evidence."""
@@ -415,7 +427,7 @@ def topic_path_score(request,url):
     return 2 if slug==request.subject else 1 if _mentions(slug,request.subject) else 0
 
 
-def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages=MAX_PAGES,max_searches=MAX_SEARCHES):
+def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages=MAX_PAGES,max_searches=MAX_SEARCHES,allow_partial=False,preferred_hosts=()):
     pair=request.kind.split('_',1)
     if len(pair)==2 and pair[0] in ('earlier','later','gap') and pair[1] in YEAR_FIELDS:
         if not _subject(request.subject) or not _subject(request.related) or request.subject==request.related:
@@ -455,7 +467,7 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
             if request.kind not in FIELDS or reconcile(rows)[0]!='insufficient':break
             exhausted={g for g,n in groups.items() if n>=MAX_PER_PUBLISHER}
             supported={r['group'] for r in rows if r['positive']}
-            host=reserve_host(request,exhausted|supported|reserves)
+            host=reserve_host(request,exhausted|supported|reserves,preferred_hosts)
             if not host:break
             reserve_group=PUBLISHERS[host];reserves.add(reserve_group)
             # Use an introductory query for an acronym when a publisher's
@@ -494,7 +506,7 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
             for passage in excerpts:
                 if relevant(request,passage):
                     is_relevant=True
-                    if request.kind not in FIELDS and quote is None and 5<=len(passage.split())<=18 and not BAD.search(_clean(passage)) and not UNCERTAIN.search(_clean(passage)) and re.fullmatch(r'[^<>@{}]+',passage):
+                    if (request.kind not in FIELDS or (allow_partial and request.kind=='definition' and definition_excerpt(request,passage))) and quote is None and 5<=len(passage.split())<=18 and not BAD.search(_clean(passage)) and not UNCERTAIN.search(_clean(passage)) and re.fullmatch(r'[^<>@{}]+',passage):
                         quote=passage
                 fact=extract(request,passage,as_of)
                 positive=fact is not None
@@ -541,6 +553,21 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
     if status=='conflict':
         return finish(status,'Yayıncıların belirttiği değerler uyuşmuyor. '+request.subject+' için kesin bir sonuç vermiyorum.')
     candidates=report['candidates']
+    if allow_partial:
+        # Preserve at most one directly attributed fact/excerpt. No search
+        # snippet, unverifiable paraphrase or conflicting typed value votes.
+        positive=next((r for r in rows if r['positive']),None)
+        candidate=next((r for r in candidates if r.get('quote')),None)
+        if positive or candidate:
+            r=positive or candidate
+            group=r.get('group') or r['publisher']
+            line=(f"{request.label or request.subject} — {FIELDS[request.kind][1]}: {r['display']}."
+                  if positive else f'Kaynaktan kısa alıntı (kaynak dili): “{r["quote"]}”')
+            line+=f' Kaynak: {group}. Bağımsız doğrulama tamamlanmadı; bu yalnızca kaynakta bildirilen kısmi bilgidir.'
+            result.update(ok=True,verification_status='source_reported_unverified',research_status='single_source_extract',
+                          research_sources=[dict(id=1,title=group,url=r['url'],domain=urlsplit(r['url']).hostname,
+                                                 retrieved_at=as_of,source_type='live_publisher_policy',independently_verified=False)])
+            return finish('partial',line)
     if candidates:
         line='Konuyla ilgili olabilecek sayfalar buldum; bunları doğrulanmış sonuç olarak sunmuyorum.\nİnceleme adayları:\n'+'\n'.join(f"• {r['publisher']}: {r['url']}"+(f" — Kaynaktan kısa alıntı (doğrulanmadı): “{r['quote']}”" if r.get('quote') else '') for r in candidates[:4])
     else:line='Bu araştırmada konuyu doğrudan destekleyen kullanılabilir kaynak metni bulamadım.'

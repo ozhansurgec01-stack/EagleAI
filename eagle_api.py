@@ -72,7 +72,10 @@ def eagle_sohbet_hata_sozlesmesi(response):
                 response.set_data(app.json.dumps(data))
                 return response
             # Old APK starts a generic Commons search unless the server owns the gallery.
-            if data.get("ok") is False or data.get("research_status") == "headlines":
+            separate_gallery = (data.get("reasoning_version") == "lesson56"
+                                and data.get("presentation_requested") == {"images": True}
+                                and data.get("place_gallery") is True)
+            if (data.get("ok") is False and not separate_gallery) or data.get("research_status") == "headlines":
                 data["place_gallery"] = True
                 data["media_images"] = {"images": []}
                 response.set_data(app.json.dumps(data))
@@ -12934,7 +12937,9 @@ def _eagle_yer_gorsellerini_getir(soru, cevap="", limit=8, partial=None, kaynakl
     import unicodedata
     from urllib.parse import unquote
 
-    ham = str(soru or "").strip()
+    from eagle_teacher.research_presentation import parse as parse_presentation
+    presentation = parse_presentation(soru, require_images=True)
+    ham = (presentation.topic + " hakkında bilgi") if presentation else str(soru or "").strip()
     ham = re.sub(r"(?i)\bverir(?=m[ıi]s[ıi]n(?:[ıi]z)?\b)", "verir ", ham)
     ham = re.sub(r"(?i)\bile\s+ilgili\s+bilgi\b", "hakkında bilgi", ham)
     norm = ham.casefold().replace("ı", "i")
@@ -14039,6 +14044,13 @@ def eagle_bagimsiz_gorseller():
     if not _eagle_gorsel_galerisi_uygun_mu(soru):
         return jsonify({"ok": True, "images": []})
 
+    from eagle_teacher.research_presentation import parse as parse_presentation
+    presentation = parse_presentation(soru, require_images=True)
+    if presentation:
+        soru = presentation.topic + " hakkında bilgi"
+        # Client-supplied answer must not change the explicitly parsed topic.
+        cevap = ""
+
     from eagle_kavram_onbellek import kaynaklari_al
 
     kaynaklar = kaynaklari_al(soru)
@@ -14126,7 +14138,10 @@ def sohbet():
     # no private/action requests and no attachment or memory writes.
     if not file_base64 and mesaj:
         from eagle_teacher import country_profile
-        country_request = country_profile.parse_request(mesaj, merkez_motor.genel_web_ulke_token_eslesiyor)
+        from eagle_teacher import research_presentation
+        plan = research_presentation.parse(mesaj, require_images=True)
+        country_message = plan.topic + " hakkında bilgi" if plan and plan.request.kind == "definition" else mesaj
+        country_request = country_profile.parse_request(country_message, merkez_motor.genel_web_ulke_token_eslesiyor)
         if country_request:
             country_topic, country_fields = country_request
             profile = country_profile.answer(
@@ -14136,9 +14151,30 @@ def sohbet():
                 display_country=merkez_motor.ulke_kaynak_adini_goster,
                 requested_fields=country_fields,
             )
-            if data.get("defer_images") is True and profile["ok"]:
+            if plan:
+                profile.update(reasoning_version="lesson56", research_topic=plan.topic,
+                               presentation_requested={"images": True}, place_gallery=True)
+                if data.get("defer_images") is True:
+                    profile.update(images_pending=True, media_images={"images": []})
+                else:
+                    profile["media_images"] = {"images": _eagle_yer_gorsellerini_guvenli_getir(country_message, "") or []}
+            elif data.get("defer_images") is True and profile["ok"]:
                 profile.update(place_gallery=True, images_pending=True, media_images={"images": []})
             return jsonify(profile)
+
+    # Lesson 56: bounded public topic + explicit image presentation. Text
+    # and gallery have independent outcomes, including text-source outages.
+    if not file_base64 and mesaj:
+        if plan:
+            from eagle_teacher.integration import current_day
+            result = research_presentation.answer(plan, as_of=current_day(), encyclopedia=research_presentation.exact_encyclopedia)
+            result["place_gallery"] = True
+            if data.get("defer_images") is True:
+                result["images_pending"] = True
+            else:
+                result["media_images"] = {"images": _eagle_yer_gorsellerini_guvenli_getir(
+                    plan.topic + " hakkında bilgi", "") or []}
+            return jsonify(result)
 
     # EAGLEAI_NATURAL_LANGUAGE_SAVINGS_V1: web gerektirmeyen birikim hesabı.
     if not file_base64 and mesaj:
@@ -17775,6 +17811,12 @@ def sohbet():
                 from eagle_arastirma_v2 import konu_ayir, kaynakli_tanim
                 if karar.get("intent") in {"guncel_bilgi", "sohbet"} and konu_ayir(mesaj) and not anlati_istegi and not _eagle_guncel_olay_sorgusu(mesaj):
                     tanim, kaynaklar = kaynakli_tanim(mesaj, web_verisi)
+                    if not tanim:
+                        from eagle_teacher import research_presentation
+                        plan = research_presentation.parse(mesaj)
+                        if plan and not plan.images:
+                            from eagle_teacher.integration import current_day
+                            return jsonify(research_presentation.answer(plan, as_of=current_day()))
                     return jsonify({
                         "ok": bool(tanim),
                         "answer": (tanim + "\n\nKaynak: " + kaynaklar[0]["url"] + "\n(Bağımsız doğrulama yapılmadı.)") if tanim else "Bu konu için yeterli kaynak temelli açıklama çıkaramadım.",

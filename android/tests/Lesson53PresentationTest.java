@@ -18,6 +18,11 @@ public final class Lesson53PresentationTest {
         expect("İki yayıncı kaydı uyumlu",ResearchStatusLabel.text("teacher_open_typed_corroboration","two_publisher_typed_agreement"));
         expect("İki konu ayrı ayrı kaynaklarla karşılaştırıldı",ResearchStatusLabel.text("teacher_open_typed_comparison","two_publisher_comparison"));
         expect("Kaynak özeti • Bağımsız doğrulama yapılmadı",ResearchStatusLabel.text("single_source_extract",""));
-        System.out.println("Lesson 53 display and voice policy: 13/13");
+        expect(true,ResearchStatusLabel.independentGallery("lesson56",true,true,"Kaynak bulunamadı"));
+        expect(false,ResearchStatusLabel.independentGallery("lesson56",false,true,"Kaynak bulunamadı"));
+        expect(false,ResearchStatusLabel.independentGallery("lesson56",true,false,"Kaynak bulunamadı"));
+        expect(false,ResearchStatusLabel.independentGallery("lesson55",true,true,"Kaynak bulunamadı"));
+        expect(false,ResearchStatusLabel.independentGallery("lesson56",true,true," "));
+        System.out.println("Lesson 53 and 56 display and voice policy: 18/18");
     }
 }
