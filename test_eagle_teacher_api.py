@@ -704,4 +704,25 @@ class TeacherApi(unittest.TestCase):
             self.assertFalse((Path(d)/'public.sqlite').exists())
             self.assertFalse((Path(d)/'review.sqlite').exists())
 
+    def test_lesson52_exact_reported_country_question_and_eva_abstention(self):
+        from eagle_api import merkez_motor
+        from eagle_teacher import country_profile
+        from test_lesson52_country_profile import QUESTION,WIKI,payload,wb_row
+        self.assertEqual(merkez_motor.ulke_tanitim_konusu(QUESTION),'belçika')
+        with patch('eagle_api._eagle_yapilandirilmis_ulke',return_value=WIKI), patch('eagle_api._eagle_ulke_ansiklopedi',return_value=None), patch.object(country_profile,'fetch_world_bank',return_value=payload(wb_row())), patch('eagle_api.sohbet_hafizaya_ekle',side_effect=AssertionError('country lookup must not write memory')):
+            with self.app.test_client() as client:
+                r=client.post('/api/sohbet',json={'message':QUESTION,'defer_images':True})
+                self.assertEqual(r.status_code,200)
+                z=r.get_json()
+                self.assertTrue(z['ok'],z);self.assertEqual(z['reasoning_version'],'lesson52')
+                self.assertEqual(z['verification_status'],'source_reported_unverified')
+                self.assertEqual({x['title'] for x in z['research_sources']},{'Wikidata','Dünya Bankası'})
+                self.assertIn('Brüksel',z['answer']);self.assertTrue(z['images_pending'])
+                with patch('eagle_api._eagle_yapilandirilmis_ulke',return_value=None),patch.object(country_profile,'fetch_world_bank',return_value=None):
+                    r=client.post('/api/sohbet',json={'message':QUESTION,'defer_images':True})
+                    self.assertEqual(r.status_code,200)
+                    z=r.get_json()
+                    self.assertFalse(z['ok']);self.assertEqual(z['answer'],z['error']);self.assertIn('kaynaklarına ulaşamadım',z['answer'])
+                    self.assertEqual(z['research_sources'],[])
+
 if __name__=='__main__':unittest.main()

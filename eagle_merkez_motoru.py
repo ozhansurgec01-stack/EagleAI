@@ -2008,6 +2008,10 @@ class EagleMerkezMotoru:
 
     @classmethod
     def ulke_tanitim_konusu(cls, mesaj):
+        from eagle_teacher.country_profile import parse
+        natural = parse(mesaj, cls.genel_web_ulke_token_eslesiyor)
+        if natural:
+            return natural
         konu = re.sub(r"\s+(?:hakkında|hakkinda|ile ilgili)(?:\s+(?:detaylı|detayli|ayrıntılı|ayrintili|genel|kapsamlı|kapsamli))?(?:\s+bilgi(?:ler)?)?(?:\s+ver(?:ir)?(?:\s*m[ıi]s[ıi]n)?)?$", "", cls.normalize(mesaj).strip(" ?!."))
         if cls.genel_web_ulke_token_eslesiyor(konu, konu):
             return konu

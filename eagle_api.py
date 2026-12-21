@@ -14079,6 +14079,22 @@ def sohbet():
         except Exception as teacher_error:
             print(f"[EagleTeacher] {type(teacher_error).__name__}", flush=True)
 
+    # Lesson 52: explicitly requested country introductions must not fall
+    # into a generic definition or story route. Only known country aliases,
+    # no private/action requests and no attachment or memory writes.
+    if not file_base64 and mesaj:
+        from eagle_teacher import country_profile
+        country_topic = country_profile.parse(mesaj, merkez_motor.genel_web_ulke_token_eslesiyor)
+        if country_topic:
+            profile = country_profile.answer(
+                country_topic, merkez_motor.genel_web_ulke_token_eslesiyor,
+                structured=_eagle_yapilandirilmis_ulke,
+                encyclopedia=_eagle_ulke_ansiklopedi,
+            )
+            if data.get("defer_images") is True and profile["ok"]:
+                profile.update(place_gallery=True, images_pending=True, media_images={"images": []})
+            return jsonify(profile)
+
     # EAGLEAI_NATURAL_LANGUAGE_SAVINGS_V1: web gerektirmeyen birikim hesabı.
     if not file_base64 and mesaj:
         try:
