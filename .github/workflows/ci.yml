@@ -226,6 +226,23 @@ jobs:
               assert success,"No live text source could support either topic"
           PYLIVE
 
+      - name: Reproduce exact APK natural-language and NASA request (Lesson 57)
+        if: always()
+        timeout-minutes: 2
+        run: |
+          python -u - <<'PYLIVE'
+          from eagle_api import app
+          q = "Plüton nasıl bir gök cismidir? Bana doğal bir dille anlat ve NASA'nın gerçek fotoğraflarını göster."
+          with app.test_client() as client:
+              z=client.post("/api/sohbet",json={"message":q,"defer_images":True}).get_json()
+              print("Lesson 57 text:",z,flush=True)
+              assert z["research_topic"]=="Plüton" and z["image_provider_requested"]=="NASA" and z["images_pending"],z
+              g=client.post("/api/gorseller",json={"message":q,"answer":z["answer"]}).get_json()
+              print("Lesson 57 images:",g,flush=True)
+              assert g["images"] and all(x["provider"]=="NASA Image and Video Library" for x in g["images"]),g
+              assert z["ok"] and z["research_sources"],z
+          PYLIVE
+
       - name: Probe actual research and image providers without Gemini
         if: always()
         run: |

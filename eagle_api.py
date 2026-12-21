@@ -12939,6 +12939,12 @@ def _eagle_yer_gorsellerini_getir(soru, cevap="", limit=8, partial=None, kaynakl
 
     from eagle_teacher.research_presentation import parse as parse_presentation
     presentation = parse_presentation(soru, require_images=True)
+    if presentation and presentation.image_provider == "NASA":
+        # Explicit NASA photo request: only the official archive, never a
+        # generic image substituted under the requested publisher's name.
+        from eagle_teacher.astronomy_images import public_alias, research
+        alias = public_alias(presentation.topic)
+        return research(alias, limit=min(limit, 2)) if alias else []
     ham = (presentation.topic + " hakkında bilgi") if presentation else str(soru or "").strip()
     ham = re.sub(r"(?i)\bverir(?=m[ıi]s[ıi]n(?:[ıi]z)?\b)", "verir ", ham)
     ham = re.sub(r"(?i)\bile\s+ilgili\s+bilgi\b", "hakkında bilgi", ham)
@@ -14047,6 +14053,12 @@ def eagle_bagimsiz_gorseller():
     from eagle_teacher.research_presentation import parse as parse_presentation
     presentation = parse_presentation(soru, require_images=True)
     if presentation:
+        if presentation.image_provider:
+            # Preserve provider intent end-to-end; bypass generic gallery
+            # cache because its results may come from other publishers.
+            images = _eagle_yer_gorsellerini_guvenli_getir(soru, "")
+            return jsonify({"ok": True, "images": images or [],
+                            "image_provider_requested": presentation.image_provider})
         soru = presentation.topic + " hakkında bilgi"
         # Client-supplied answer must not change the explicitly parsed topic.
         cevap = ""
@@ -14157,7 +14169,8 @@ def sohbet():
                 if data.get("defer_images") is True:
                     profile.update(images_pending=True, media_images={"images": []})
                 else:
-                    profile["media_images"] = {"images": _eagle_yer_gorsellerini_guvenli_getir(country_message, "") or []}
+                    profile["media_images"] = {"images": _eagle_yer_gorsellerini_guvenli_getir(
+                        mesaj if plan.image_provider else country_message, "") or []}
             elif data.get("defer_images") is True and profile["ok"]:
                 profile.update(place_gallery=True, images_pending=True, media_images={"images": []})
             return jsonify(profile)
@@ -14173,7 +14186,7 @@ def sohbet():
                 result["images_pending"] = True
             else:
                 result["media_images"] = {"images": _eagle_yer_gorsellerini_guvenli_getir(
-                    plan.topic + " hakkında bilgi", "") or []}
+                    mesaj if plan.image_provider else plan.topic + " hakkında bilgi", "") or []}
             return jsonify(result)
 
     # EAGLEAI_NATURAL_LANGUAGE_SAVINGS_V1: web gerektirmeyen birikim hesabı.

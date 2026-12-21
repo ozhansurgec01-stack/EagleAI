@@ -14,14 +14,20 @@ class Plan:
     request: research.Request
     topic: str
     images: bool
+    image_provider: str = ''
+    style: str = ''
 
 # Match complete clauses; do not delete arbitrary command words.
 PHOTO = r'(?:gercek |ilgili )?(?:fotograflarini|fotografini|fotograflari|gorsellerini|gorselini|gorselleri|resimlerini|resmini|resimleri|fotograf|gorsel|resim)'
 SHOW = r'(?:goster(?:ir ?misin(?:iz)?)?|paylas(?:ir ?misin)?|ekle(?:r ?misin)?)'
-TAIL = re.compile(r'(?:[,.!?] *| +(?:ve|ayrica|bir de) +)(?:ayrica |bir de |bana )?'+PHOTO+r' +(?:da |de )?'+SHOW+r'[.?! ]*$')
+TAIL = re.compile(r'(?:[,.!?] *| +(?:ve|ayrica|bir de) +)(?:ayrica |bir de |bana )?(?P<provider>nasa[\x27’]nin )?'+PHOTO+r' +(?:da |de )?'+SHOW+r'[.?! ]*$')
 INLINE = re.compile(r' +(?:gercek )?(?:fotograflarla|gorsellerle|resimlerle) (?:birlikte )?(?:anlat(?:ir misin)?|acikla(?:r misin)?|tanit(?:ir misin)?)[.?! ]*$')
 OVERVIEW = re.compile(r'(.+?) (?:hakkinda|ile ilgili|konusunda) (?:bana )?(?:biraz |detayli |kisa )?bilgi(?: ver(?:ir)?(?: ?misin(?:iz)?)?)?$')
 INTRO = re.compile(r'(.+?) (?:biraz |detayli |kisa )?(?:anlat(?:ir)?|acikla(?:r)?|tanit(?:ir)?)(?: ?misin(?:iz)?)?$')
+# These are presentation modifiers, not subject or query terms.
+STYLE = re.compile(r'[?.!] +(?:bana )?(?P<style>dogal bir dille|sade bir dille|basit bir dille|kisaca|ayrintili olarak) (?:anlat(?:ir misin)?|acikla(?:r misin)?)[.?! ]*$')
+KIND_QUESTION = re.compile(r'(.+?) nasil bir (?:gok cismidir|gok cismi|canlidir|canli|yapidir|yapi|cihazdir|cihaz|aractir|arac|eserdir|eser|olusumdur|olusum|kavramdir|kavram)')
+
 
 def parse(message, *, require_images=False):
     if not isinstance(message,str) or not 4<=len(message)<=240 or '\n' in message or '\r' in message:
@@ -39,6 +45,11 @@ def parse(message, *, require_images=False):
     if require_images and not images:return None
     end=(tail or inline).start() if images else len(t)
     base=original[:end].strip(' ?!.,')
+    provider='NASA' if tail and tail.group('provider') else ''
+    modifier=STYLE.search(norm(base))
+    style=modifier.group('style') if modifier else ''
+    if modifier:
+        base=base[:modifier.start()].strip(' ?!.,')
     # Politeness is allowed in fixed positions, not inside a topic.
     base=re.sub(r'^(?:lütfen|bana) +','',base,flags=re.I)
     base=re.sub(r'^bana +','',base,flags=re.I)
@@ -50,12 +61,12 @@ def parse(message, *, require_images=False):
         topic=typed.label
         alias=public_alias(topic) if typed.kind=='definition' else ''
         if alias:typed=research.Request('definition',norm(alias),label=alias)
-        return Plan(typed,topic,images)
+        return Plan(typed,topic,images,provider,style)
     if typed and typed.kind=='overview':
         topic=typed.label
         label=public_alias(topic) or topic
-        return Plan(research.Request('definition',norm(label),label=label),topic,images)
-    match=OVERVIEW.fullmatch(b) or INTRO.fullmatch(b)
+        return Plan(research.Request('definition',norm(label),label=label),topic,images,provider,style)
+    match=OVERVIEW.fullmatch(b) or INTRO.fullmatch(b) or KIND_QUESTION.fullmatch(b)
     if match:
         topic=base[match.start(1):match.end(1)]
     elif inline:
@@ -71,12 +82,26 @@ def parse(message, *, require_images=False):
     # search the exact user topic. There is no topic-to-answer table.
     label=public_alias(topic) or topic
     request=research.Request('definition',norm(label),label=label)
-    return Plan(request,topic,images)
+    return Plan(request,topic,images,provider,style)
+
+def readable_excerpt(topic,text):
+    """Remove only a leading catalogue/symbol metadata parenthesis.
+
+    Do not remove parenthetical qualifications in the factual statement.
+    """
+    match=re.match(r'^(.+?) \(([^()]*)\),? (.+)$',text)
+    if match and norm(match[1])==norm(topic):
+        metadata=norm(match[2])
+        if re.search(r'\b(?:sembolleri|sembolu|simgesi):',metadata):
+            return match[1]+', '+match[3]
+    return text
+
 
 def answer(plan, *, as_of, web_enabled=True, searcher=None, fetch=None, encyclopedia=None):
     result=research.run(plan.request,as_of=as_of,web_enabled=web_enabled,
                         searcher=searcher,fetch=fetch,allow_partial=True,
-                        preferred_hosts=('science.nasa.gov','www.esa.int') if public_alias(plan.topic) else ())
+                        preferred_hosts=('science.nasa.gov','www.esa.int') if public_alias(plan.topic) else (),
+                        budget=14 if plan.style or plan.image_provider else 22)
     # An independently queried exact-title encyclopedia can still supply a
     # labeled partial definition if web discovery is unavailable. Never
     # replace contradictions or turn a single source into corroboration.
@@ -94,7 +119,9 @@ def answer(plan, *, as_of, web_enabled=True, searcher=None, fetch=None, encyclop
             if not isinstance(url,str) or not isinstance(text,str):continue
             if not re.fullmatch(r'https://tr\.wikipedia\.org/\?curid=[1-9][0-9]*',url):continue
             if not 15<=len(text)<=500 or research.BAD.search(norm(text)):continue
-            line=text+' Kaynak: Türkçe Vikipedi. Bağımsız doğrulama tamamlanmadı; bu yalnızca kaynakta bildirilen kısmi bilgidir.'
+            display=readable_excerpt(plan.topic,text) if plan.style else text
+            report['direct_encyclopedia_excerpt']=text
+            line=display+' Kaynak: Türkçe Vikipedi. Bağımsız doğrulama tamamlanmadı; bu yalnızca kaynakta bildirilen kısmi bilgidir.'
             result.update(ok=True,answer=line,research_status='single_source_extract',
                           verification_status='source_reported_unverified',web_search=True,
                           research_sources=[dict(id=1,title='Türkçe Vikipedi',url=url,
@@ -106,6 +133,17 @@ def answer(plan, *, as_of, web_enabled=True, searcher=None, fetch=None, encyclop
         result['answer']=plan.topic+result['answer'][len(plan.request.label):]
     result.update(reasoning_version='lesson56',research_topic=plan.topic,
                   presentation_requested={'images':plan.images})
+    if (plan.style and plan.request.kind=='definition'
+            and result.get('verification_status')=='two_publisher_typed_agreement'
+            and isinstance(report.get('value'),str)):
+        # Render the already corroborated class, not a new guessed fact.
+        prefix=plan.topic+' — temel türü: '+report['value']+'.'
+        if result['answer'].startswith(prefix):
+            result['answer']=plan.topic+', '+report['value']+' olarak sınıflandırılır.'+result['answer'][len(prefix):]
+    if plan.image_provider:
+        result['image_provider_requested']=plan.image_provider
+    if plan.style:
+        result['presentation_style_requested']=plan.style
     return result
 
 
