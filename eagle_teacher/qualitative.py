@@ -234,27 +234,39 @@ def live_rows(topic,as_of,*,fetch=None,budget=20):
     # selected by topic only, bounded pages and existing restricted redirects.
     lookup=lambda u:group_for(topic,u)
     fetch=fetch or (lambda u:fetch_html(u,group_for=lookup))
-    attempts=0;rows=[];deadline=time.monotonic()+budget
+    attempts=0;rows=[];report=[];deadline=time.monotonic()+budget
     for url in list(SOURCES.get(topic,{}))[:4]:
         if time.monotonic()>=deadline:break
         attempts+=1
-        try:html=fetch(url);excerpts=passages(html)
-        except Exception:continue
+        entry=dict(publisher=lookup(url),status='unavailable',matched_passages=0)
+        report.append(entry)
+        try:
+            html=fetch(url)
+        except Exception:
+            continue
+        if not isinstance(html,str) or not html.strip():continue
+        try:
+            excerpts=passages(html)
+        except Exception:
+            entry['status']='extraction_failed'
+            continue
         kept=0
         for text in excerpts:
             if extract(topic,text):
                 rows.append(dict(url=url,passage=text,reviewed=True,retrieved_at=as_of))
                 kept+=1
                 if kept>=8:break
-    return rows,attempts
+        entry.update(status='matched' if kept else 'no_exact_relation',matched_passages=kept)
+    return rows,attempts,report
 
 
-def _base(ok,line,used,reason,attempts):
+def _base(ok,line,used,reason,attempts,report=()):
     z=dict(ok=ok,answer=line,eagle_direct=True,web_search=used,teacher_mode='serve',
            research_status='teacher_qualitative_corroboration' if ok else 'teacher_uncertain',
            verification_status='derived_from_corroborated_relations' if ok else 'unverified',
            research_sources=[],event_verified=False,place_gallery=False,media_images={'images':[]},
-           reasoning_version='lesson48',teacher_qualitative_status=reason,teacher_qualitative_pages=attempts)
+           reasoning_version='lesson48',teacher_qualitative_status=reason,teacher_qualitative_pages=attempts,
+           teacher_qualitative_research_attempts=list(report))
     if not ok:z['error']=line;z['teacher_failure_reason']='qualitative_'+reason
     return z
 
@@ -267,18 +279,18 @@ def answer(request,*,as_of,web_enabled=False,fetch=None):
     except (OSError,ValueError,TypeError,AttributeError):rows=[]
     verified,conflicts=reconcile(topic,rows,as_of=as_of)
     path=find_path(request.start,request.goal,verified)
-    used=False;attempts=0
+    used=False;attempts=0;report=[]
     # Only direct explanation/explicit refresh may initiate live research.
     # Source followups re-read current verified records, not assistant prose.
     if web_enabled and (request.fresh or (not path and not conflicts and request.style=='explain' and not request.followup)):
-        rows,attempts=live_rows(topic,as_of,fetch=fetch)
+        rows,attempts,report=live_rows(topic,as_of,fetch=fetch)
         used=attempts>0
         verified,conflicts=reconcile(topic,rows,as_of=as_of,fresh_only=True)
         path=find_path(request.start,request.goal,verified)
     if not path:
         if conflicts:
             pairs='; '.join(NODES[topic][a]+' → '+NODES[topic][b] for a,b in sorted(conflicts))
-            return _base(False,'Kaynaklarda şu bağlantılar için uyuşmayan ifadeler var: '+pairs+'. Çelişki çözülmeden bu ilişkiyi kesinleştirmiyorum.',used,'conflict',attempts)
+            return _base(False,'Kaynaklarda şu bağlantılar için uyuşmayan ifadeler var: '+pairs+'. Çelişki çözülmeden bu ilişkiyi kesinleştirmiyorum.',used,'conflict',attempts,report)
         line=f'{NODES[topic][request.start]} ile {NODES[topic][request.goal].lower()} arasında istediğin yönde iki ayrı yayıncıyla doğrulanabilen bir bağlantı zinciri bulamadım.'
         reverse=find_path(request.goal,request.start,verified)
         if reverse:
@@ -286,7 +298,18 @@ def answer(request,*,as_of,web_enabled=False,fetch=None):
         elif verified:
             line+=' Ayrı ayrı desteklenen bağlantılar: '+'; '.join(NODES[topic][a]+' → '+NODES[topic][b] for a,b in sorted(verified))+'. Bunlar istenen zinciri tamamlamıyor.'
         else:line+=' Eksik veya ters yöndeki ilişkiyi kanıtlanmış saymıyorum.'
-        return _base(False,line,used,'evidence_missing',attempts)
+        if report:
+            unavailable=[r['publisher'] for r in report if r['status']=='unavailable']
+            unmatched=[r['publisher'] for r in report if r['status']=='no_exact_relation']
+            failed=[r['publisher'] for r in report if r['status']=='extraction_failed']
+            matched=[r['publisher'] for r in report if r['status']=='matched']
+            details=[]
+            if unavailable:details.append('Kullanılabilir sayfa alınamadı: '+', '.join(unavailable))
+            if unmatched:details.append('Tam eşleşen bağlantı çıkarılamadı: '+', '.join(unmatched))
+            if failed:details.append('Sayfa okuma hatası: '+', '.join(failed))
+            if matched:details.append('İlgili ifade bulundu: '+', '.join(matched))
+            line+=' Araştırma özeti: '+'; '.join(details)+'.'
+        return _base(False,line,used,'evidence_missing',attempts,report)
     refs=[];edges=[];lines=[]
     for a,b in path:
         evidence=verified[a,b]
@@ -311,7 +334,7 @@ def answer(request,*,as_of,web_enabled=False,fetch=None):
     elif request.style=='explain':
         lines.append('Kaynaklar bu doğrudan bağlantıyı destekliyor; daha ayrıntılı ara mekanizmaları doğrulamıyor.')
     lines.append('Yeni kaynaklar incelendi.' if used else 'Önceden incelenmiş kaynak kayıtları kullanıldı; yeni web araştırması yapılmadı.')
-    z=_base(True,'\n'.join(lines),used,'explained',attempts)
+    z=_base(True,'\n'.join(lines),used,'explained',attempts,report)
     z['research_sources']=refs
     z['teacher_qualitative']=dict(topic=topic,start=request.start,goal=request.goal,edges=edges,style=request.style)
     return z

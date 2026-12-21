@@ -84,7 +84,7 @@ jobs:
           successful=[]
           for question in ("Fotosentez bitkilerin büyümesine nasıl katkı sağlar? Yeniden araştır.", "Buharlaşma çevreyi neden soğutur? Yeniden araştır."):
               result=answer(parse(question),as_of=current_day(),web_enabled=True)
-              print("Lesson 48 live:",question,result["teacher_qualitative_status"],"pages:",result["teacher_qualitative_pages"])
+              print("Lesson 48 live:",question,result["teacher_qualitative_status"],"pages:",result["teacher_qualitative_pages"],"publisher diagnostics:",result["teacher_qualitative_research_attempts"])
               if result["ok"]:
                   assert result["web_search"] and len(result["teacher_qualitative"]["edges"])==2
                   successful.append(question)
