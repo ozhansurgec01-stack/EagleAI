@@ -622,4 +622,34 @@ class TeacherApi(unittest.TestCase):
                 self.assertEqual(z['teacher_qualitative_pages'],3)
                 self.assertEqual(len(z['teacher_qualitative']['edges']),2)
 
+
+    def test_lesson49_reserve_publishers_real_apk_route(self):
+        from eagle_teacher import integration,qualitative
+        from test_lesson48_qualitative import PLANT,DAY,ASU,PLANT_HTML
+        from test_lesson49_recovery import OP,RESERVE_PLANT
+        seen=[]
+        def fetch(url,**kwargs):
+            seen.append(url)
+            if url==ASU:return PLANT_HTML[ASU]
+            if url==OP:return RESERVE_PLANT[OP]
+            raise TimeoutError('unavailable')
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'1','EAGLE_TEACHER_DB':str(Path(d)/'public.sqlite'),'EAGLE_TEACHER_REVIEW_DB':str(Path(d)/'review.sqlite')}), patch.object(integration,'current_day',return_value=DAY), patch.object(qualitative,'fetch_html',side_effect=fetch):
+            with self.app.test_client() as client:
+                z=client.post('/api/sohbet',json={'message':PLANT+' Yeniden araştır.','defer_images':True}).get_json()
+                self.assertTrue(z['ok'],z)
+                self.assertTrue(z['web_search'])
+                self.assertEqual(z['teacher_qualitative_recovery'],{'reserve_attempts':1,'recovered':True})
+                self.assertEqual(seen,list(qualitative.SOURCES['plant'])+[OP])
+                self.assertTrue(all(r['retrieved_at']==DAY for r in z['research_sources']))
+                self.assertEqual({r['title'] for r in z['research_sources']},{'Arizona State University','OpenStax'})
+                seen.clear()
+                with patch.object(qualitative,'reviewed_rows',return_value={}):
+                    z=client.post('/api/sohbet',json={'message':PLANT+'\n23 × 8 kaç eder?','defer_images':True}).get_json()
+                self.assertEqual(z['batch_answered'],2)
+                self.assertTrue(z['batch_items'][0]['teacher_qualitative_recovery']['recovered'])
+                self.assertEqual(z['batch_items'][1]['calculation_value'],184)
+                self.assertEqual(seen,list(qualitative.SOURCES['plant'])+[OP])
+            self.assertFalse((Path(d)/'public.sqlite').exists())
+            self.assertFalse((Path(d)/'review.sqlite').exists())
+
 if __name__=='__main__':unittest.main()

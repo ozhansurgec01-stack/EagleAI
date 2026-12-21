@@ -124,7 +124,7 @@ class Lesson48Qualitative(unittest.TestCase):
         with patch.object(k,'fetch_html',return_value=''):
             z=self.call(WATER+' Yeniden araştır.',web_enabled=True)
         self.assert_uncertain(z);self.assertTrue(z['web_search'])
-        self.assertEqual(z['teacher_qualitative_pages'],2)
+        self.assertEqual(z['teacher_qualitative_pages'],2+len(k.RESERVE_SOURCES['water']))
         self.assertFalse(self.call(WATER,as_of='2026-12-30')['ok'])
     def test_live_failure_distinguishes_unavailable_unmatched_and_one_vote(self):
         def fetch(url,**kwargs):
@@ -134,9 +134,9 @@ class Lesson48Qualitative(unittest.TestCase):
         with patch.object(k,'fetch_html',side_effect=fetch):
             z=self.call(PLANT+' Yeniden araştır.',web_enabled=True)
         self.assert_uncertain(z)
-        self.assertEqual([r['status'] for r in z['teacher_qualitative_research_attempts']],
+        self.assertEqual([r['status'] for r in z['teacher_qualitative_research_attempts'] if r['stage']=='primary'],
                          ['unavailable','no_exact_relation','matched'])
-        self.assertEqual(z['teacher_qualitative_research_attempts'][-1]['matched_passages'],1)
+        self.assertEqual(z['teacher_qualitative_research_attempts'][2]['matched_passages'],1)
         self.assertIn('Kullanılabilir sayfa alınamadı',z['answer'])
         self.assertIn('Tam eşleşen bağlantı çıkarılamadı',z['answer'])
         self.assertNotIn('PRIVATE EXCEPTION DATA',str(z))
@@ -148,7 +148,7 @@ class Lesson48Qualitative(unittest.TestCase):
         with patch.object(k,'fetch_html',return_value=''):
             z=self.call(WATER+' Yeniden araştır.',web_enabled=True)
         self.assert_uncertain(z)
-        self.assertEqual([r['status'] for r in z['teacher_qualitative_research_attempts']],['unavailable','unavailable'])
+        self.assertEqual([r['status'] for r in z['teacher_qualitative_research_attempts']],['unavailable']*(2+len(k.RESERVE_SOURCES['water'])))
     def test_fresh_live_rows_require_today_and_redirect_scope(self):
         rows=k.reviewed_rows()['plant']
         verified,_=k.reconcile('plant',rows,as_of='2026-12-22',fresh_only=True)

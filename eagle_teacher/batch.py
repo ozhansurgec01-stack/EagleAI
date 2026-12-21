@@ -220,7 +220,7 @@ def answer_batch(message,history=None,*,mode=None,web_enabled=None,public_answer
         item=dict(index=len(items)+1,status=status,answer=text,web_search=bool(z and z.get('web_search')),
                   research_sources=z.get('research_sources',[]) if z else [])
         if z:
-            for key in ('verification_status','teacher_count','teacher_followup_kind','calculation_value','reasoning_status','presentation_style','calculation_status','conversation_presentation_version','teacher_evidence_audit','teacher_failure_reason','teacher_composition','teacher_composition_status','teacher_composition_missing','teacher_qualitative','teacher_qualitative_status','teacher_qualitative_pages','teacher_qualitative_research_attempts'):
+            for key in ('verification_status','teacher_count','teacher_followup_kind','calculation_value','reasoning_status','presentation_style','calculation_status','conversation_presentation_version','teacher_evidence_audit','teacher_failure_reason','teacher_composition','teacher_composition_status','teacher_composition_missing','teacher_qualitative','teacher_qualitative_status','teacher_qualitative_pages','teacher_qualitative_research_attempts','teacher_qualitative_recovery'):
                 if key in z:item[key]=z[key]
         item=_compact_source_followup(item,items[-1] if items else None)
         items.append(item)

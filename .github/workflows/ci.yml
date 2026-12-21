@@ -59,7 +59,7 @@ jobs:
         run: python -m unittest -v test_conversation_engine_v3 test_research_natural_questions test_research_v7
 
       - name: Verify teacher runtime without third-party packages
-        run: python -S -m unittest -v test_eagle_teacher_runtime test_eagle_teacher_hook test_lesson27_runtime test_lesson29_runtime test_lesson29_retrieval test_lesson29_review test_lesson29_refresh test_lesson30_reasoning test_lesson31_reasoning test_lesson32_evidence test_lesson33_memory test_lesson34_dialogue test_lesson35_comparison test_lesson36_discovery test_lesson37_adaptive test_lesson38_causal test_lesson39_explanation test_lesson40_presentation test_lesson41_math test_lesson42_public_presentation test_lesson43_batch_reasoning test_lesson44_mixed_questions test_lesson45_natural_dialogue test_lesson46_evidence_report test_lesson47_composition test_lesson48_qualitative
+        run: python -S -m unittest -v test_eagle_teacher_runtime test_eagle_teacher_hook test_lesson27_runtime test_lesson29_runtime test_lesson29_retrieval test_lesson29_review test_lesson29_refresh test_lesson30_reasoning test_lesson31_reasoning test_lesson32_evidence test_lesson33_memory test_lesson34_dialogue test_lesson35_comparison test_lesson36_discovery test_lesson37_adaptive test_lesson38_causal test_lesson39_explanation test_lesson40_presentation test_lesson41_math test_lesson42_public_presentation test_lesson43_batch_reasoning test_lesson44_mixed_questions test_lesson45_natural_dialogue test_lesson46_evidence_report test_lesson47_composition test_lesson48_qualitative test_lesson49_recovery
 
       - name: Verify teacher Flask route and deterministic priority
         run: python -m unittest -v test_eagle_teacher_api
@@ -75,7 +75,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: python -m pip install -r requirements.txt
-      - name: Probe qualitative public mechanisms (Lesson 48)
+      - name: Probe qualitative public mechanisms and reserves (Lessons 48–49)
         timeout-minutes: 2
         run: |
           python -u - <<'PYLIVE'
@@ -84,16 +84,17 @@ jobs:
           successful=[]
           for question in ("Fotosentez bitkilerin büyümesine nasıl katkı sağlar? Yeniden araştır.", "Buharlaşma çevreyi neden soğutur? Yeniden araştır."):
               result=answer(parse(question),as_of=current_day(),web_enabled=True)
-              print("Lesson 48 live:",question,result["teacher_qualitative_status"],"pages:",result["teacher_qualitative_pages"],"publisher diagnostics:",result["teacher_qualitative_research_attempts"])
+              print("Lesson 49 live:",question,result["teacher_qualitative_status"],"pages:",result["teacher_qualitative_pages"],"publisher diagnostics:",result["teacher_qualitative_research_attempts"])
               if result["ok"]:
                   assert result["web_search"] and len(result["teacher_qualitative"]["edges"])==2
                   successful.append(question)
               else:
                   assert result["verification_status"]=="unverified" and not result["research_sources"]
-          assert successful, "No qualitative mechanism could be corroborated on live publisher pages"
+          assert len(successful)==2, "Not every qualitative mechanism could be corroborated on live publisher pages"
           PYLIVE
 
       - name: Probe actual research and image providers without Gemini
+        if: always()
         run: |
           python -u - <<'PY'
           import eagle_api
