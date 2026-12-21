@@ -7,7 +7,7 @@ or mutation handlers. Only the public teacher can perform a bounded search.
 import os
 import re
 from . import research
-from . import comparison, composition
+from . import comparison, composition, qualitative
 from .classifier import norm
 from .conditional_reasoning import _clean, _event, parse_rule
 from .dialogue import transition, source_requested, public_presentation, public_antecedent, LABELS
@@ -35,7 +35,7 @@ def _whole_question(q):
     # Preserve complete recognized public questions with source/style suffixes,
     # formal comparisons and hypothetical financial exercises.
     return bool(research.slots(q) or research.claim_question(q) or comparison.parse(q)
-                or composition.parse(q) or answer_arithmetic(q))
+                or composition.parse(q) or qualitative.parse(q) or answer_arithmetic(q))
 
 def _fragments(message):
     # Do not split punctuation inside equations or decimal amounts. Question
@@ -128,7 +128,7 @@ def _resolve(q,history,*,mode,web_enabled,public_answer,math_answer):
     # Corroborated public count questions and their followups are delegated
     # only to the existing public teacher, never a general action router.
     if _ACTION.search(norm(q)):return None
-    public_direct=research.slots(q) or research.claim_question(q) or comparison.parse(q) or composition.resolve(q,history)
+    public_direct=research.slots(q) or research.claim_question(q) or comparison.parse(q) or composition.resolve(q,history) or qualitative.resolve(q,history)
     public_follow=(transition(q) or source_requested(q) or public_presentation(q)
                    or research.refresh_followup_requested(q) or classify_followup(q) in ('why','repeat'))
     if mode=='serve' and (public_direct or (public_follow and public_antecedent(q,history))):
@@ -220,7 +220,7 @@ def answer_batch(message,history=None,*,mode=None,web_enabled=None,public_answer
         item=dict(index=len(items)+1,status=status,answer=text,web_search=bool(z and z.get('web_search')),
                   research_sources=z.get('research_sources',[]) if z else [])
         if z:
-            for key in ('verification_status','teacher_count','teacher_followup_kind','calculation_value','reasoning_status','presentation_style','calculation_status','conversation_presentation_version','teacher_evidence_audit','teacher_failure_reason','teacher_composition','teacher_composition_status','teacher_composition_missing'):
+            for key in ('verification_status','teacher_count','teacher_followup_kind','calculation_value','reasoning_status','presentation_style','calculation_status','conversation_presentation_version','teacher_evidence_audit','teacher_failure_reason','teacher_composition','teacher_composition_status','teacher_composition_missing','teacher_qualitative','teacher_qualitative_status','teacher_qualitative_pages'):
                 if key in z:item[key]=z[key]
         item=_compact_source_followup(item,items[-1] if items else None)
         items.append(item)
@@ -238,7 +238,7 @@ def answer_batch_followup(message,history,*,mode=None,public_answer=None,math_an
     # normal production routing and any normal permission flow.
     contextual=bool(step(message) or math_style(message) or transition(message) or source_requested(message)
                     or public_presentation(message) or _FOLLOW.match(q)
-                    or research.refresh_followup_requested(message) or comparison.parse(message) or composition.resolve(message,expanded))
+                    or research.refresh_followup_requested(message) or comparison.parse(message) or composition.resolve(message,expanded) or qualitative.resolve(message,expanded))
     if not contextual:return None
     if public_answer is None:
         from .integration import maybe_answer

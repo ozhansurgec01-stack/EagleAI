@@ -14,13 +14,13 @@ MAX_BYTES=3_000_000
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):return None
 
-def redirect_target(url,location):
+def redirect_target(url,location,*,group_for=trusted_group):
     target=urljoin(url,location)
-    group=trusted_group(url)
-    return target if group and trusted_group(target)==group else None
+    group=group_for(url)
+    return target if group and group_for(target)==group else None
 
-def fetch_html(url):
-    if not trusted_group(url):return ''
+def fetch_html(url,*,group_for=trusted_group):
+    if not group_for(url):return ''
     opener=build_opener(NoRedirect())
     for hop in range(3):
         request=Request(url,headers={'User-Agent':'Mozilla/5.0 (compatible; EagleAI-research/1.0)','Accept':'text/html, text/plain'})
@@ -29,12 +29,12 @@ def fetch_html(url):
         except HTTPError as exc:
             with exc:
                 location=exc.headers.get('Location')
-                target=redirect_target(url,location) if location and exc.code in (301,302,303,307,308) else None
+                target=redirect_target(url,location,group_for=group_for) if location and exc.code in (301,302,303,307,308) else None
             if not target or hop==2:return ''
             url=target
             continue
         with response:
-            if response.status!=200 or response.geturl()!=url or not trusted_group(response.geturl()) or response.headers.get_content_type() not in ('text/html','text/plain'):return ''
+            if response.status!=200 or response.geturl()!=url or not group_for(response.geturl()) or response.headers.get_content_type() not in ('text/html','text/plain'):return ''
             data=response.read(MAX_BYTES+1)
             if len(data)>MAX_BYTES:return ''
             return data.decode(response.headers.get_content_charset() or 'utf-8',errors='replace')
