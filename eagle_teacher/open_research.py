@@ -47,7 +47,9 @@ PUBLISHERS={
     'openstax.org':'OpenStax','www.usgs.gov':'USGS',
 }
 MAX_PAGES=6
-MAX_SEARCHES=2
+MAX_SEARCHES=4
+PAIR_PAGES=8
+PAIR_SEARCHES=8
 MAX_PER_PUBLISHER=2
 # Explicit consent to public lookup, not permission to run arbitrary actions.
 SUFFIX=re.compile(r'[?.!]\s+(?:kamuya acik |guvenilir |resmi )?(?:kaynaklardan )?(?:yeniden )?(?:arastir|arastirma yap|dogrula)[.?! ]*$')
@@ -63,6 +65,16 @@ FIELDS={
     'location':('bulunduğu yer','bulunduğu yer','located location','located','bulunur|bulunmaktadir|yer alir'),
     'acronym':('açılımı','açılımı','stands for full name','stands for','kisaltmasidir'),
     'definition':('nedir','temel türü','what is definition','is','dir'),
+}
+YEAR_FIELDS=('founded','opened','signed','published','released','completed')
+PAIR_VERBS={'founded':'kuruldu','opened':'acildi','signed':'imzalandi','published':'yayimlandi','released':'yayinlandi','completed':'tamamlandi'}
+PAIR_NOUNS={'founded':'kurulus','opened':'acilis','signed':'imzalanma','published':'yayimlanma','released':'yayinlanma','completed':'tamamlanma'}
+# Only publisher domains and property categories, never topic-to-answer maps.
+RESERVE_HOSTS={
+    'acronym':('www.w3schools.com','developer.mozilla.org','www.techtarget.com','www.w3.org','www.ibm.com'),
+    'definition':('www.britannica.com','www.techtarget.com','www.ibm.com','developer.mozilla.org','www.si.edu'),
+    'location':('www.britannica.com','www.nps.gov','whc.unesco.org','www.si.edu','www.loc.gov'),
+    'year':('www.britannica.com','www.history.com','www.loc.gov','www.archives.gov','www.si.edu','www.bfi.org.uk'),
 }
 QUESTION_TYPES=(
     ('founded',r'(?:(?:hangi yil(?:da)?|ne zaman) kuruldu|kurulus (?:yili|tarihi) nedir)'),
@@ -118,6 +130,16 @@ def parse(message):
         overview=re.fullmatch(r'(.+?) hakkinda (?:kamuya acik |guvenilir )?(?:kaynaklardan )?(?:arastir|arastirma yap)[.?! ]*',t)
         if overview and _subject(overview[1]):return Request('overview',overview[1],label=_original_phrase(message,overview[1]))
         return None
+    for kind in YEAR_FIELDS:
+        verb=PAIR_VERBS[kind];noun=PAIR_NOUNS[kind]
+        for op,pattern in (
+            ('earlier',r'(.+?) (?:ile|ve) (.+?) hangisi (?:daha )?once '+verb),
+            ('later',r'(.+?) (?:ile|ve) (.+?) hangisi (?:daha )?sonra '+verb),
+            ('gap',r'(.+?) (?:ile|ve) (.+?) '+noun+r' yillari arasindaki fark kac yil(?:dir)?'),
+        ):
+            pair=re.fullmatch(pattern,base)
+            if pair and all(_subject(x) and not re.search(r"\b(?:ile|ve|hangisi)\b",x) for x in pair.groups()) and pair[1]!=pair[2]:
+                return Request(op+'_'+kind,pair[1],pair[2],_original_phrase(message,pair[1]),_original_phrase(message,pair[2]))
     match=re.fullmatch(r'(.+?) ile (.+?) arasindaki fark(?:lar)? nedir',base)
     if match and _subject(match[1]) and _subject(match[2]) and match[1]!=match[2]:
         return Request('compare',match[1],match[2],_original_phrase(message,match[1]),_original_phrase(message,match[2]))
@@ -337,7 +359,18 @@ def reconcile(rows):
     if len({r['group'] for r in selected})<2:return 'insufficient',None,[]
     return 'corroborated',value,selected
 
-def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22):
+def reserve_host(request,used):
+    """Choose an untried publisher group, not an answer or specific URL."""
+    category=request.kind if request.kind in RESERVE_HOSTS else 'year'
+    return next((h for h in RESERVE_HOSTS[category] if PUBLISHERS[h] not in used),None)
+
+def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages=MAX_PAGES,max_searches=MAX_SEARCHES):
+    pair=request.kind.split('_',1)
+    if len(pair)==2 and pair[0] in ('earlier','later','gap') and pair[1] in YEAR_FIELDS:
+        if not _subject(request.subject) or not _subject(request.related) or request.subject==request.related:
+            raise ValueError('invalid comparison topics')
+        return run_pair(request,pair[0],pair[1],as_of=as_of,web_enabled=web_enabled,searcher=searcher,fetch=fetch,budget=budget)
+    max_pages=min(MAX_PAGES,max(0,max_pages));max_searches=min(MAX_SEARCHES,max(0,max_searches))
     if request.kind not in set(FIELDS)|{'overview','compare','why','mechanism'}:raise ValueError('invalid public research kind')
     if not _subject(request.subject) or (request.related and not _subject(request.related)):raise ValueError('invalid public research topic')
     queries=plan(request)
@@ -358,9 +391,22 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22):
     searcher=searcher or existing_search
     fetch=fetch or (lambda url:fetch_html(url,group_for=group_for))
     deadline=time.monotonic()+budget;seen=set();groups=defaultdict(int);rows=[];queue=[]
-    def capacity():return report['pages']<MAX_PAGES and time.monotonic()<deadline
-    for qi,(query,locale) in enumerate(queries[:MAX_SEARCHES]):
+    def capacity():return report['pages']<max_pages and time.monotonic()<deadline
+    reserves=set()
+    for qi in range(max_searches):
         if not capacity():break
+        if qi<len(queries):
+            query,locale=queries[qi]
+        else:
+            # Don't shop for agreement after a conflict, and don't spend
+            # further network time if the ordinary queries already agreed.
+            if request.kind not in FIELDS or reconcile(rows)[0]!='insufficient':break
+            host=reserve_host(request,set(groups)|reserves)
+            if not host:break
+            reserves.add(PUBLISHERS[host])
+            query=queries[1][0]+' site:'+host;locale='en-US'
+            report['queries'].append(query)
+
         report['searches']+=1;result['web_search']=True
         try:found=searcher(query,locale)
         except Exception:found=[]
@@ -374,11 +420,11 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22):
         report['discovery'].append(dict(query=query,returned=returned,policy_candidates=valid))
         # Reserve page capacity for the second formulation and prefer new
         # publisher groups. Search excerpts are NEVER read as evidence.
-        limit=3 if qi==0 else MAX_PAGES
+        limit=min(3,max(1,max_pages-1)) if qi==0 else max_pages
         while capacity() and report['pages']<limit:
-            available=[u for u in queue if u not in seen and groups[group_for(u)]<MAX_PER_PUBLISHER]
+            available=[u for u in queue if u not in seen and groups.get(group_for(u),0)<MAX_PER_PUBLISHER]
             if not available:break
-            url=min(available,key=lambda u:groups[group_for(u)])
+            url=min(available,key=lambda u:groups.get(group_for(u),0))
             group=group_for(url);seen.add(url);groups[group]+=1;report['pages']+=1
             item=dict(url=url,publisher=group,status='unavailable')
             report['attempts'].append(item)
@@ -433,3 +479,58 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22):
     else:line+=' Aynı olguyu iki farklı yayıncıdan doğrulayamadım.'
     line+=f' {report["searches"]} arama, {report["pages"]} sayfa denendi.'
     return finish('insufficient',line)
+
+
+def run_pair(request,operation,field,*,as_of,web_enabled,searcher,fetch,budget):
+    """Corroborate both operands independently before computing any relation.
+
+    At most four page reads and four search calls per operand, sharing a
+    deadline. A failed operand never silently becomes a guessed year.
+    """
+    deadline=time.monotonic()+budget
+    operands=(Request(field,request.subject,label=request.label),Request(field,request.related,label=request.related_label))
+    items=[]
+    for operand in operands:
+        z=run(operand,as_of=as_of,web_enabled=web_enabled,searcher=searcher,fetch=fetch,
+              budget=max(0,(deadline-time.monotonic())/(2-len(items))),
+              max_pages=PAIR_PAGES//2,max_searches=PAIR_SEARCHES//2)
+        items.append(z)
+    reports=[z['teacher_open_research'] for z in items]
+    report=dict(subject=request.subject,related=request.related,property=field,operation=operation,
+                operands=reports,searches=sum(r['searches'] for r in reports),pages=sum(r['pages'] for r in reports))
+    result=dict(ok=False,eagle_direct=True,web_search=any(z['web_search'] for z in items),teacher_mode='serve',
+                research_status='teacher_open_research',verification_status='unverified',research_sources=[],
+                event_verified=False,place_gallery=False,media_images={'images':[]},reasoning_version='lesson51',
+                teacher_open_research=report)
+    labels=[o.label or o.subject for o in operands]
+    if not all(z['ok'] for z in items):
+        report['status']='conflict' if any(r['status']=='conflict' for r in reports) else 'disabled' if not web_enabled else 'insufficient'
+        lines=[]
+        for label,z in zip(labels,items):
+            lines.append(label+': '+ ('yıl doğrulandı.' if z['ok'] else 'yıl doğrulanamadı.'))
+        line=' '.join(lines)+' Her iki yıl ayrı ayrı doğrulanmadan karşılaştırma yapamam.'
+        result.update(answer=line,error=line,teacher_failure_reason='open_'+report['status'])
+        return result
+    values=[r['value'] for r in reports]
+    a,b=values
+    report.update(status='corroborated',years=values,year_difference=abs(a-b))
+    line=f'{labels[0]}: {a}; {labels[1]}: {b}. '
+    if operation=='gap':
+        line+=f'Aralarında {abs(a-b)} yıl var ({max(a,b)} − {min(a,b)}).'
+    elif a==b:
+        line+='İkisi de aynı yılda; yalnızca yıl bilgisiyle hangisinin önce gerçekleştiğini söyleyemem.'
+    else:
+        winner=0 if (a<b)==(operation=='earlier') else 1
+        report['winner']=operands[winner].subject
+        line+=f'{labels[winner]}, {abs(a-b)} yıl '+('önce' if operation=='earlier' else 'sonra')+' gerçekleşti.'
+    line+=' Her iki konu için yılı ayrı ayrı iki yayıncıdan karşılaştırdım.'
+    sources=[]
+    for subject,z in zip(operands,items):
+        for src in z['research_sources']:
+            if not any(x['url']==src['url'] for x in sources):
+                sources.append(dict(src,id=len(sources)+1,subjects=[subject.subject]))
+            else:
+                next(x for x in sources if x['url']==src['url'])['subjects'].append(subject.subject)
+    result.update(ok=True,answer=line,verification_status='two_publisher_comparison',
+                  research_status='teacher_open_typed_comparison',research_sources=sources)
+    return result

@@ -59,7 +59,7 @@ jobs:
         run: python -m unittest -v test_conversation_engine_v3 test_research_natural_questions test_research_v7
 
       - name: Verify teacher runtime without third-party packages
-        run: python -S -m unittest -v test_eagle_teacher_runtime test_eagle_teacher_hook test_lesson27_runtime test_lesson29_runtime test_lesson29_retrieval test_lesson29_review test_lesson29_refresh test_lesson30_reasoning test_lesson31_reasoning test_lesson32_evidence test_lesson33_memory test_lesson34_dialogue test_lesson35_comparison test_lesson36_discovery test_lesson37_adaptive test_lesson38_causal test_lesson39_explanation test_lesson40_presentation test_lesson41_math test_lesson42_public_presentation test_lesson43_batch_reasoning test_lesson44_mixed_questions test_lesson45_natural_dialogue test_lesson46_evidence_report test_lesson47_composition test_lesson48_qualitative test_lesson49_recovery test_lesson50_open_research
+        run: python -S -m unittest -v test_eagle_teacher_runtime test_eagle_teacher_hook test_lesson27_runtime test_lesson29_runtime test_lesson29_retrieval test_lesson29_review test_lesson29_refresh test_lesson30_reasoning test_lesson31_reasoning test_lesson32_evidence test_lesson33_memory test_lesson34_dialogue test_lesson35_comparison test_lesson36_discovery test_lesson37_adaptive test_lesson38_causal test_lesson39_explanation test_lesson40_presentation test_lesson41_math test_lesson42_public_presentation test_lesson43_batch_reasoning test_lesson44_mixed_questions test_lesson45_natural_dialogue test_lesson46_evidence_report test_lesson47_composition test_lesson48_qualitative test_lesson49_recovery test_lesson50_open_research test_lesson51_comparison
 
       - name: Verify teacher Flask route and deterministic priority
         run: python -m unittest -v test_eagle_teacher_api
@@ -111,6 +111,37 @@ jobs:
               else:
                   assert result["verification_status"]=="unverified" and not result["research_sources"]
           assert successful, "No new open-topic fact was corroborated from live search results"
+          PYLIVE
+
+      - name: Probe targeted reserve and independent comparison (Lesson 51)
+        if: always()
+        timeout-minutes: 2
+        run: |
+          python -u - <<'PYLIVE'
+          from eagle_teacher.integration import current_day
+          from eagle_teacher.open_research import parse,run,existing_search
+          # Deliberately empty the ordinary search results; reserve queries
+          # still use real search and fetched publisher pages.
+          def reserve_only(query,locale):
+              return existing_search(query,locale) if " site:" in query else []
+          result=run(parse("HTML açılımı nedir? Araştır."),as_of=current_day(),web_enabled=True,searcher=reserve_only)
+          audit=result["teacher_open_research"]
+          print("Lesson 51 reserve live:",audit,flush=True)
+          assert audit["searches"]>=3, "No reserve search occurred"
+          if result["ok"]:
+              assert audit["value"]=="hypertext markup language"
+              assert len({s["title"] for s in result["research_sources"]})>=2
+          else:
+              assert result["verification_status"]=="unverified" and not result["research_sources"]
+          result=run(parse("United Nations ile UNESCO hangisi önce kuruldu? Araştır."),as_of=current_day(),web_enabled=True)
+          audit=result["teacher_open_research"]
+          print("Lesson 51 comparison live:",audit,flush=True)
+          assert audit["searches"]<=8 and audit["pages"]<=8
+          if result["ok"]:
+              assert audit["years"]==[1945,1945] and audit["year_difference"]==0
+              assert all(r["status"]=="corroborated" for r in audit["operands"])
+          else:
+              assert "years" not in audit and not result["research_sources"] and result["verification_status"]=="unverified"
           PYLIVE
 
       - name: Probe actual research and image providers without Gemini

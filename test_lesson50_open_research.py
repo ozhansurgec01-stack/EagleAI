@@ -47,7 +47,7 @@ class Lesson50OpenResearch(unittest.TestCase):
         z=k.run(r,as_of=DAY,web_enabled=True,searcher=search,fetch=fetch,**kwargs)
         self.assertEqual(z['teacher_open_research']['searches'],len(searches))
         self.assertEqual(z['teacher_open_research']['pages'],len(reads))
-        self.assertLessEqual(len(searches),2);self.assertLessEqual(len(reads),6)
+        self.assertLessEqual(len(searches),4);self.assertLessEqual(len(reads),6)
         return z,searches,reads
 
     def verified(self,z,value):

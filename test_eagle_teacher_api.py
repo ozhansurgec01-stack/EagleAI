@@ -678,4 +678,30 @@ class TeacherApi(unittest.TestCase):
             self.assertFalse((Path(d)/'public.sqlite').exists())
             self.assertFalse((Path(d)/'review.sqlite').exists())
 
+    def test_lesson51_comparison_and_reserve_apk_route(self):
+        from eagle_teacher import integration,open_research
+        from test_lesson51_comparison import Q,GAP,DAY,pair_search,pair_fetch,W3,MDN,hits
+        with tempfile.TemporaryDirectory() as d, patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'1','EAGLE_TEACHER_DB':str(Path(d)/'public.sqlite'),'EAGLE_TEACHER_REVIEW_DB':str(Path(d)/'review.sqlite')}), patch.object(integration,'current_day',return_value=DAY), patch.object(open_research,'existing_search',side_effect=pair_search), patch.object(open_research,'fetch_html',side_effect=pair_fetch):
+            with self.app.test_client() as client:
+                z=client.post('/api/sohbet',json={'message':Q,'defer_images':True}).get_json()
+                self.assertTrue(z['ok'],z)
+                self.assertEqual(z['reasoning_version'],'lesson51')
+                self.assertEqual(z['teacher_open_research']['winner'],'example museum')
+                self.assertEqual(z['verification_status'],'two_publisher_comparison')
+                self.assertEqual(len(z['research_sources']),4)
+                z=client.post('/api/sohbet',json={'message':GAP+' 23 × 8 kaç eder?','defer_images':True}).get_json()
+                self.assertEqual(z['batch_answered'],2,z)
+                self.assertEqual(z['batch_items'][0]['teacher_open_research']['year_difference'],126)
+                self.assertEqual(z['batch_items'][1]['calculation_value'],184)
+                def discover(q,l):
+                    return hits(W3) if 'site:www.w3schools.com' in q else hits(MDN) if 'site:developer.mozilla.org' in q else []
+                pages={W3:'<p>HTML stands for Hyper Text Markup Language.</p>',MDN:'<p>HTML is short for HyperText Markup Language.</p>'}
+                with patch.object(open_research,'existing_search',side_effect=discover),patch.object(open_research,'fetch_html',side_effect=lambda u,**kw:pages[u]):
+                    z=client.post('/api/sohbet',json={'message':'HTML açılımı nedir? Araştır.','defer_images':True}).get_json()
+                    self.assertTrue(z['ok'],z)
+                    self.assertEqual(z['teacher_open_research']['searches'],4)
+                    self.assertEqual(z['teacher_open_research']['value'],'hypertext markup language')
+            self.assertFalse((Path(d)/'public.sqlite').exists())
+            self.assertFalse((Path(d)/'review.sqlite').exists())
+
 if __name__=='__main__':unittest.main()
