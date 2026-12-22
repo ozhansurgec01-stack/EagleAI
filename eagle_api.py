@@ -14129,6 +14129,16 @@ def sohbet():
         if local_reasoning is not None:
             return jsonify(local_reasoning)
 
+    # Research explicit hypotheticals only after established local rule
+    # reasoning. Source text must support the same condition or possibility.
+    if not file_base64 and mesaj:
+        from eagle_teacher import hypothetical_research, research_presentation
+        hypothesis = hypothetical_research.parse(mesaj)
+        if hypothesis is not None:
+            from eagle_teacher.integration import current_day
+            plan = research_presentation.Plan(hypothesis, hypothesis.label, False)
+            return jsonify(research_presentation.answer(plan, as_of=current_day()))
+
     # Mixed read-only questions are resolved independently before any
     # legacy keyword/action routing. Reconstruct context from user text.
     if not file_base64 and mesaj:

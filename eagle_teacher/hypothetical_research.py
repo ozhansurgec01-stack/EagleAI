@@ -1,0 +1,145 @@
+"""Lesson 67: bounded source-grounded possibility and conditional questions.
+
+The lexicons describe grammar and search language, not real-world facts.
+Only fetched, scoped sentences may support a claim; a question, snippet
+or a prior assistant reply is never evidence.
+"""
+import re
+from .classifier import norm
+from . import open_research as r
+
+# Canonical predicate -> (Turkish question/source forms, English verb).
+POSSIBILITY={
+    'disappear':(('yok olabilir','kaybolabilir'),('yok olamaz','kaybolamaz'),'disappear'),
+    'change':(('degisebilir',),('degisemez',),'change'),
+    'freeze':(('donabilir',),('donamaz',),'freeze'),
+    'melt':(('eriyebilir',),('eriyemez',),'melt'),
+    'grow':(('buyuyebilir',),('buyuyemez',),'grow'),
+    'shrink':(('kuculebilir',),('kuculemez',),'shrink'),
+}
+CONDITIONS={
+    'stop':('durursa','stops'), 'fail':('bozulursa','fails'),
+    'not work':('calismazsa','does not work'), 'heat':('isinirsa','heats up'),
+    'cool':('sogursa','cools down'), 'freeze':('donarsa','freezes'),
+    'melt':('erirse','melts'), 'dry':('kurursa','dries'),
+}
+# Generic nouns, used only when the parent topic has an exact bilingual name.
+PROPERTIES={'halkalar':'rings','halkalari':'rings','uydular':'moons','uydulari':'moons',
+            'parcalar':'parts','parcalari':'parts','yapraklar':'leaves','yapraklari':'leaves',
+            'kuyruk':'tail','kuyrugu':'tail','yuzey':'surface','yuzeyi':'surface'}
+CONSEQUENCES={'increases':'increase','decreases':'decrease','stops':'stop','starts':'start',
+    'freezes':'freeze','melts':'melt','fails':'fail','changes':'change','dries':'dry',
+    'rises':'rise','falls':'fall','expands':'expand','contracts':'contract','disappears':'disappear'}
+_FORBIDDEN=re.compile(r'\b(?:peki|eger|hangi|neden|nasil|ne|bu|su|o|ve|veya|bir|biri|calistir|sil|execute|delete|run|ignore|instruction|uygula|indir|tikla)\b')
+
+def _topic(value):
+    return r._subject(value) and not _FORBIDDEN.search(value)
+
+def _original(message, subject):
+    return r._original_phrase(message,subject)
+
+def parse(message):
+    if not isinstance(message,str) or not 5<=len(message)<=160 or '\n' in message or '\r' in message:return None
+    if not re.fullmatch(r"[^\W\d_]+(?:[ ,?!.\-]+[^\W\d_]+)*[?.! ]*",message.strip()):return None
+    s=norm(message).strip().rstrip('?! .')
+    if r.BAD.search(s):return None
+    for key,(positive,_,_) in POSSIBILITY.items():
+        m=re.fullmatch(r'(.+?) (?:zamanla )?(?:'+'|'.join(positive)+r') mi',s)
+        if m and _topic(m[1]):
+            subject=m[1]
+            for prop in PROPERTIES:
+                if subject.endswith(' '+prop):
+                    base=subject[:-(len(prop)+1)]
+                    candidate=contextual(_original(message,base),prop,key)
+                    if candidate:return candidate
+            return r.Request('possibility',subject,key,label=_original(message,subject))
+    for key,(tr,_) in CONDITIONS.items():
+        m=re.fullmatch(r'(?:eger )?(.+?) '+tr+r',? ne olur',s)
+        if m and _topic(m[1]):
+            return r.Request('conditional',m[1],key,label=_original(message,m[1]))
+    return None
+
+def contextual(topic, prop, key):
+    if not _topic(norm(topic)) or not _topic(prop) or key not in POSSIBILITY:return None
+    from .astronomy_images import public_alias
+    from .classifier import norm as clean
+    # Use the Turkish possessive spelling when known; English alias stays
+    # discovery metadata. No entity-specific answer or URL is stored.
+    display={'halkalar':'halkaları','halkalari':'halkaları','uydular':'uyduları','uydulari':'uyduları',
+             'parcalar':'parçaları','parcalari':'parçaları','yapraklar':'yaprakları','yapraklari':'yaprakları',
+             'kuyruk':'kuyruğu','kuyrugu':'kuyruğu','yuzey':'yüzeyi','yuzeyi':'yüzeyi'}
+    label=topic+' '+display.get(prop,prop)
+    alias=public_alias(topic)
+    english=(alias+' '+PROPERTIES[prop]) if alias and prop in PROPERTIES else ''
+    return r.Request('possibility',clean(label),key,label=label,alternate_label=english)
+
+def queries(request):
+    label=request.label or request.subject
+    english=request.alternate_label or label
+    if request.kind=='possibility':
+        tr,_,en=POSSIBILITY[request.related]
+        return [(f'{label} {tr[0]} mi','tr-TR'),(f'{english} may {en}','en-US')]
+    tr,en=CONDITIONS[request.related]
+    return [(f'{label} {tr} ne olur','tr-TR'),(f'if {english} {en} consequences','en-US')]
+
+def _lead(subject):
+    # Exact name or exact English possessive of the same two noun phrases.
+    words=subject.rsplit(' ',1)
+    forms=[re.escape(subject)]
+    if len(words)==2 and words[1] in PROPERTIES.values():
+        from .astronomy_images import public_alias
+        # Only exact public bilingual names justify this possessive alias.
+        if public_alias(words[0]):forms.append(re.escape(words[0])+"'s "+re.escape(words[1]))
+    return r'(?:the |an? )?(?:'+'|'.join(forms)+')'
+
+def extract(request, passage):
+    if not isinstance(passage,str) or not 12<=len(passage)<=320 or not passage.endswith('.'):return []
+    s=r._sentence(passage)
+    if r.BAD.search(s) or re.search(r'[^a-z0-9 ,\-\']',s):return []
+    lead=_lead(request.subject)
+    if request.kind=='possibility':
+        positive,negative,en=POSSIBILITY[request.related]
+        pos=re.fullmatch(lead+r' (?:zamanla )?(?:'+'|'.join(positive)+')',s)
+        # Time-bounded modal statements also establish a possibility,
+        # but their numerical prediction is not promoted to a fact.
+        horizon=r' in (?:less than |about |approximately |up to |as little as )?[1-9][0-9]{0,8}(?: thousand| million| billion)? years'
+        pos=pos or re.fullmatch(lead+r' (?:may|might|could|can) (?:(?:eventually|gradually|slowly|ultimately) )?'+en+r'(?: over time| eventually|'+horizon+r')?',s)
+        neg=re.fullmatch(lead+r' (?:zamanla )?(?:'+'|'.join(negative)+')',s)
+        neg=neg or re.fullmatch(lead+r' (?:cannot|can not) '+en,s)
+        # "may not" is uncertainty, not impossibility. Conditional or
+        # qualified statements and definite future predictions don't vote.
+        return [('possible_outcome',request.related,bool(pos))] if pos or neg else []
+    if re.search(r'\d',s):return []
+    tr,en=CONDITIONS[request.related]
+    m=re.fullmatch(r'(?:eger )?'+lead+' '+tr+r',? (.+)',s)
+    if m:
+        from .conditional_reasoning import _event
+        e=_event(m[1])
+        if e and _topic(e.subject):
+            return [('conditional_effect',e.subject+' '+e.verb,e.positive)]
+    m=re.fullmatch(r'if '+lead+' '+en+r', (.+)',s)
+    if m:
+        out=m[1]
+        for finite,base in CONSEQUENCES.items():
+            yes=re.fullmatch(r'([a-z]+(?: [a-z]+){0,5}) '+finite,out)
+            no=re.fullmatch(r'([a-z]+(?: [a-z]+){0,5}) does not '+base,out)
+            if yes or no:
+                subj=(yes or no)[1]
+                if _topic(subj) and not re.search(r'\b(?:may|might|could|would|can|not|never|only|unless|when|if|sometimes)\b',subj):
+                    return [('conditional_effect',subj+' '+base,bool(yes))]
+    return []
+
+def render(request, relation, value, status, row, source_ids):
+    prefix='İki ayrı yayıncıda aynı ilişki belirtiliyor' if status=='corroborated' else row['group']+' kaynağında belirtiliyor'
+    # Exact sentence preserves the modal or condition. The Turkish wrapper
+    # explains its meaning without inventing a translation or extra premises.
+    if relation=='possible_outcome':
+        action=POSSIBILITY[value][0][0]
+        text=f'{request.label or request.subject} {action}; bu bir olasılık ifadesi.'
+    else:
+        text='Belirtilen koşula bağlı sonuç (kaynak dili): “'+row['passage']+'”'
+    return prefix+': '+text+' ['+', '.join(map(str,source_ids))+']'
+
+def note(verified):
+    return ('İki farklı yayıncıdaki ifadeler uyuşuyor; bu bir olayın gerçekleştiği veya kesin gerçekleşeceği anlamına gelmez.' if verified
+            else 'Bu açıklama tek veya bağımsız doğrulanmamış kaynak ifadelerine dayanıyor; olasılığı kesin sonuç olarak sunmuyorum.')

@@ -77,6 +77,8 @@ RESERVE_HOSTS={
     'location':('www.britannica.com','www.nps.gov','whc.unesco.org','www.si.edu','www.loc.gov'),
     'mechanism':('www.britannica.com','www.energy.gov','openstax.org','www.si.edu','www.ibm.com'),
     'why':('www.britannica.com','www.si.edu','openstax.org','www.kulturportali.gov.tr'),
+    'possibility':('www.britannica.com','www.si.edu','openstax.org','www.usgs.gov'),
+    'conditional':('www.britannica.com','www.energy.gov','openstax.org','www.si.edu'),
     'year':('www.britannica.com','www.history.com','www.loc.gov','www.archives.gov','www.si.edu','www.bfi.org.uk'),
 }
 QUESTION_TYPES=(
@@ -178,6 +180,9 @@ def plan(request):
         return [(f'{s} {tr}','tr-TR'),(f'{english_subject} {en}','en-US')]
     if request.kind=='compare':
         return [(f'{s} {other} farkları','tr-TR'),(f'{s} {other} comparison','en-US')]
+    if request.kind in ('possibility','conditional'):
+        from .hypothetical_research import queries
+        return queries(request)
     if request.kind=='why':
         return [(f'{s} {other} neden','tr-TR'),(f'{s} {other} açıklama','tr-TR')]
     if request.kind=='mechanism':
@@ -455,7 +460,7 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
             raise ValueError('invalid comparison topics')
         return run_pair(request,pair[0],pair[1],as_of=as_of,web_enabled=web_enabled,searcher=searcher,fetch=fetch,budget=budget)
     max_pages=min(MAX_PAGES,max(0,max_pages));max_searches=min(MAX_SEARCHES,max(0,max_searches))
-    if request.kind not in set(FIELDS)|{'overview','compare','why','mechanism'}:raise ValueError('invalid public research kind')
+    if request.kind not in set(FIELDS)|{'overview','compare','why','mechanism','possibility','conditional'}:raise ValueError('invalid public research kind')
     if not _subject(request.subject) or (request.related and not _subject(request.related)):raise ValueError('invalid public research topic')
     if request.focus:
         from .research_focus import TERMS
@@ -463,7 +468,11 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
             raise ValueError('invalid research focus')
     # Collect only from the same bounded, policy-approved page reads.
     causal=None
-    if request.kind in ('why','mechanism'):
+    if request.kind in ('possibility','conditional'):
+        from .hypothetical_research import POSSIBILITY, CONDITIONS
+        if request.related not in (POSSIBILITY if request.kind=='possibility' else CONDITIONS):
+            raise ValueError('invalid hypothetical predicate')
+    if request.kind in ('why','mechanism','possibility','conditional'):
         from .causal_research import Collector
         causal=Collector(request,as_of)
     queries=plan(request)
@@ -481,6 +490,12 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
     except (TypeError,ValueError):return finish('invalid_date','Araştırma tarihini doğrulayamadım; işlem başlatmadım.')
     if not web_enabled:
         return finish('disabled','Canlı araştırma etkin değil. Araştırma planım: '+'; '.join(report['queries'])+'.')
+    # Exact-title encyclopedia links are a discovery-only alternative
+    # when the live causal search engines return no usable article.
+    if resolve_alias is None and searcher is None and fetch is None and request.kind=='mechanism':
+        from .research_presentation import exact_encyclopedia, public_discovery_hint
+        original_topic=request.label or request.subject
+        resolve_alias=lambda:public_discovery_hint(original_topic,exact_encyclopedia(original_topic))
     searcher=searcher or existing_search
     fetch=fetch or (lambda url:fetch_html(url,group_for=group_for))
     deadline=time.monotonic()+budget;seen=set();groups=defaultdict(int);rows=[];queue=[]
@@ -534,6 +549,11 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
             # Use an introductory query for an acronym when a publisher's
             # preliminary page did not supply the expansion.
             focus=(request.alternate_label or request.label or request.subject)+' overview characteristics history' if enrich else (request.label or request.subject)+' introduction' if request.kind=='acronym' else queries[1][0]
+            if causal is not None and qi==max_searches-1 and not causal.supported_groups():
+                focus=(request.alternate_label or request.label or request.subject)
+                if request.kind in ('possibility','conditional'):
+                    # Keep the specific question predicate in hypothetical retrieval.
+                    focus=queries[1][0]
             query=focus+' site:'+host;locale='en-US'
             report['queries'].append(query)
 
@@ -563,8 +583,11 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
             except Exception:continue
             if not isinstance(html,str) or not html.strip():continue
             item['status']='no_relevant_passage'
+            causal_evidence=0
             if causal is not None:
+                before=len(causal.seen)
                 causal.page(url,group,excerpts)
+                causal_evidence=len(causal.seen)-before
             if observe_page is not None:
                 observe_page(url,group,excerpts)
             found_values=set();is_relevant=False;quote=None
@@ -584,8 +607,9 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
                         found_values.add(identity)
                         rows.append(dict(value=value,display=display,fingerprint=fp,group=group,url=url,date=as_of,passage=passage,positive=positive))
             if found_values:item['status']='typed_evidence' if any(v[2] for v in found_values) else 'typed_denial'
+            elif causal_evidence:item['status']='causal_evidence'
             elif is_relevant:item['status']='topic_mention_only'
-            if not found_values and groups[group]<MAX_PER_PUBLISHER and request.kind in FIELDS:
+            if not found_values and groups[group]<MAX_PER_PUBLISHER and (request.kind in FIELDS or causal is not None):
                 # A relevant landing page may point to its actual article.
                 # Recheck every linked URL, prefer it within that publisher,
                 # and let the global page/host limit decide whether to read.
@@ -596,7 +620,7 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
                     if link not in seen:
                         if link in queue:queue.remove(link)
                         queue.insert(0,link)
-            if is_relevant or found_values:
+            if is_relevant or found_values or causal_evidence:
                 candidate=dict(url=url,publisher=group)
                 if quote and not any(r.get('quote') and r['publisher']==group for r in report['candidates']):candidate['quote']=quote
                 report['candidates'].append(candidate)

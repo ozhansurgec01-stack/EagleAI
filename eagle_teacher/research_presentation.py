@@ -174,7 +174,7 @@ def answer(plan, *, as_of, web_enabled=True, searcher=None, fetch=None, encyclop
             result=collector.apply(result,plan.topic)
     if plan.request.label!=plan.topic and result.get('answer','').startswith(plan.request.label+' —'):
         result['answer']=plan.topic+result['answer'][len(plan.request.label):]
-    result.update(reasoning_version='lesson59' if plan.request.kind in ('mechanism','why') else 'lesson56',research_topic=plan.topic,
+    result.update(reasoning_version='lesson67' if plan.request.kind in ('possibility','conditional') else 'lesson59' if plan.request.kind in ('mechanism','why') else 'lesson56',research_topic=plan.topic,
                   presentation_requested={'images':plan.images})
     # Natural wording is the default, not an opt-in style. Never rewrite
     # audited multi-claim bodies or modify extracted source quotations.

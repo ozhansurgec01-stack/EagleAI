@@ -41,9 +41,11 @@ def edit(message):
         return ('why_property',(causal[1],{'olusuyor':'olusur'}.get(causal[2],causal[2])))
     if re.fullmatch(r'(?:bunlardan|onlardan) biri (?:calismazsa|bozulursa|yok olursa) ne olur',s):
         return ('conditional','')
-    possibility=re.fullmatch(r'bu ([a-z]+(?: [a-z]+){0,2}?) (?:zamanla )?(?:yok olabilir|kaybolabilir|degisebilir) mi',s)
-    if possibility and r._subject(possibility[1]):
-        return ('possibility',possibility[1])
+    from .hypothetical_research import POSSIBILITY
+    for key,(forms,_,_) in POSSIBILITY.items():
+        possibility=re.fullmatch(r'bu ([a-z]+(?: [a-z]+){0,2}?) (?:zamanla )?(?:'+'|'.join(forms)+r') mi',s)
+        if possibility and r._subject(possibility[1]):
+            return ('possibility',(possibility[1],key))
     if s in STYLE:return ('style',STYLE[s])
     if s in SOURCE:return ('refresh','')
     if s in ('nasil calisir','nasil isler'):return ('mechanism','')
@@ -67,7 +69,11 @@ def _apply(plan,change):
     plan=replace(plan,images=False,image_provider='')
     if kind=='style':return replace(plan,style=value)
     if kind=='refresh':return plan
-    if kind in ('conditional','possibility'):return plan
+    if kind=='conditional':return plan
+    if kind=='possibility':
+        from .hypothetical_research import contextual
+        request=contextual(plan.topic,*value)
+        return replace(plan,request=request,style='') if request else plan
     if kind=='why_property':
         prop,predicate=value
         # Retain the original base topic inside the plan, so successive
@@ -109,7 +115,7 @@ def answer(message,history,*,as_of,web_enabled=True,searcher=None,fetch=None,enc
                     research_status='context_missing',verification_status='unverified',
                     research_sources=[],reasoning_version='lesson65',research_context=True)
     kind=edit(message)[0]
-    if kind in ('conditional','possibility'):
+    if kind=='conditional' or (kind=='possibility' and plan.request.kind!='possibility'):
         # An unresolved hypothetical must not masquerade as a computed
         # answer, a factual assertion, or an unrelated overview.
         topic=plan.topic
@@ -121,5 +127,5 @@ def answer(message,history,*,as_of,web_enabled=True,searcher=None,fetch=None,enc
                     research_sources=[],reasoning_version='lesson66',research_context=True, research_topic=topic)
     plan=p.default_style(plan,preference)
     z=p.answer(plan,as_of=as_of,web_enabled=web_enabled,searcher=searcher,fetch=fetch,encyclopedia=encyclopedia)
-    z.update(research_context=True,research_context_kind=edit(message)[0],reasoning_version='lesson65')
+    z.update(research_context=True,research_context_kind=edit(message)[0],reasoning_version='lesson67' if plan.request.kind in ('possibility','conditional') else 'lesson65')
     return z

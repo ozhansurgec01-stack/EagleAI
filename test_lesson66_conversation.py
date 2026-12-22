@@ -40,9 +40,9 @@ class Conversation66(unittest.TestCase):
             self.assertFalse(z['presentation_requested']['images'])
     def test_contextual_uncertainty_and_topic_changes(self):
         h=history('Satürn ile ilgili bilgi lazım','Peki halkaları neden oluşuyor?')
-        z=c.answer('Bu halkalar zamanla yok olabilir mi?',h,as_of=DAY,searcher=lambda *a:self.fail('no speculative search'))
+        z=c.answer('Bu halkalar zamanla yok olabilir mi?',h,as_of=DAY,searcher=lambda *a:[],fetch=lambda *a:self.fail('no candidate'))
         self.assertEqual(z['research_topic'],'Satürn')
-        self.assertFalse(z['ok']);self.assertFalse(z['web_search'])
+        self.assertFalse(z['ok']);self.assertTrue(z['web_search'])
         h=history('Satürn ile ilgili bilgi lazım','Alarm kur')
         self.assertIsNone(c.resolve('Peki halkaları neden oluşuyor?',h))
         h=history('Ahtapotların neden üç kalbi vardır?')
