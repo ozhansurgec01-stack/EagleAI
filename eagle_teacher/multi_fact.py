@@ -222,7 +222,8 @@ class Collector:
         result.pop('error',None);result.pop('teacher_failure_reason',None)
         report.update(status='corroborated' if all_verified else 'partial',
                       synthesis_claim_count=len(structured),synthesis_conflicts=conflicts)
-        return result
+        from .self_review import review
+        return review(result,self.rows,self.request,self.as_of,topic=topic)
 
 
 def render(topic,field,value,first=False):

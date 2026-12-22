@@ -27,6 +27,7 @@ class TeacherApi(unittest.TestCase):
                 self.assertEqual(z['reasoning_version'],'lesson59')
                 self.assertEqual(z['verification_status'],'two_publisher_typed_agreement')
                 self.assertEqual(z['research_causal_claims'][0]['value'],'siviyi hareket ettirerek')
+                self.assertEqual(z['teacher_self_review']['status'],'passed')
                 self.assertFalse(z['presentation_requested']['images'])
 
     def test_lesson58_synthesis_real_route_without_gallery(self):
@@ -46,6 +47,7 @@ class TeacherApi(unittest.TestCase):
                 self.assertFalse(z.get('images_pending',False))
                 self.assertEqual(z['verification_status'],'mixed_claim_evidence')
                 self.assertEqual({x['property'] for x in z['research_claims']},{'definition','founded','location'})
+                self.assertEqual(z['teacher_self_review']['status'],'passed')
                 self.assertIn('1920',z['answer'])
 
     def test_lesson57_exact_apk_question_and_nasa_only_gallery(self):

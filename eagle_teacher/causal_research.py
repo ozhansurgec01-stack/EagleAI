@@ -160,4 +160,5 @@ class Collector:
                       verification_status='two_publisher_typed_agreement' if verified else 'mixed_claim_evidence')
         result.pop('error',None);result.pop('teacher_failure_reason',None)
         report.update(status='corroborated' if verified else 'partial',causal_claim_count=len(structured))
-        return result
+        from .self_review import review
+        return review(result,self.rows,self.request,self.as_of,causal=True)
