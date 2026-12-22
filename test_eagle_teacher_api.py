@@ -11,6 +11,45 @@ class TeacherApi(unittest.TestCase):
         from eagle_api import app
         cls.app=app
 
+    def test_lesson59_styled_mechanism_real_route(self):
+        from eagle_teacher import open_research
+        a='https://www.britannica.com/topic/example'
+        b='https://www.si.edu/example'
+        pages={a:'<p>Örnek Makine sıvıyı hareket ettirerek çalışır.</p>',
+               b:'<p>Örnek Makine, sıvıyı hareket ettirerek işler.</p>'}
+        with patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'off'}), \
+             patch.object(open_research,'existing_search',return_value=[{'url':a},{'url':b}]), \
+             patch.object(open_research,'fetch_html',side_effect=lambda url,**kw:pages[url]), \
+             patch('eagle_api._eagle_yer_gorsellerini_guvenli_getir',side_effect=AssertionError('no image requested')):
+            with self.app.test_client() as client:
+                z=client.post('/api/sohbet',json={'message':'Örnek Makine nasıl çalışır? Bana doğal bir dille anlat.','defer_images':True}).get_json()
+                self.assertTrue(z['ok'],z)
+                self.assertEqual(z['reasoning_version'],'lesson59')
+                self.assertEqual(z['verification_status'],'two_publisher_typed_agreement')
+                self.assertEqual(z['research_causal_claims'][0]['value'],'siviyi hareket ettirerek')
+                self.assertEqual(z['teacher_self_review']['status'],'passed')
+                self.assertFalse(z['presentation_requested']['images'])
+
+    def test_lesson58_synthesis_real_route_without_gallery(self):
+        from eagle_teacher import open_research
+        a='https://www.britannica.com/topic/example'
+        b='https://www.loc.gov/exhibits/example'
+        pages={a:'<p>Example Gallery is a museum.</p><p>Example Gallery was founded in 1920.</p>',
+               b:'<p>Example Gallery is a public museum.</p><p>Example Gallery was established in 1920.</p><p>Example Gallery is located in London.</p>'}
+        with patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'off'}), \
+             patch.object(open_research,'existing_search',return_value=[{'url':a},{'url':b}]), \
+             patch.object(open_research,'fetch_html',side_effect=lambda url,**kw:pages[url]), \
+             patch('eagle_api._eagle_yer_gorsellerini_guvenli_getir',side_effect=AssertionError('no image requested')):
+            with self.app.test_client() as client:
+                z=client.post('/api/sohbet',json={'message':'Example Gallery hakkında detaylı bilgi ver','defer_images':True}).get_json()
+                self.assertTrue(z['ok'],z)
+                self.assertFalse(z['presentation_requested']['images'])
+                self.assertFalse(z.get('images_pending',False))
+                self.assertEqual(z['verification_status'],'mixed_claim_evidence')
+                self.assertEqual({x['property'] for x in z['research_claims']},{'definition','founded','location'})
+                self.assertEqual(z['teacher_self_review']['status'],'passed')
+                self.assertIn('1920',z['answer'])
+
     def test_lesson57_exact_apk_question_and_nasa_only_gallery(self):
         from eagle_teacher import open_research, research_presentation, astronomy_images
         q="Plüton nasıl bir gök cismidir? Bana doğal bir dille anlat ve NASA'nın gerçek fotoğraflarını göster."
@@ -825,7 +864,7 @@ class TeacherApi(unittest.TestCase):
         from test_lesson52_country_profile import payload,wb_row
         from test_lesson53_profile import FIELD_WIKI,GEO
         from test_lesson54_country_scope import QUESTION,FIELDS
-        with patch('eagle_api._eagle_yapilandirilmis_ulke',return_value=FIELD_WIKI) as structured, patch('eagle_api._eagle_ulke_ansiklopedi',return_value=None), patch.object(country_profile,'fetch_world_bank',return_value=payload(wb_row())), patch.object(country_profile,'fetch_geonames',return_value=GEO), patch('eagle_api.sohbet_hafizaya_ekle',side_effect=AssertionError('country lookup writes no memory')):
+        with patch('eagle_api._eagle_yapilandirilmis_ulke',return_value=FIELD_WIKI) as structured, patch('eagle_api._eagle_ulke_ansiklopedi',return_value=None), patch.object(country_profile,'fetch_world_bank',return_value=payload(wb_row())), patch.object(country_profile,'fetch_geonames',return_value=GEO), patch('eagle_api.sohbet_hafizaya_ekle',side_effect=AssertionError('country lookup writes no memory')), patch('eagle_api._eagle_yer_gorsellerini_guvenli_getir',return_value=[]):
             with self.app.test_client() as client:
                 for mode in ('off','shadow','serve'):
                     with patch.dict(os.environ,{'EAGLE_TEACHER_MODE':mode,'EAGLE_TEACHER_WEB':'0'}):

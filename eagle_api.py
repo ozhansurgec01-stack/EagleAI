@@ -14152,6 +14152,10 @@ def sohbet():
         from eagle_teacher import country_profile
         from eagle_teacher import research_presentation
         plan = research_presentation.parse(mesaj, require_images=True)
+        if not plan:
+            styled_plan = research_presentation.parse(mesaj)
+            if styled_plan and styled_plan.style and styled_plan.request.kind in ("definition", "mechanism", "why"):
+                plan = styled_plan
         country_message = plan.topic + " hakkında bilgi" if plan and plan.request.kind == "definition" else mesaj
         country_request = country_profile.parse_request(country_message, merkez_motor.genel_web_ulke_token_eslesiyor)
         if country_request:
@@ -14163,7 +14167,7 @@ def sohbet():
                 display_country=merkez_motor.ulke_kaynak_adini_goster,
                 requested_fields=country_fields,
             )
-            if plan:
+            if plan and plan.images:
                 profile.update(reasoning_version="lesson56", research_topic=plan.topic,
                                presentation_requested={"images": True}, place_gallery=True)
                 if data.get("defer_images") is True:
@@ -14181,6 +14185,8 @@ def sohbet():
         if plan:
             from eagle_teacher.integration import current_day
             result = research_presentation.answer(plan, as_of=current_day(), encyclopedia=research_presentation.exact_encyclopedia)
+            if not plan.images:
+                return jsonify(result)
             result["place_gallery"] = True
             if data.get("defer_images") is True:
                 result["images_pending"] = True

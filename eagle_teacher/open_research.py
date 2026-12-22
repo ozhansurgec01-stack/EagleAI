@@ -75,6 +75,8 @@ RESERVE_HOSTS={
     'acronym':('www.w3schools.com','developer.mozilla.org','www.techtarget.com','www.w3.org','www.ibm.com'),
     'definition':('www.britannica.com','www.techtarget.com','www.ibm.com','developer.mozilla.org','www.si.edu'),
     'location':('www.britannica.com','www.nps.gov','whc.unesco.org','www.si.edu','www.loc.gov'),
+    'mechanism':('www.britannica.com','www.energy.gov','openstax.org','www.si.edu','www.ibm.com'),
+    'why':('www.britannica.com','www.si.edu','openstax.org','www.kulturportali.gov.tr'),
     'year':('www.britannica.com','www.history.com','www.loc.gov','www.archives.gov','www.si.edu','www.bfi.org.uk'),
 }
 QUESTION_TYPES=(
@@ -218,6 +220,7 @@ CLASSES={
  'painting':'tablo','sculpture':'heykel','currency':'para birimi',
  'planet':'gezegen','dwarf planet':'cüce gezegen','natural satellite':'doğal uydu',
  'galaxy':'galaksi','star':'yıldız','comet':'kuyruklu yıldız','asteroid':'asteroit',
+ 'device':'cihaz','machine':'makine','instrument':'alet','computer':'bilgisayar','software':'yazılım',
  'metal':'metal','chemical element':'kimyasal element','mammal':'memeli',
  'bird':'kuş','insect':'böcek','vehicle':'araç','steam locomotive':'buharlı lokomotif',
 }
@@ -427,7 +430,7 @@ def topic_path_score(request,url):
     return 2 if slug==request.subject else 1 if _mentions(slug,request.subject) else 0
 
 
-def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages=MAX_PAGES,max_searches=MAX_SEARCHES,allow_partial=False,preferred_hosts=()):
+def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages=MAX_PAGES,max_searches=MAX_SEARCHES,allow_partial=False,preferred_hosts=(),observe_page=None):
     pair=request.kind.split('_',1)
     if len(pair)==2 and pair[0] in ('earlier','later','gap') and pair[1] in YEAR_FIELDS:
         if not _subject(request.subject) or not _subject(request.related) or request.subject==request.related:
@@ -436,6 +439,11 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
     max_pages=min(MAX_PAGES,max(0,max_pages));max_searches=min(MAX_SEARCHES,max(0,max_searches))
     if request.kind not in set(FIELDS)|{'overview','compare','why','mechanism'}:raise ValueError('invalid public research kind')
     if not _subject(request.subject) or (request.related and not _subject(request.related)):raise ValueError('invalid public research topic')
+    # Collect only from the same bounded, policy-approved page reads.
+    causal=None
+    if request.kind in ('why','mechanism'):
+        from .causal_research import Collector
+        causal=Collector(request,as_of)
     queries=plan(request)
     report=dict(searches=0,pages=0,attempts=[],candidates=[],discovery=[],queries=[q for q,_ in queries],subject=request.subject,property=request.kind)
     result=dict(ok=False,eagle_direct=True,web_search=False,teacher_mode='serve',
@@ -464,15 +472,20 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
         else:
             # Don't shop for agreement after a conflict, and don't spend
             # further network time if the ordinary queries already agreed.
-            if request.kind not in FIELDS or reconcile(rows)[0]!='insufficient':break
+            state=reconcile(rows)[0]
+            enrich=observe_page is not None and request.kind=='definition' and state=='corroborated' and qi==len(queries)
+            if request.kind not in FIELDS and causal is None:break
+            if causal is not None and causal.resolved():break
+            if state!='insufficient' and not enrich:break
             exhausted={g for g,n in groups.items() if n>=MAX_PER_PUBLISHER}
             supported={r['group'] for r in rows if r['positive']}
+            if causal is not None:supported.update(causal.supported_groups())
             host=reserve_host(request,exhausted|supported|reserves,preferred_hosts)
             if not host:break
             reserve_group=PUBLISHERS[host];reserves.add(reserve_group)
             # Use an introductory query for an acronym when a publisher's
             # preliminary page did not supply the expansion.
-            focus=(request.label or request.subject)+' introduction' if request.kind=='acronym' else queries[1][0]
+            focus=(request.label or request.subject)+' overview characteristics history' if enrich else (request.label or request.subject)+' introduction' if request.kind=='acronym' else queries[1][0]
             query=focus+' site:'+host;locale='en-US'
             report['queries'].append(query)
 
@@ -502,6 +515,10 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
             except Exception:continue
             if not isinstance(html,str) or not html.strip():continue
             item['status']='no_relevant_passage'
+            if causal is not None:
+                causal.page(url,group,excerpts)
+            if observe_page is not None:
+                observe_page(url,group,excerpts)
             found_values=set();is_relevant=False;quote=None
             for passage in excerpts:
                 if relevant(request,passage):
@@ -553,7 +570,7 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
     if status=='conflict':
         return finish(status,'Yayıncıların belirttiği değerler uyuşmuyor. '+request.subject+' için kesin bir sonuç vermiyorum.')
     candidates=report['candidates']
-    if allow_partial:
+    if allow_partial and request.kind in FIELDS:
         # Preserve at most one directly attributed fact/excerpt. No search
         # snippet, unverifiable paraphrase or conflicting typed value votes.
         positive=next((r for r in rows if r['positive']),None)
@@ -574,7 +591,8 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
     if request.kind not in FIELDS or request.kind=='definition':line+=' Bu açık uçlu konuda kaynakları karşılaştırarak kesin bir açıklama oluşturmayı henüz doğrulayamıyorum.'
     else:line+=' Aynı olguyu iki farklı yayıncıdan doğrulayamadım.'
     line+=f' {report["searches"]} arama, {report["pages"]} sayfa denendi.'
-    return finish('insufficient',line)
+    result=finish('insufficient',line)
+    return causal.apply(result) if causal is not None else result
 
 
 def run_pair(request,operation,field,*,as_of,web_enabled,searcher,fetch,budget):
