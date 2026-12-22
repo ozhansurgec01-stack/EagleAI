@@ -5,7 +5,7 @@ public final class ConversationUiPolicyTest {
         for (String q:new String[]{"Bugün çok yoruldum, biraz sohbet edelim.","İlk sorum neydi?","Satürn hakkında bilgi","Peki halkaları neden oluşuyor?","Fotoğrafçılık nedir?"})
             check(!ConversationUiPolicy.explicitImages(q));
         for (String q:new String[]{"NASA'nın gerçek fotoğraflarını göster.","Plüton hakkında görsellerle anlat","Eyfel Kulesi resmini paylaş"})
-            check(ConversationUiPolicy.explicitImages(q));
+            if (!ConversationUiPolicy.explicitImages(q)) throw new AssertionError(q);
         check(!ConversationUiPolicy.calculationText("Açıklama mı, hesaplama mı, araştırma mı?"));
         check(ConversationUiPolicy.calculationText("Hesaplama sonucu: 495"));
     }

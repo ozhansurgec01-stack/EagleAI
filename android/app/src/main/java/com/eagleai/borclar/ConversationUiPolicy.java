@@ -5,7 +5,7 @@ final class ConversationUiPolicy {
     static boolean explicitImages(String question) {
         if (question == null) return false;
         String q=ProfileMemory.norm(question);
-        return q.matches("(?s).*\\b(?:gorsel\\w*|fotograf\\w*|resim\\w*)\\s+(?:(?:da|de|lutfen)\\s+)?(?:goster\\w*|paylas\\w*|ekle\\w*|bul\\w*)\\b.*")
+        return q.matches("(?s).*\\b(?:gorsel\\w*|fotograf\\w*|resim\\w*|resm\\w*)\\s+(?:(?:da|de|lutfen)\\s+)?(?:goster\\w*|paylas\\w*|ekle\\w*|bul\\w*)\\b.*")
             || q.matches("(?s).*\\b(?:gorsellerle|fotograflarla|resimlerle)\\s+(?:birlikte\\s+)?(?:anlat\\w*|acikla\\w*|tanit\\w*)\\b.*");
     }
     static boolean calculationText(String text) {
