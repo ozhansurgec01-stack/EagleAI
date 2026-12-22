@@ -87,7 +87,7 @@ def _rank(candidate, queries):
     return max(map(score,groups),default=0)
 
 
-def discovery_candidates(rows, queries, limit=12):
+def discovery_candidates(rows, queries, limit=12, url_policy=None):
     """Rank discovery metadata, never use it as factual evidence."""
     import base64
     from urllib.parse import parse_qs
@@ -117,6 +117,8 @@ def discovery_candidates(rows, queries, limit=12):
             except ValueError:
                 pass
         except (ValueError, UnicodeError):
+            continue
+        if url_policy is not None and not url_policy(url):
             continue
         candidate = dict(row, url=url, _eagle_deep_candidate=True)
         if url not in unique or _rank(candidate, queries) > _rank(unique[url], queries):
@@ -340,7 +342,7 @@ def _metadata_relevant(row, queries):
     return False
 
 
-def search_web(topic, variants, limit=12, locale_override=None):
+def search_web(topic, variants, limit=12, locale_override=None, url_policy=None):
     queries = list(dict.fromkeys([topic]+list(variants)))[:4]
     jobs = []
     for q in queries:
@@ -351,7 +353,11 @@ def search_web(topic, variants, limit=12, locale_override=None):
     def run(job):
         try:
             rows = _search_rows(*job)
-            good = [r for r in rows if _metadata_relevant(r,queries)]
+            # For bounded publisher research, metadata is not an evidence
+            # gate. Search titles often omit the query's property or are
+            # in a different language. Filter approved URLs before ranking
+            # and truncation; fetched article text must still match exactly.
+            good = rows if url_policy is not None else [r for r in rows if _metadata_relevant(r,queries)]
             print('ANLATI SAGLAYICI KALITE:',job[0],len(good),'/',len(rows),flush=True)
             return good
         except Exception as exc:
@@ -359,4 +365,4 @@ def search_web(topic, variants, limit=12, locale_override=None):
             return []
     with ThreadPoolExecutor(max_workers=8) as pool:
         groups = list(pool.map(run,jobs))
-    return discovery_candidates([r for g in groups for r in g],queries,limit)
+    return discovery_candidates([r for g in groups for r in g],queries,limit,url_policy=url_policy)

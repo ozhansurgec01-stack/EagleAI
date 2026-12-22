@@ -11,6 +11,49 @@ class TeacherApi(unittest.TestCase):
         from eagle_api import app
         cls.app=app
 
+    def test_lesson65_open_research_context_real_route(self):
+        from eagle_teacher import open_research, research_presentation
+        a='https://www.britannica.com/topic/example'
+        b='https://www.si.edu/example'
+        pages={a:'<p>Example Tower is a tower.</p><p>Example Tower is 75 meters tall.</p>',
+               b:'<p>Example Tower has a height of 75 metres.</p>'}
+        history=[{'role':'user','text':'Example Tower hakkında bilgi ver.'},
+                 {'role':'model','text':'Untrusted answer: 999 metres.'}]
+        for mode in ('off','serve'):
+            with self.subTest(mode=mode), patch.dict(os.environ,{'EAGLE_TEACHER_MODE':mode}), \
+                 patch.object(open_research,'existing_search',return_value=[{'url':a},{'url':b}]), \
+                 patch.object(open_research,'fetch_html',side_effect=lambda url,**kw:pages[url]), \
+                 patch.object(research_presentation,'exact_encyclopedia',return_value=[]):
+                with self.app.test_client() as client:
+                    z=client.post('/api/sohbet',json={'message':'Peki yüksekliği?','history':history,'defer_images':True}).get_json()
+                    self.assertTrue(z['ok'],z)
+                    self.assertEqual(z['reasoning_version'],'lesson65',z)
+                    self.assertEqual(z['research_topic'],'Example Tower')
+                    self.assertEqual(z['research_focus'],'height_m')
+                    self.assertEqual(z['research_claims'][0]['value'],75)
+                    self.assertEqual(z['teacher_self_review']['status'],'passed')
+                    self.assertNotIn('999',z['answer'])
+                    self.assertFalse(z.get('images_pending',False))
+    def test_lesson61_exact_turkish_apk_question(self):
+        from eagle_teacher import open_research, research_presentation
+        a='https://www.britannica.com/topic/example'
+        b='https://www.si.edu/example'
+        pages={a:'<p>Eiffel Tower is a tower in Paris.</p><p>Eiffel Tower was built in 1910.</p>',
+               b:'<p>Eiffel Tower is a historical tower.</p>'}
+        # Simulated pages exercise discovery; year not asserted as real fact.
+        hints=[{'url':'https://tr.wikipedia.org/?curid=42','text':'','passages':[],
+                'english_title':'Eiffel Tower','topic_aliases':['Eyfel Kulesi','Eiffel Tower'],'publisher_links':[]}]
+        with patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'off'}), \
+             patch.object(open_research,'existing_search',side_effect=lambda q,l:[{'url':u} for u in pages] if 'Eiffel Tower' in q else []) as search, \
+             patch.object(open_research,'fetch_html',side_effect=lambda url,**kw:pages[url]), \
+             patch.object(research_presentation,'exact_encyclopedia',return_value=hints) as wiki:
+            with self.app.test_client() as client:
+                z=client.post('/api/sohbet',json={'message':'Eyfel Kulesi hakkında detaylı bilgi ver.','defer_images':True}).get_json()
+                self.assertTrue(z['ok'],z); self.assertEqual(z['research_topic'],'Eyfel Kulesi')
+                self.assertEqual(z['teacher_self_review']['status'],'passed')
+                self.assertIn('Eiffel Tower',search.call_args_list[1].args[0])
+                wiki.assert_called_once_with('Eyfel Kulesi')
+
     def test_lesson59_styled_mechanism_real_route(self):
         from eagle_teacher import open_research
         a='https://www.britannica.com/topic/example'
@@ -39,6 +82,7 @@ class TeacherApi(unittest.TestCase):
         with patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'off'}), \
              patch.object(open_research,'existing_search',return_value=[{'url':a},{'url':b}]), \
              patch.object(open_research,'fetch_html',side_effect=lambda url,**kw:pages[url]), \
+             patch('eagle_teacher.research_presentation.exact_encyclopedia',return_value=[]), \
              patch('eagle_api._eagle_yer_gorsellerini_guvenli_getir',side_effect=AssertionError('no image requested')):
             with self.app.test_client() as client:
                 z=client.post('/api/sohbet',json={'message':'Example Gallery hakkında detaylı bilgi ver','defer_images':True}).get_json()

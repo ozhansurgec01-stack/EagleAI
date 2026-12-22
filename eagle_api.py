@@ -14145,6 +14145,16 @@ def sohbet():
         except Exception as teacher_error:
             print(f"[EagleTeacher] {type(teacher_error).__name__}", flush=True)
 
+    # Lesson 65: bounded public-topic follow-ups. Local reasoning and the
+    # established exact count routes remain ahead of this read-only route.
+    if not file_base64 and mesaj:
+        from eagle_teacher import research_context, research_presentation
+        from eagle_teacher.integration import current_day
+        context_reply = research_context.answer(mesaj, data.get("history", []),
+            as_of=current_day(), encyclopedia=research_presentation.exact_encyclopedia)
+        if context_reply is not None:
+            return jsonify(context_reply)
+
     # Lesson 52: explicitly requested country introductions must not fall
     # into a generic definition or story route. Only known country aliases,
     # no private/action requests and no attachment or memory writes.

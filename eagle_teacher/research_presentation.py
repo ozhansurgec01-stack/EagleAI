@@ -4,7 +4,7 @@ No private query forwarding, action dispatch, generated images or memory writes.
 An image request is independent of the success of text research.
 """
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from . import open_research as research
 from .astronomy_images import public_alias
 from .classifier import norm
@@ -103,12 +103,29 @@ def readable_excerpt(topic,text):
 
 def answer(plan, *, as_of, web_enabled=True, searcher=None, fetch=None, encyclopedia=None):
     from .multi_fact import Collector
-    collector=Collector(plan.request,as_of) if plan.request.kind=='definition' else None
+    collector=Collector(plan.request,as_of,detailed=plan.style in ('ayrintili olarak','detayli olarak','detayli bir sekilde','ayrintili bir sekilde')) if plan.request.kind=='definition' else None
+    # Resolve the exact public title at most once, only when needed.
+    # The English interlanguage title is discovery metadata, not a vote.
+    wiki_rows=None
+    def encyclopedia_rows():
+        nonlocal wiki_rows
+        if wiki_rows is None:
+            try:wiki_rows=encyclopedia(plan.topic) if encyclopedia else []
+            except Exception:wiki_rows=[]
+            if not isinstance(wiki_rows,list):wiki_rows=[]
+        return wiki_rows
+    def resolve_alias():
+        hint=public_discovery_hint(plan.topic,encyclopedia_rows())
+        if collector and hint.get('label'):
+            collector.request=replace(collector.request,alternate_label=hint['label'])
+        return hint
     result=research.run(plan.request,as_of=as_of,web_enabled=web_enabled,
                         searcher=searcher,fetch=fetch,allow_partial=True,
                         preferred_hosts=('science.nasa.gov','www.esa.int') if public_alias(plan.topic) else (),
                         budget=14 if plan.style or plan.image_provider else 22,
-                        observe_page=collector.page if collector else None)
+                        observe_page=collector.page if collector else None,
+                        focus_state=collector.focus_state if collector and plan.request.focus else None,
+                        resolve_alias=resolve_alias if encyclopedia and not public_alias(plan.topic) and plan.request.kind in ('definition','mechanism') else None)
     if collector:
         result=collector.apply(result,plan.topic)
     # An independently queried exact-title encyclopedia can still supply a
@@ -117,24 +134,21 @@ def answer(plan, *, as_of, web_enabled=True, searcher=None, fetch=None, encyclop
     report=result['teacher_open_research']
     if (encyclopedia and web_enabled and plan.request.kind=='definition'
             and (report['status']=='insufficient' or
-                 (report['status']=='partial' and not result.get('research_claims')))):
+                 (report['status']=='partial' and (plan.style or not result.get('research_claims'))))):
         report['direct_encyclopedia_attempted']=True
-        try:
-            rows=encyclopedia(plan.topic)
-        except Exception:
-            rows=[]
+        rows=encyclopedia_rows()
         for row in rows if isinstance(rows,list) else []:
             if not isinstance(row,dict):continue
             url=row.get('url','');text=row.get('text','')
             if not isinstance(url,str) or not isinstance(text,str):continue
             if not re.fullmatch(r'https://tr\.wikipedia\.org/\?curid=[1-9][0-9]*',url):continue
-            if not 15<=len(text)<=500 or research.BAD.search(norm(text)):continue
+            valid_text=15<=len(text)<=500 and not research.BAD.search(norm(text))
             if collector:
                 passages=row.get('passages')
                 if isinstance(passages,list):
                     collector.encyclopedia_page(plan.topic,url,passages)
-                collector.encyclopedia_page(plan.topic,url,[readable_excerpt(plan.topic,text)])
-            if report['status']!='insufficient':
+                if valid_text:collector.encyclopedia_page(plan.topic,url,[readable_excerpt(plan.topic,text)])
+            if report['status']!='insufficient' or not valid_text:
                 break
             display=readable_excerpt(plan.topic,text) if plan.style else text
             report['direct_encyclopedia_excerpt']=text
@@ -152,22 +166,30 @@ def answer(plan, *, as_of, web_enabled=True, searcher=None, fetch=None, encyclop
         result['answer']=plan.topic+result['answer'][len(plan.request.label):]
     result.update(reasoning_version='lesson59' if plan.request.kind in ('mechanism','why') else 'lesson56',research_topic=plan.topic,
                   presentation_requested={'images':plan.images})
-    if (plan.style and plan.request.kind=='definition'
-            and result.get('verification_status')=='two_publisher_typed_agreement'
-            and isinstance(report.get('value'),str)):
-        # Render the already corroborated class, not a new guessed fact.
-        prefix=plan.topic+' — temel türü: '+report['value']+'.'
-        if result['answer'].startswith(prefix):
-            result['answer']=plan.topic+', '+report['value']+' olarak sınıflandırılır.'+result['answer'][len(prefix):]
-    if plan.style and collector and result.get('verification_status')=='source_reported_unverified':
-        rows=collector.rows.get('definition',[])
-        status,value,selected=research.reconcile(rows)
-        if status=='insufficient':
-            first=next((x for x in rows if x['positive']),None)
+    # Natural wording is the default, not an opt-in style. Never rewrite
+    # audited multi-claim bodies or modify extracted source quotations.
+    if collector and not result.get('research_claims'):
+        from .narrative import nominal
+        confidence=result.get('verification_status')
+        if confidence=='two_publisher_typed_agreement' and isinstance(report.get('value'),str):
+            value=report['value']
+            prefix=plan.topic+' — temel türü: '+value+'.'
+            if result['answer'].startswith(prefix):
+                result['answer']=plan.topic+' bir '+nominal(value)+'.'+result['answer'][len(prefix):]
+        elif confidence=='source_reported_unverified':
+            first=next((x for x in collector.rows.get('definition',[]) if x['positive']),None)
             if first:
                 prefix=plan.topic+' — temel türü: '+str(first['display'])+'.'
                 if result['answer'].startswith(prefix):
-                    result['answer']=plan.topic+', '+str(first['display'])+' olarak sınıflandırılıyor.'+result['answer'][len(prefix):]
+                    result['answer']=(plan.topic+' bir '+nominal(str(first['display']))+'.'
+                                      +result['answer'][len(prefix):])
+    if (report.get('status')=='insufficient' and report.get('searches',0)>0
+            and not report.get('candidates') and result['answer'].startswith('Bu araştırmada')):
+        # The exact search/page counts remain in structured diagnostics;
+        # the conversation need not speak a machine log to the user.
+        line='Araştırdım ama konuyu açıklayabileceğim güvenilir bir kaynak metnine ulaşamadım. Doğrulayamadığım bilgileri gerçekmiş gibi anlatmak istemiyorum.'
+        result.update(answer=line,error=line)
+    if plan.request.focus:result['research_focus']=plan.request.focus
     if plan.image_provider:
         result['image_provider_requested']=plan.image_provider
     if plan.style:
@@ -175,16 +197,44 @@ def answer(plan, *, as_of, web_enabled=True, searcher=None, fetch=None, encyclop
     return result
 
 
+def public_discovery_hint(topic,rows=None):
+    """Only exact-title adapter data can propose a bilingual lookup or
+    official-link candidate. Every proposed page still needs a fresh read."""
+    if rows is None:rows=exact_encyclopedia(topic)
+    for row in rows if isinstance(rows,list) else []:
+        if not isinstance(row,dict) or not re.fullmatch(r'https://tr\.wikipedia\.org/\?curid=[1-9][0-9]*',str(row.get('url',''))):continue
+        alias=row.get('english_title')
+        aliases=row.get('topic_aliases')
+        if not isinstance(aliases,list) or norm(topic) not in {norm(x) for x in aliases if isinstance(x,str)}:continue
+        if not isinstance(alias,str) or not research._subject(norm(alias)) or norm(alias)==norm(topic):alias=''
+        links=row.get('publisher_links',[])
+        if not isinstance(links,list):links=[]
+        return {'label':alias,'links':[u for u in links[:30] if research.group_for(u)][:6]}
+    return {}
+
+
 def exact_encyclopedia(topic):
     from eagle_arastirma_v2 import _ansiklopedi_tek_sorgu, ansiklopedi_tanimi
     q=topic+' hakkında bilgi'
-    rows=_ansiklopedi_tek_sorgu(q)
+    rows=_ansiklopedi_tek_sorgu(q,include_links=True)
     result=[]
     for row in rows:
         text=ansiklopedi_tanimi(q,[row])
-        if text:
-            source=row.get('snippet','')
-            passages=[line.strip() for line in re.split(r'(?<=[.!?])\s+|[\r\n]+',source[:24000])
-                      if 10<=len(line.strip())<=400 and line.strip().endswith('.')]
-            result.append({'url':row['url'],'text':text,'passages':passages[:200]})
+        source=row.get('snippet','')
+        passages=[line.strip() for line in re.split(r'(?<=[.!?])\s+|[\r\n]+',source[:24000])
+                  if 10<=len(line.strip())<=400 and line.strip().endswith('.')]
+        if not text:
+            # A verified title/redirect can contain a factual introductory
+            # sentence without the narrow "is a" grammar. Quote at most one
+            # short subject-led sentence, never treat it as corroboration.
+            aliases=[norm(x) for x in row.get('topic_aliases',[]) if isinstance(x,str)]
+            candidate=next(iter(passages), '')
+            clean=norm(candidate)
+            if (15<=len(candidate)<=300 and any(re.match(re.escape(x)+r"(?:[ ,(]|$)",clean) for x in aliases if x)
+                    and not research.BAD.search(clean) and not research.UNCERTAIN.search(clean)
+                    and not re.search(r'[<>{}@]',candidate)):
+                text=candidate
+        result.append({'url':row['url'],'text':text,'passages':passages[:200],
+                       'english_title':row.get('english_title',''),'topic_aliases':row.get('topic_aliases',[]),
+                       'publisher_links':row.get('publisher_links',[])})
     return result

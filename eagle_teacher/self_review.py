@@ -4,6 +4,7 @@ This checks the actual collected evidence and response contract, not truth in
 the world. No new searches, model calls, persistence or confidence upgrades.
 """
 import re
+import json
 from dataclasses import replace
 from urllib.parse import urlsplit
 from . import open_research as r
@@ -12,14 +13,13 @@ from .evidence_matching import select_evidence
 AGREEMENT='two_publisher_typed_agreement'
 PARTIAL='source_reported_unverified'
 WIKI=re.compile(r'https://tr\.wikipedia\.org/\?curid=[1-9][0-9]*')
-CITATION=re.compile(r'\[(\d+(?:, \d+)*)\]')
 
 
 def _block(result, reasons):
     line='Yanıtı göndermeden önce yaptığım kanıt denetiminde bir tutarsızlık buldum. Desteklenmeyen açıklamayı paylaşmadım.'
     result.update(ok=False, answer=line,error=line,teacher_failure_reason='open_self_review',
                   verification_status='unverified',research_status='teacher_open_research',research_sources=[])
-    for k in ('research_claims','research_causal_claims'):
+    for k in ('research_claims','research_causal_claims','research_inferences'):
         result.pop(k,None)
     report=result['teacher_open_research']
     report['status']='self_review_failed'
@@ -44,13 +44,19 @@ def review(result,records,request,as_of,*,topic=None,causal=False):
 
 
 def _review(result,records,request,as_of,topic,causal,key):
-    from . import multi_fact, causal_research
+    from . import multi_fact, causal_research, narrative, derived_research
     issues=[]
     claims=result[key]; sources=result['research_sources']; report=result['teacher_open_research']
-    if result['ok'] is not True or not isinstance(claims,list) or not 1<=len(claims)<=(4 if causal else 5) or not isinstance(sources,list):
+    if result['ok'] is not True or not isinstance(claims,list) or not 1<=len(claims)<=(4 if causal else multi_fact.MAX_CLAIMS) or not isinstance(sources,list):
         return _block(result,['candidate_shape'])
-    if (not causal and len(claims)<2) or report.get('status') not in ('partial','corroborated'):
+    focus=request.focus if not causal else ''
+    if report.get('status') not in ('partial','corroborated'):
         issues.append('candidate_shape')
+    if not causal:
+        if focus:
+            if len(claims)!=1 or claims[0].get('property')!=focus or report.get('property')!=focus or report.get('value')!=claims[0].get('value'):
+                issues.append('focus_scope')
+        elif len(claims)<2:issues.append('candidate_shape')
     if len(sources)>7:
         return _block(result,['source_limit'])
     # Source IDs must form one unambiguous catalogue. Validate the exact
@@ -119,16 +125,14 @@ def _review(result,records,request,as_of,topic,causal,key):
         else:issues.append('unknown_verification')
         # Build the line again from evidence; no free prose additions or
         # altered display values may pass as supported facts.
-        suffix=' ['+', '.join(map(str,refs))+']'
         if causal:
-            caption={'operation':'Çalışma biçimi','explicit_effect':'Kaynağın açıkça bağladığı sonuç','reason':'Belirtilen neden'}[slot[0]]
-            attribution='İki yayıncıda uyuşan ifade' if status==AGREEMENT else lookup[refs[0]]['title']+' kaynağında bildirilen ifade'
-            options={caption+' ('+attribution+'): “'+' → '.join(r._original_phrase(x['passage'],p) for p in value.split(' -> '))+'”'+suffix for x in selected if x['url']==lookup[refs[0]]['url']}
+            render_status='corroborated' if status==AGREEMENT else 'partial'
+            options={causal_research.render_line(request,slot[0],value,render_status,x,refs)
+                     for x in selected if x['url']==lookup[refs[0]]['url']}
         else:
             display=c['display']
             if not any(x['display']==display for x in selected if x['url']==lookup[refs[0]]['url']):issues.append('display_mismatch')
-            prefix='' if status==AGREEMENT else lookup[refs[0]]['title']+' kaynağına göre: '
-            options={prefix+multi_fact.render(topic,slot,display,first=not expected_lines)+suffix}
+            options=set()
         expected_lines.append(options)
     if used!=set(lookup):issues.append('unused_source')
     if causal:
@@ -144,6 +148,7 @@ def _review(result,records,request,as_of,topic,causal,key):
     # disclosure. Anything extra is rejected rather than silently repaired.
     body,sep,note=result['answer'].partition('\n\n')
     if causal:
+        if 'research_inferences' in result:issues.append('unexpected_inferences')
         label=request.label or request.subject
         if request.kind=='why':label+=' — '+(request.related_label or request.related)
         prefix=label+' — kaynaklara dayalı açıklama:\n'
@@ -155,21 +160,23 @@ def _review(result,records,request,as_of,topic,causal,key):
         if report.get('causal_conflict_count')!=conflicts:issues.append('conflict_count_mismatch')
         if conflicts:expected_note+=' Çelişen ilişkileri ve onlara bağlı sonuçları dışarıda bıraktım.'
     else:
-        parts=[];start=0
-        for m in CITATION.finditer(body):
-            parts.append(body[start:m.end()].strip());start=m.end()
-        if body[start:].strip():issues.append('answer_mismatch')
-        expected_note=('Her bilgi ayrı ayrı iki yayıncıdan karşılaştırıldı.' if verified else 'Tek yayıncıya dayanan bilgiler bağımsız doğrulanmadı; her bilginin kaynağı ayrı gösterildi.')
-        if 'definition' not in seen:expected_note+=' Temel türü belirleyemedim.'
         conflicts=[f for f in multi_fact.ORDER if len({x['value'] for x in validated.get(f,[]) if x['positive']})>1 or ({x['value'] for x in validated.get(f,[]) if x['positive']} & {x['value'] for x in validated.get(f,[]) if not x['positive']})]
         if report.get('synthesis_conflicts')!=conflicts:issues.append('conflict_count_mismatch')
-        if conflicts:expected_note+=' Çelişen alanlar dışarıda bırakıldı: '+', '.join(multi_fact.LABELS[f] for f in conflicts)+'.'
         if 'definition' in conflicts:issues.append('contradicted_definition')
-    if not sep or note!=expected_note or len(parts)!=len(expected_lines) or any(part not in options for part,options in zip(parts,expected_lines)):
+        # Recompose only after independently validating every value, source
+        # ID and evidence class. A shared citation cannot lend support to
+        # another claim with differing evidence.
+        if not issues:
+            expected=derived_research.derive(claims,conflicts)
+            if json.dumps(result.get('research_inferences',[]),sort_keys=True)!=json.dumps(expected,sort_keys=True):
+                issues.append('derived_inference_mismatch')
+            if result['answer']!=narrative.compose(topic,claims,sources,conflicts,multi_fact.LABELS,focus=focus):
+                issues.append('answer_mismatch')
+    if causal and (not sep or note!=expected_note or len(parts)!=len(expected_lines) or any(part not in options for part,options in zip(parts,expected_lines))):
         issues.append('answer_mismatch')
     count_key='causal_claim_count' if causal else 'synthesis_claim_count'
     if report.get(count_key)!=len(claims):issues.append('claim_count_mismatch')
     if issues:return _block(result,issues)
     result['teacher_self_review']={'version':'lesson60','status':'passed','checked_claims':len(claims),
-                                   'checked_sources':len(sources),'scope':'evidence_and_response_consistency'}
+                                   'checked_sources':len(sources),'checked_inferences':len(result.get('research_inferences',[])),'scope':'evidence_and_response_consistency'}
     return result

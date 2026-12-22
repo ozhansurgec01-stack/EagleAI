@@ -177,7 +177,11 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
         if public is not None:
             day=current_day() if as_of is None else as_of
             enabled=os.getenv('EAGLE_TEACHER_WEB','0')=='1' if web_enabled is None else web_enabled is True
-            return open_research.run(public,as_of=day,web_enabled=enabled)
+            resolver=None
+            if enabled and public.kind in ('definition','mechanism'):
+                from .research_presentation import public_discovery_hint
+                resolver=lambda:public_discovery_hint(public.label or public.subject)
+            return open_research.run(public,as_of=day,web_enabled=enabled,resolve_alias=resolver)
     context=_first_planet(message,history)
     if context is not None:return context if mode=='serve' else None
     original_message=message
