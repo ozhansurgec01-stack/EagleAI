@@ -11,6 +11,25 @@ class TeacherApi(unittest.TestCase):
         from eagle_api import app
         cls.app=app
 
+    def test_lesson58_synthesis_real_route_without_gallery(self):
+        from eagle_teacher import open_research
+        a='https://www.britannica.com/topic/example'
+        b='https://www.loc.gov/exhibits/example'
+        pages={a:'<p>Example Gallery is a museum.</p><p>Example Gallery was founded in 1920.</p>',
+               b:'<p>Example Gallery is a public museum.</p><p>Example Gallery was established in 1920.</p><p>Example Gallery is located in London.</p>'}
+        with patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'off'}), \
+             patch.object(open_research,'existing_search',return_value=[{'url':a},{'url':b}]), \
+             patch.object(open_research,'fetch_html',side_effect=lambda url,**kw:pages[url]), \
+             patch('eagle_api._eagle_yer_gorsellerini_guvenli_getir',side_effect=AssertionError('no image requested')):
+            with self.app.test_client() as client:
+                z=client.post('/api/sohbet',json={'message':'Example Gallery hakkında detaylı bilgi ver','defer_images':True}).get_json()
+                self.assertTrue(z['ok'],z)
+                self.assertFalse(z['presentation_requested']['images'])
+                self.assertFalse(z.get('images_pending',False))
+                self.assertEqual(z['verification_status'],'mixed_claim_evidence')
+                self.assertEqual({x['property'] for x in z['research_claims']},{'definition','founded','location'})
+                self.assertIn('1920',z['answer'])
+
     def test_lesson57_exact_apk_question_and_nasa_only_gallery(self):
         from eagle_teacher import open_research, research_presentation, astronomy_images
         q="Plüton nasıl bir gök cismidir? Bana doğal bir dille anlat ve NASA'nın gerçek fotoğraflarını göster."

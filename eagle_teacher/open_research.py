@@ -218,6 +218,7 @@ CLASSES={
  'painting':'tablo','sculpture':'heykel','currency':'para birimi',
  'planet':'gezegen','dwarf planet':'cüce gezegen','natural satellite':'doğal uydu',
  'galaxy':'galaksi','star':'yıldız','comet':'kuyruklu yıldız','asteroid':'asteroit',
+ 'device':'cihaz','machine':'makine','instrument':'alet','computer':'bilgisayar','software':'yazılım',
  'metal':'metal','chemical element':'kimyasal element','mammal':'memeli',
  'bird':'kuş','insect':'böcek','vehicle':'araç','steam locomotive':'buharlı lokomotif',
 }
@@ -427,7 +428,7 @@ def topic_path_score(request,url):
     return 2 if slug==request.subject else 1 if _mentions(slug,request.subject) else 0
 
 
-def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages=MAX_PAGES,max_searches=MAX_SEARCHES,allow_partial=False,preferred_hosts=()):
+def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages=MAX_PAGES,max_searches=MAX_SEARCHES,allow_partial=False,preferred_hosts=(),observe_page=None):
     pair=request.kind.split('_',1)
     if len(pair)==2 and pair[0] in ('earlier','later','gap') and pair[1] in YEAR_FIELDS:
         if not _subject(request.subject) or not _subject(request.related) or request.subject==request.related:
@@ -464,7 +465,9 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
         else:
             # Don't shop for agreement after a conflict, and don't spend
             # further network time if the ordinary queries already agreed.
-            if request.kind not in FIELDS or reconcile(rows)[0]!='insufficient':break
+            state=reconcile(rows)[0]
+            enrich=observe_page is not None and request.kind=='definition' and state=='corroborated' and qi==len(queries)
+            if request.kind not in FIELDS or (state!='insufficient' and not enrich):break
             exhausted={g for g,n in groups.items() if n>=MAX_PER_PUBLISHER}
             supported={r['group'] for r in rows if r['positive']}
             host=reserve_host(request,exhausted|supported|reserves,preferred_hosts)
@@ -472,7 +475,7 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
             reserve_group=PUBLISHERS[host];reserves.add(reserve_group)
             # Use an introductory query for an acronym when a publisher's
             # preliminary page did not supply the expansion.
-            focus=(request.label or request.subject)+' introduction' if request.kind=='acronym' else queries[1][0]
+            focus=(request.label or request.subject)+' overview characteristics history' if enrich else (request.label or request.subject)+' introduction' if request.kind=='acronym' else queries[1][0]
             query=focus+' site:'+host;locale='en-US'
             report['queries'].append(query)
 
@@ -502,6 +505,8 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
             except Exception:continue
             if not isinstance(html,str) or not html.strip():continue
             item['status']='no_relevant_passage'
+            if observe_page is not None:
+                observe_page(url,group,excerpts)
             found_values=set();is_relevant=False;quote=None
             for passage in excerpts:
                 if relevant(request,passage):
