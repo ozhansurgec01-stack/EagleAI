@@ -19,13 +19,13 @@ PURPOSES={
 }
 ORDER=('definition','location','founded','opened','signed','published','released',
        'completed','discovered','invented','discoverer','orbit','moons','legs',
-       'wheels','strings','keys','height_m','built')+tuple('purpose:'+v for v in PURPOSES)
+       'wheels','strings','keys','height_m','built','material')+tuple('purpose:'+v for v in PURPOSES)
 LABELS=dict(definition='temel tür',location='bulunduğu yer',founded='kuruluş yılı',
             opened='açılış yılı',signed='imzalanma yılı',published='yayımlanma yılı',
             released='piyasaya çıkış yılı',completed='tamamlanma yılı',
             discovered='keşif yılı',invented='icat yılı',discoverer='keşfeden kişi',
             orbit='yörüngesinde bulunduğu cisim',moons='bildirilen uydu sayısı',
-            legs='bacak sayısı',wheels='tekerlek sayısı',strings='tel sayısı',keys='tuş sayısı',height_m='yükseklik (metre)',built='inşa yılı')
+            legs='bacak sayısı',wheels='tekerlek sayısı',strings='tel sayısı',keys='tuş sayısı',height_m='yükseklik (metre)',built='inşa yılı',material='yapı malzemesi')
 LABELS.update({'purpose:'+k:'kullanım amacı ('+v+')' for k,v in PURPOSES.items()})
 NUMBERS=dict(zip(('zero','one','two','three','four','five','six','seven','eight',
                   'nine','ten','eleven','twelve'),range(13)))
@@ -53,6 +53,9 @@ def _additional(request,passage,as_of):
     if r.UNCERTAIN.search(s):
         return []
     lead=r'(?:the )?'+re.escape(request.subject)
+    # Drop only a language-name/pronunciation parenthesis at the exact
+    # subject boundary; retain the untouched passage for source auditing.
+    s=re.sub(r'^('+lead+r') \((?:fransizca|ingilizce|almanca|italyanca|ispanyolca|latince|arapca|yunanca): [^()]{1,160}\),?',r'\1,',s,count=1)
     found=[]
     def add(field,value,display):
         found.append((field,value,display,not negative))
@@ -103,6 +106,24 @@ def _additional(request,passage,as_of):
     if m and not negative:
         place=_name(passage,m[1])
         if place:add('location',*place);add('definition',types[m[2]],types[m[2]])
+    # Encyclopedic Turkish nominal clauses: the complete subject-bound
+    # place and class are explicit even when the copula is omitted. Keep
+    # the vocabulary generic and bounded, reject all other modifiers.
+    type_pattern='|'.join(re.escape(x) for x in sorted(types,key=len,reverse=True))
+    place_pattern=r'[a-z]+(?:[ -][a-z]+){0,5}'
+    modifier=r'(?:insanlik|tarihi|tarih|sanat|kultur|bilim|teknoloji|ve|demir|celik|tas|ahsap|dogal|ulusal|uluslararasi|arkeoloji|etnografya)'
+    category=r'(?:bir )?(?P<mods>(?:'+modifier+r',? ){0,7})(?P<kind>'+type_pattern+r')(?:si|su)?(?:dir|dur|tir|tur)?'
+    compound=re.fullmatch(lead+r",? (?P<place>"+place_pattern+r")'(?:daki|deki|taki|teki) "+category,s)
+    if not compound:
+        compound=re.fullmatch(lead+r",? (?:"+place_pattern+r"'(?:nin|in|un|nun) )?(?P<place>"+place_pattern+r") (?:sehrinde|kentinde|ilinde|ilcesinde) bulunan "+category,s)
+    if compound and not negative:
+        place=_name(passage,compound['place'])
+        if place:
+            add('location',*place);add('definition',types[compound['kind']],types[compound['kind']])
+            materials={'demir':'demir','celik':'çelik','tas':'taş','ahsap':'ahşap'}
+            mods=compound['mods'].strip().split()
+            if len(mods)==1 and mods[0] in materials:
+                add('material',materials[mods[0]],materials[mods[0]])
     m=re.fullmatch(lead+r",? ([1-9][0-9]{2,3})(?: yilinda|'(?:da|de|ta|te)) (?:([a-z]+(?:[ -][a-z]+){1,5}) tarafindan )?(kesfedildi|kesfedilmistir|icat edildi|icat edilmistir)",s)
     if m and 100<=int(m[1])<=date.fromisoformat(as_of).year:
         add('discovered' if m[3].startswith('kesfedil') else 'invented',int(m[1]),int(m[1]))
@@ -241,13 +262,23 @@ def render(topic,field,value,first=False):
     # Ordinary language equivalents, not subject-to-answer knowledge.
     value={'Sun':'Güneş','Earth':'Dünya','Moon':'Ay','Kuiper Belt':'Kuiper Kuşağı'}.get(value,value)
     lead=topic+', ' if first else ''
-    if field=='definition':return f'{topic}, {value} olarak sınıflandırılır.'
+    if field=='definition':
+        # Turkish nominal predicate morphology; applies to class vocabulary,
+        # not subject facts or source-specific rewrites.
+        noun=str(value)
+        vowels=[c for c in noun.lower() if c in 'aeıioöuü']
+        harmony={'a':'ı','ı':'ı','e':'i','i':'i','o':'u','u':'u','ö':'ü','ü':'ü'}
+        suffix=('t' if noun[-1:].lower() in 'fstkçşhp' else 'd')+harmony.get(vowels[-1] if vowels else 'i','i')+'r'
+        return f'{topic} bir {noun}{suffix}.'
     if field=='location':return f'{topic} için belirtilen yer {value}.' if first else f'Bulunduğu yer {value}.'
     if field=='orbit':return f'{lead}{value} çevresinde yörüngede bulunur.'
     if field.startswith('purpose:'):return f'{lead}{str(value) if first else str(value).capitalize()} için kullanılır.'
     if field=='discoverer':return f'{lead}keşfeden kişi olarak {value} belirtiliyor.' if first else f'Keşfeden kişi olarak {value} belirtiliyor.'
     verbs={'founded':'kuruldu','opened':'açıldı','signed':'imzalandı','published':'yayımlandı',
            'released':'piyasaya çıktı','completed':'tamamlandı','discovered':'keşfedildi','invented':'icat edildi','built':'inşa edildi'}
+    if field=='material':
+        inflected={'demir':'demirden','çelik':'çelikten','taş':'taştan','ahşap':'ahşaptan'}.get(str(value))
+        return (f'{topic} ' if first else '')+((inflected.capitalize() if not first else inflected)+' yapılmıştır.' if inflected else f'Yapı malzemesi {value}.')
     if field=='height_m':return f'Yüksekliği {value} metre.' if not first else f'{topic} için bildirilen yükseklik {value} metre.'
     if field=='moons':return f'{topic} için {value} uydu bildiriliyor.' if first else f'{value} uydusu bulunuyor.'
     if field in verbs:return f'{lead}{value} yılında {verbs[field]}.'

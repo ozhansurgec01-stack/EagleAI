@@ -64,6 +64,39 @@ jobs:
       - name: Verify teacher Flask route and deterministic priority
         run: python -m unittest -v test_eagle_teacher_api test_lesson61_provider
 
+  live-lesson61:
+    name: Lesson 61 live public discovery
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -r requirements.txt
+      - name: Probe Turkish public topic discovery and audited synthesis (Lesson 61)
+        timeout-minutes: 2
+        run: |
+          python -u - <<'PYLIVE'
+          from eagle_api import app
+          from eagle_teacher.integration import current_day
+          from eagle_teacher.research_presentation import answer, parse, exact_encyclopedia
+          q="Eyfel Kulesi hakkında detaylı bilgi ver."
+          with app.test_client() as client:
+              z=client.post("/api/sohbet",json={"message":q,"defer_images":True}).get_json()
+              print("Lesson 61 APK:",z,flush=True)
+              assert z["ok"] and z["research_sources"],z
+              assert z["research_topic"]=="Eyfel Kulesi"
+              claims=z.get("research_claims",[])
+              assert len(claims)>=2 and z["teacher_self_review"]["status"]=="passed",z
+          q="Britanya Müzesi hakkında detaylı bilgi ver."
+          z=answer(parse(q),as_of=current_day(),encyclopedia=exact_encyclopedia)
+          print("Lesson 61 unseen topic:",z,flush=True)
+          assert z["ok"] and z["research_sources"],z
+          assert len(z.get("research_claims",[]))>=2 and z["teacher_self_review"]["status"]=="passed", "Unseen topic did not yield multiple audited facts"
+          PYLIVE
+
   live-research:
     name: Live research diagnostics
     runs-on: ubuntu-latest
@@ -298,30 +331,6 @@ jobs:
               else:
                   assert z["verification_status"]=="unverified" and not z["research_sources"]
           assert successful,"No fetched publisher passage admitted an explicit mechanism"
-          PYLIVE
-
-      - name: Probe Turkish public topic discovery and audited synthesis (Lesson 61)
-        if: always()
-        timeout-minutes: 2
-        run: |
-          python -u - <<'PYLIVE'
-          from eagle_api import app
-          from eagle_teacher.integration import current_day
-          from eagle_teacher.research_presentation import answer, parse, exact_encyclopedia
-          q="Eyfel Kulesi hakkında detaylı bilgi ver."
-          with app.test_client() as client:
-              z=client.post("/api/sohbet",json={"message":q,"defer_images":True}).get_json()
-              print("Lesson 61 APK:",z,flush=True)
-              assert z["ok"] and z["research_sources"],z
-              assert z["research_topic"]=="Eyfel Kulesi"
-              claims=z.get("research_claims",[])
-              if claims: assert z["teacher_self_review"]["status"]=="passed"
-              else: assert z["verification_status"] in ("source_reported_unverified","two_publisher_typed_agreement")
-          q="Britanya Müzesi hakkında detaylı bilgi ver."
-          z=answer(parse(q),as_of=current_day(),encyclopedia=exact_encyclopedia)
-          print("Lesson 61 unseen topic:",z,flush=True)
-          assert z["ok"] and z["research_sources"],z
-          assert len(z.get("research_claims",[]))>=2, "Unseen topic did not yield multiple audited facts"
           PYLIVE
 
       - name: Probe actual research and image providers without Gemini

@@ -90,6 +90,33 @@ class Lesson61(unittest.TestCase):
         z=p.answer(q,as_of=DAY,searcher=lambda q,l:[{'url':u} for u in pages] if 'Example Tower' in q else [],fetch=pages.get,encyclopedia=lambda t:reference(t,'Example Tower'))
         self.assertFalse(z['ok']);self.assertEqual(z['teacher_open_research']['status'],'conflict')
 
+    def test_live_nominal_clause_shapes_multiple_audited_claims(self):
+        # Observed live grammatical shapes with independent synthetic names.
+        examples=[
+            ('Örnek Yapı','Example Structure',
+             "Örnek Yapı (Fransızca: Exemple [egzɑ̃pl]), Paris'teki demir kule.",
+             {'definition':'kule','location':'paris','material':'demir'}),
+            ('Örnek Müze','Example Museum',
+             "Example Museum, İngiltere'nin Londra şehrinde bulunan bir insanlık tarihi, sanat ve kültür müzesidir.",
+             {'definition':'müze','location':'londra'})]
+        for topic,alias,excerpt,expected in examples:
+            row=reference(topic,alias,text=excerpt)
+            row[0]['passages']=[excerpt]
+            z=p.answer(p.parse(topic+' hakkında detaylı bilgi ver.'),as_of=DAY,
+                       searcher=lambda *x:[],encyclopedia=lambda t:row)
+            self.assertTrue(z['ok'],z);self.assertEqual(z['teacher_self_review']['status'],'passed')
+            self.assertEqual({c['property']:c['value'] for c in z['research_claims']},expected)
+            self.assertEqual(z['verification_status'],'mixed_claim_evidence')
+            self.assertEqual(len(z['research_sources']),1)
+
+    def test_nominal_compound_does_not_drop_qualification(self):
+        from eagle_teacher.multi_fact import facts
+        req=r.parse('Örnek Yapı nedir? Araştır.')
+        for line in ("Örnek Yapı, Paris'teki olası demir kule.",
+                     "Örnek Yapı, Paris'teki demir kule değildir.",
+                     "Örnek Yapı (not a tower), Paris'teki demir kule."):
+            self.assertEqual(facts(req,line,DAY),[],line)
+
     def test_no_external_lookup_with_disabled_web(self):
         q=p.parse('Örnek Kule hakkında detaylı bilgi ver.')
         z=p.answer(q,as_of=DAY,web_enabled=False,searcher=lambda *x:self.fail('network'),encyclopedia=lambda *x:self.fail('network'))
