@@ -444,6 +444,9 @@ def linked_candidates(request,url,html):
         if request.kind=='mechanism' and not anchored:
             from .causal_research import plural_subject
             anchored=any(plural_subject(subject) and _mentions(normalized,plural_subject(subject)) for subject in subjects)
+        if not anchored and request.kind in ('mechanism','why','possibility','conditional'):
+            from .adaptive_discovery import anchor
+            anchored=anchor(request,normalized)
         if not anchored or not re.search(r'\b(?:'+focus+r')\b',text):continue
         try:target=urljoin(url,href)
         except ValueError:continue
@@ -467,7 +470,7 @@ def topic_path_score(request,url):
     return 2 if slug==request.subject else 1 if _mentions(slug,request.subject) else 0
 
 
-def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages=MAX_PAGES,max_searches=MAX_SEARCHES,allow_partial=False,preferred_hosts=(),observe_page=None,resolve_alias=None,focus_state=None,focus_groups=None):
+def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages=MAX_PAGES,max_searches=MAX_SEARCHES,allow_partial=False,preferred_hosts=(),observe_page=None,resolve_alias=None,focus_state=None,focus_groups=None,discover_references=None):
     pair=request.kind.split('_',1)
     if len(pair)==2 and pair[0] in ('earlier','later','gap') and pair[1] in YEAR_FIELDS:
         if not _subject(request.subject) or not _subject(request.related) or request.subject==request.related:
@@ -481,7 +484,7 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
         if request.kind!='definition' or request.focus not in TERMS or focus_state is None:
             raise ValueError('invalid research focus')
     # Collect only from the same bounded, policy-approved page reads.
-    from . import research_recovery
+    from . import research_recovery, adaptive_discovery
     causal=None
     if request.kind in ('possibility','conditional'):
         from .hypothetical_research import POSSIBILITY, CONDITIONS
@@ -511,14 +514,16 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
         from .research_presentation import exact_encyclopedia, public_discovery_hint
         original_topic=request.label or request.subject
         resolve_alias=lambda:public_discovery_hint(original_topic,exact_encyclopedia(original_topic))
+    if discover_references is None and searcher is None and fetch is None and (causal is not None or request.focus):
+        discover_references=adaptive_discovery.reference_links
     searcher=searcher or existing_search
     fetch=fetch or (lambda url:fetch_html(url,group_for=group_for))
     deadline=time.monotonic()+budget;seen=set();groups=defaultdict(int);rows=[];queue=[]
     def capacity():return report['pages']<max_pages and time.monotonic()<deadline
-    reserves=set();alias_attempted=False;linked_priority=set()
+    reserves=set();alias_attempted=False;linked_priority=set();metadata_scores={};reference_attempted=False
     for qi in range(max_searches):
         if not capacity():break
-        reserve_group=None;linked_discovery=False
+        reserve_group=None;linked_discovery=False;reference_round=False
         # Try an exact bilingual title only when discovery/typed support
         # stalled, and keep it inside the same four web-search slots.
         if resolve_alias and not alias_attempted and qi>=1 and (report['pages']==0 or (qi>=2 and (reconcile(rows)[0]=='insufficient' or (focus_state and focus_state()=='insufficient')))):
@@ -542,6 +547,14 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
             if not capacity():break
         if qi<len(queries):
             query,locale=queries[qi]
+        elif discover_references and not reference_attempted and (causal is not None or request.focus) and not (causal and (causal.resolved() or causal.conflicted())) and (focus_state is None or focus_state()=='insufficient') and not (causal and causal.supported_groups()) and (not focus_groups or not focus_groups()):
+            # Change discovery channel rather than repeatedly requesting
+            # the same search index. This consumes one of the four slots.
+            reference_attempted=True;reference_round=True
+            query=(request.alternate_label or request.label or request.subject)+' [publisher references]'
+            locale='en-US'
+            report['queries'].append(query)
+            report['recovery_attempts'].append(dict(reason=research_recovery.gap(report,'insufficient'),strategy='publisher_reference_discovery',publisher=None))
         elif linked_discovery:
             # Follow policy-approved article links even when search engines
             # return no eligible result; still fetch/validate the real page.
@@ -565,7 +578,7 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
             if (causal is not None or request.focus) and reason=='direct_evidence_missing':
                 for attempt in report['attempts']:
                     group=attempt['publisher']
-                    if attempt['status'] in ('no_relevant_passage','topic_mention_only') and group not in exhausted|supported|reserves:
+                    if attempt['status'] in ('no_relevant_passage','topic_mention_only') and attempt.get('topic_anchor',True) and group not in exhausted|supported|reserves:
                         candidate=urlsplit(attempt['url']).hostname
                         if candidate in PUBLISHERS:
                             host=candidate;break
@@ -582,7 +595,8 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
             report['queries'].append(query)
 
         report['searches']+=1;result['web_search']=True
-        try:found=searcher(query,locale)
+        try:
+            found=[{'url':u,'reference':True} for u in discover_references(request)] if reference_round else searcher(query,locale)
         except Exception:found=[]
         valid=0;new_urls=set();returned=len(found) if isinstance(found,list) else 0
         if isinstance(found,list):
@@ -590,6 +604,8 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
                 url=item.get('url') if isinstance(item,dict) else None
                 if group_for(url) and (reserve_group is None or group_for(url)==reserve_group):
                     valid+=1
+                    metadata_scores[url]=max(metadata_scores.get(url,0),adaptive_discovery.score(request,url,item.get('title','') if isinstance(item.get('title',''),str) else ''))
+                    if reference_round:linked_priority.add(url)
                     if url not in seen:new_urls.add(url)
                     if url not in queue and url not in seen:queue.append(url)
         if reserve_group is not None:queue.sort(key=lambda u:(u in new_urls,topic_path_score(request,u)),reverse=True)
@@ -607,7 +623,7 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
                 supporting=causal.supported_groups() if causal is not None else (focus_groups() if focus_groups else set())
                 available=[u for u in available if groups.get(group_for(u),0)==0 or group_for(u) in supporting or u in linked_priority]
             if not available:break
-            url=min(available,key=lambda u:groups.get(group_for(u),0))
+            url=min(available,key=lambda u: (-(u in linked_priority),-bool(metadata_scores.get(u,0)),groups.get(group_for(u),0),-metadata_scores.get(u,0))) if (causal is not None or request.focus) else min(available,key=lambda u:groups.get(group_for(u),0))
             group=group_for(url);seen.add(url);groups[group]+=1;report['pages']+=1
             item=dict(url=url,publisher=group,status='unavailable')
             report['attempts'].append(item)
@@ -615,6 +631,7 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
             except Exception:continue
             if not isinstance(html,str) or not html.strip():continue
             item['status']='no_relevant_passage'
+            item['topic_anchor']=any(adaptive_discovery.anchor(request,p) for p in excerpts) if (causal is not None or request.focus) else True
             causal_evidence=0
             if causal is not None:
                 before=len(causal.seen)

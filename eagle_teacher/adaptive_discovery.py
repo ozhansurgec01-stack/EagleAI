@@ -1,0 +1,66 @@
+"""Lesson 69: discovery metadata guides retries, never certifies evidence."""
+import re
+from urllib.parse import urlsplit, unquote
+
+def anchor(request, text):
+    from .open_research import _identity, lookup_requests
+    value=_identity(text).replace("'",'')
+    for req in lookup_requests(request):
+        words=_identity(req.subject).split()
+        if not words:continue
+        last=words[-1]
+        # Inflection is permitted in discovery only, not claim extraction.
+        forms={last,last+'s'}
+        if last.endswith('s') and len(last)>3:forms.add(last[:-1])
+        if last.endswith('ies') and len(last)>4:forms.add(last[:-3]+'y')
+        if last.endswith('y') and len(last)>2:forms.add(last[:-1]+'ies')
+        start=r'\b'+r'\s+'.join(re.escape(w) for w in words[:-1])
+        if len(words)>1:start+=r'(?:\s+s)?\s+'
+        tail=r'(?:'+ '|'.join(map(re.escape,sorted(forms)))+r')'
+        if re.search(start+tail+r'\b',value):return True
+        if len(words)>1 and re.search(r'\b'+tail+r' of (?:the )?'+r'\s+'.join(map(re.escape,words[:-1]))+r'\b',value):return True
+    return False
+
+def score(request,url,title=''):
+    path=unquote(urlsplit(url).path)
+    return 2*int(anchor(request,title))+int(anchor(request,path))
+
+def link_score(request,url):
+    from .research_recovery import retry_phrase
+    from .open_research import _identity
+    path=_identity(unquote(urlsplit(url).path))
+    focus=_identity(retry_phrase(request,'','direct_evidence_missing'))
+    # Generic match to the requested predicate, not an answer catalogue.
+    words=set(focus.split())-set(_identity(request.alternate_label or request.label or request.subject).split())
+    return (int(anchor(request,path)),sum(any(p.startswith(w[:max(4,len(w)-2)]) for p in path.split()) for w in words if len(w)>3))
+
+def reference_links(request, *, get=None):
+    """Exact English encyclopedia title/redirect -> approved external URLs.
+    No encyclopedia statements, snippets, client URLs or new trust rules.
+    One bounded request; no redirect or continuation.
+    """
+    from .open_research import group_for,_subject,_clean
+    if get is None:
+        import requests
+        get=requests.get
+    title=request.alternate_label or request.label or request.subject
+    if not _subject(_clean(title)):return []
+    try:
+        response=get('https://en.wikipedia.org/w/api.php',params={
+            'action':'query','titles':title,'redirects':1,'prop':'pageprops|extlinks',
+            'ellimit':100,'format':'json','formatversion':2},
+            headers={'User-Agent':'EagleAI/2.0 (https://github.com/ozhansurgec01-stack/EagleAI)'},timeout=(2,4),allow_redirects=False)
+        if response.status_code!=200:return []
+        query=response.json().get('query',{})
+        allowed={_clean(title)}
+        for _ in range(5):
+            for row in query.get('normalized',[])+query.get('redirects',[]):
+                if _clean(row.get('from','')) in allowed:allowed.add(_clean(row.get('to','')))
+        links=[]
+        for page in query.get('pages',[])[:2]:
+            if page.get('missing') or 'disambiguation' in page.get('pageprops',{}) or _clean(page.get('title','')) not in allowed:continue
+            for row in page.get('extlinks',[])[:100]:
+                url=row.get('url') or row.get('*')
+                if group_for(url) and link_score(request,url)[0] and url not in links:links.append(url)
+        return sorted(links,key=lambda u:link_score(request,u),reverse=True)[:6]
+    except Exception:return []
