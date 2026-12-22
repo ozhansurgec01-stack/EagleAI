@@ -211,7 +211,7 @@ class Collector:
             report.update(status='conflict',synthesis_conflicts=conflicts)
             result.update(ok=False,answer=line,error=line,teacher_failure_reason='open_conflict',
                           verification_status='unverified',research_status='teacher_open_research',research_sources=[])
-            result.pop('research_claims',None);result.pop('teacher_self_review',None)
+            result.pop('research_claims',None);result.pop('research_inferences',None);result.pop('teacher_self_review',None)
             return result
         # Preserve Lesson 56 one-fact response and exact property routes.
         # If a supplementary field conflicts, explicitly note the omission.
@@ -242,10 +242,14 @@ class Collector:
                 source_ids=ids))
         all_verified=all(c[3]=='corroborated' for c in claims)
         from .narrative import compose
+        from .derived_research import derive
+        deductions=derive(structured,conflicts)
         result.update(ok=True,answer=compose(topic,structured,sources,conflicts,LABELS),research_sources=sources,
             research_status='teacher_open_typed_corroboration' if all_verified else 'partial',
             verification_status='two_publisher_typed_agreement' if all_verified else 'mixed_claim_evidence',
             research_claims=structured)
+        if deductions:result['research_inferences']=deductions
+        else:result.pop('research_inferences',None)
         result.pop('error',None);result.pop('teacher_failure_reason',None)
         report.update(status='corroborated' if all_verified else 'partial',
                       synthesis_claim_count=len(structured),synthesis_conflicts=conflicts)

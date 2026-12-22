@@ -1,10 +1,10 @@
 """Lesson 62: deterministic Turkish prose over already checked claim units.
 
 A sentence may share a citation only when every constituent has identical
-source IDs and verification status. No new factual predicates are generated.
+source IDs and verification status. Only explicitly calculated research deductions are separated from source claims.
 """
 from itertools import groupby
-from . import detail_facts
+from . import detail_facts, derived_research
 
 AGREEMENT = 'two_publisher_typed_agreement'
 NUMERAL_NOUNS = dict(moons='uydusu', legs='bacağı', wheels='tekerleği',
@@ -106,4 +106,7 @@ def compose(topic, claims, sources, conflicts, labels):
         note += ' Temel türünü belirleyemedim.'
     if conflicts:
         note += ' Kaynakların çeliştiği şu bilgileri dahil etmedim: ' + ', '.join(labels[f] for f in conflicts) + '.'
+    conclusions=derived_research.derive(claims,conflicts)
+    if conclusions:
+        lines.extend(derived_research.render(c) for c in conclusions)
     return ' '.join(lines) + '\n\n' + note

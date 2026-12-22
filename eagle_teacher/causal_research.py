@@ -42,6 +42,13 @@ def _extract_one(request, passage):
             if effect:
                 rows.append(('explicit_effect', action+' -> '+effect, not link.startswith('does not')))
             return rows
+        # Turkish same-sentence explicit outcome. The connector must be
+        # present; two unrelated sentences or a qualified effect never count.
+        action_forms=(r'((?:[a-z]+ )*[a-z]+(?:arak|erek))',r'('+PHRASE+r') (?:sayesinde|yoluyla)')
+        for form in action_forms:
+            m=re.fullmatch(lead+r',? '+form+r' (?:calisir|isler),? (?:bu da|bunun sonucunda) ('+PHRASE+r') yol (acar|acmaz)',s)
+            if m and not any(r.UNCERTAIN.search(x) or QUALIFIER.search(x) for x in (m[1],m[2])):
+                return [('operation',m[1],True),('explicit_effect',m[1]+' -> '+m[2],m[3]=='acar')]
         m = re.fullmatch(lead+r',? ('+PHRASE+r') (?:sayesinde|yoluyla) (calisir|isler|calismaz|islemez)', s)
         if not m:
             m = re.fullmatch(lead+r',? ((?:[a-z]+ )*[a-z]+(?:arak|erek)) (calisir|isler|calismaz|islemez)', s)
@@ -66,6 +73,30 @@ def _extract_one(request, passage):
         if m and not (r.UNCERTAIN.search(m[1]) or QUALIFIER.search(m[1])):
             return [('reason', m[1], False)]
     return []
+
+
+def render_line(request, relation, value, status, row, source_ids):
+    """Grounded, directional prose. Foreign phrases stay in source language."""
+    prefix='İki yayıncıya göre ' if status=='corroborated' else row['group']+' kaynağına göre '
+    parts=[r._original_phrase(row['passage'],p) for p in value.split(' -> ')]
+    passage=r._sentence(row['passage'])
+    if relation=='operation':
+        # Only reconstruct a Turkish verb form that the source itself uses.
+        # A noun ending in -arak alone is not enough to infer a gerund.
+        method=re.search(r'(?<![a-z])'+re.escape(value)+r' (?:(sayesinde|yoluyla) )?(?:calisir|isler)(?=,| |$)',passage)
+        if method and (method[1] or value.endswith(('arak','erek'))):
+            connector=' '+method[1] if method[1] else ''
+            line=prefix+(request.label or request.subject)+', '+parts[0]+connector+' çalışır.'
+        else:
+            line=prefix+'çalışma biçimi kaynak dilinde “'+parts[0]+'” olarak açıklanıyor.'
+    elif relation=='explicit_effect':
+        if re.search(r' (?:bu da|bunun sonucunda) '+re.escape(value.split(' -> ')[1])+r' yol acar$',passage):
+            line=prefix+'“'+parts[0]+'” biçimindeki çalışma “'+parts[1]+'” yol açıyor.'
+        else:
+            line=prefix+'“'+parts[0]+'” işlemi “'+parts[1]+'” sonucuna yol açıyor (kaynak dilindeki ifadeler).'
+    else:
+        line=prefix+'bu sonucun nedeni “'+parts[0]+'” olarak açıklanıyor.'
+    return line+' ['+', '.join(map(str,source_ids))+']'
 
 
 class Collector:
@@ -141,16 +172,7 @@ class Collector:
                         source_type='live_publisher_policy', independently_verified=False))
                 if ids[url] not in source_ids:
                     source_ids.append(ids[url])
-            # Preserve original phrasing and language rather than inventing
-            # a Turkish factual paraphrase. Only connective prose is generated.
-            caption = {'operation':'Çalışma biçimi', 'explicit_effect':'Kaynağın açıkça bağladığı sonuç',
-                       'reason':'Belirtilen neden'}[relation]
-            attribution = 'İki yayıncıda uyuşan ifade' if status=='corroborated' else rows[0]['group']+' kaynağında bildirilen ifade'
-            # Show only the accepted clause; a full compound quotation
-            # could leak a disputed effect into an otherwise accepted action.
-            parts = [r._original_phrase(rows[0]['passage'],part) for part in value.split(' -> ')]
-            display = ' → '.join(parts)
-            lines.append(f'{caption} ({attribution}): “{display}” ['+', '.join(map(str,source_ids))+']')
+            lines.append(render_line(self.request,relation,value,status,rows[0],source_ids))
             structured.append(dict(relation=relation, value=value, verification='two_publisher_typed_agreement' if status=='corroborated' else 'source_reported_unverified',source_ids=source_ids))
         verified = all(c[2]=='corroborated' for c in claims)
         note = ('Bu ifadeler ayrı ayrı iki yayıncıda uyuşuyor; tek veya kesin neden oldukları kanıtlanmış değildir.' if verified else

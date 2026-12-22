@@ -4,6 +4,7 @@ This checks the actual collected evidence and response contract, not truth in
 the world. No new searches, model calls, persistence or confidence upgrades.
 """
 import re
+import json
 from dataclasses import replace
 from urllib.parse import urlsplit
 from . import open_research as r
@@ -18,7 +19,7 @@ def _block(result, reasons):
     line='Yanıtı göndermeden önce yaptığım kanıt denetiminde bir tutarsızlık buldum. Desteklenmeyen açıklamayı paylaşmadım.'
     result.update(ok=False, answer=line,error=line,teacher_failure_reason='open_self_review',
                   verification_status='unverified',research_status='teacher_open_research',research_sources=[])
-    for k in ('research_claims','research_causal_claims'):
+    for k in ('research_claims','research_causal_claims','research_inferences'):
         result.pop(k,None)
     report=result['teacher_open_research']
     report['status']='self_review_failed'
@@ -43,7 +44,7 @@ def review(result,records,request,as_of,*,topic=None,causal=False):
 
 
 def _review(result,records,request,as_of,topic,causal,key):
-    from . import multi_fact, causal_research, narrative
+    from . import multi_fact, causal_research, narrative, derived_research
     issues=[]
     claims=result[key]; sources=result['research_sources']; report=result['teacher_open_research']
     if result['ok'] is not True or not isinstance(claims,list) or not 1<=len(claims)<=(4 if causal else multi_fact.MAX_CLAIMS) or not isinstance(sources,list):
@@ -118,11 +119,10 @@ def _review(result,records,request,as_of,topic,causal,key):
         else:issues.append('unknown_verification')
         # Build the line again from evidence; no free prose additions or
         # altered display values may pass as supported facts.
-        suffix=' ['+', '.join(map(str,refs))+']'
         if causal:
-            caption={'operation':'Çalışma biçimi','explicit_effect':'Kaynağın açıkça bağladığı sonuç','reason':'Belirtilen neden'}[slot[0]]
-            attribution='İki yayıncıda uyuşan ifade' if status==AGREEMENT else lookup[refs[0]]['title']+' kaynağında bildirilen ifade'
-            options={caption+' ('+attribution+'): “'+' → '.join(r._original_phrase(x['passage'],p) for p in value.split(' -> '))+'”'+suffix for x in selected if x['url']==lookup[refs[0]]['url']}
+            render_status='corroborated' if status==AGREEMENT else 'partial'
+            options={causal_research.render_line(request,slot[0],value,render_status,x,refs)
+                     for x in selected if x['url']==lookup[refs[0]]['url']}
         else:
             display=c['display']
             if not any(x['display']==display for x in selected if x['url']==lookup[refs[0]]['url']):issues.append('display_mismatch')
@@ -142,6 +142,7 @@ def _review(result,records,request,as_of,topic,causal,key):
     # disclosure. Anything extra is rejected rather than silently repaired.
     body,sep,note=result['answer'].partition('\n\n')
     if causal:
+        if 'research_inferences' in result:issues.append('unexpected_inferences')
         label=request.label or request.subject
         if request.kind=='why':label+=' — '+(request.related_label or request.related)
         prefix=label+' — kaynaklara dayalı açıklama:\n'
@@ -159,13 +160,17 @@ def _review(result,records,request,as_of,topic,causal,key):
         # Recompose only after independently validating every value, source
         # ID and evidence class. A shared citation cannot lend support to
         # another claim with differing evidence.
-        if not issues and result['answer']!=narrative.compose(topic,claims,sources,conflicts,multi_fact.LABELS):
-            issues.append('answer_mismatch')
+        if not issues:
+            expected=derived_research.derive(claims,conflicts)
+            if json.dumps(result.get('research_inferences',[]),sort_keys=True)!=json.dumps(expected,sort_keys=True):
+                issues.append('derived_inference_mismatch')
+            if result['answer']!=narrative.compose(topic,claims,sources,conflicts,multi_fact.LABELS):
+                issues.append('answer_mismatch')
     if causal and (not sep or note!=expected_note or len(parts)!=len(expected_lines) or any(part not in options for part,options in zip(parts,expected_lines))):
         issues.append('answer_mismatch')
     count_key='causal_claim_count' if causal else 'synthesis_claim_count'
     if report.get(count_key)!=len(claims):issues.append('claim_count_mismatch')
     if issues:return _block(result,issues)
     result['teacher_self_review']={'version':'lesson60','status':'passed','checked_claims':len(claims),
-                                   'checked_sources':len(sources),'scope':'evidence_and_response_consistency'}
+                                   'checked_sources':len(sources),'checked_inferences':len(result.get('research_inferences',[])),'scope':'evidence_and_response_consistency'}
     return result
