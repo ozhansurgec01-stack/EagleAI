@@ -21,9 +21,24 @@ def anchor(request, text):
         if len(words)>1 and re.search(r'\b'+tail+r' of (?:the )?'+r'\s+'.join(map(re.escape,words[:-1]))+r'\b',value):return True
     return False
 
+def loose_link_anchor(request,text):
+    # A title/URL may split a possessive topic with verbs (e.g. '... is
+    # losing its ...'). Require all topic terms in a bounded window.
+    # This matcher is NEVER called by factual extraction.
+    from .open_research import _identity,lookup_requests
+    tokens=_identity(text).split()
+    for req in lookup_requests(request):
+        terms=_identity(req.subject).split()
+        if not 2<=len(terms)<=9:continue
+        for i in range(len(tokens)):
+            window=tokens[i:i+len(terms)+5]
+            if all(t in window or t+'s' in window or (t.endswith('s') and len(t)>3 and t[:-1] in window) for t in terms):
+                return True
+    return False
+
 def score(request,url,title=''):
     path=unquote(urlsplit(url).path)
-    return 2*int(anchor(request,title))+int(anchor(request,path))
+    return 2*int(anchor(request,title) or loose_link_anchor(request,title))+int(anchor(request,path) or loose_link_anchor(request,path))
 
 def link_score(request,url):
     from .research_recovery import retry_phrase
@@ -32,7 +47,7 @@ def link_score(request,url):
     focus=_identity(retry_phrase(request,'','direct_evidence_missing'))
     # Generic match to the requested predicate, not an answer catalogue.
     words=set(focus.split())-set(_identity(request.alternate_label or request.label or request.subject).split())
-    return (int(anchor(request,path)),sum(any(p.startswith(w[:max(4,len(w)-2)]) for p in path.split()) for w in words if len(w)>3))
+    return (int(anchor(request,path) or loose_link_anchor(request,path)),sum(any(p.startswith(w[:max(4,len(w)-2)]) for p in path.split()) for w in words if len(w)>3))
 
 def reference_links(request, *, get=None):
     """Exact English encyclopedia title/redirect -> approved external URLs.

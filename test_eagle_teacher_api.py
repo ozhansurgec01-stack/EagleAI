@@ -11,6 +11,27 @@ class TeacherApi(unittest.TestCase):
         from eagle_api import app
         cls.app=app
 
+    def test_lesson70_research_strategy_actual_route(self):
+        from eagle_teacher import open_research
+        from test_lesson70_research_strategy import A,B,C,D,E,F,hits
+        pages={A:'<p>Example Museum was founded in 1812.</p>',
+               E:'<p>Example Museum was established in 1812.</p>',
+               **{u:'<p>Example Museum is a building.</p>' for u in (B,C,D,F)}}
+        def lookup(q,l):
+            if 'site:www.britannica.com' in q:return hits(A)
+            if 'site:www.history.com' in q:return hits(E)
+            return hits(B,C,D,F)
+        with patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'1'}), patch.object(open_research,'existing_search',side_effect=lookup), patch.object(open_research,'fetch_html',side_effect=lambda url,**kw:pages.get(url,'')):
+            with self.app.test_client() as client:
+                z=client.post('/api/sohbet',json={'message':'Example Museum hangi yıl kuruldu? Araştır.','defer_images':True}).get_json()
+                self.assertTrue(z['ok'],z)
+                self.assertEqual(z['verification_status'],'two_publisher_typed_agreement',z)
+                report=z['teacher_open_research']
+                self.assertEqual(report['value'],1812)
+                self.assertEqual(report['strategy_feedback']['version'],'lesson70')
+                self.assertEqual([x['outcome'] for x in report['strategy_feedback']['rounds']],
+                                 ['no_direct_evidence','no_direct_evidence','evidence_found','evidence_found'])
+
     def test_lesson68_gap_recovery_actual_route(self):
         from eagle_teacher import open_research
         from test_lesson65_context import A,B,history
