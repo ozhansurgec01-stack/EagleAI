@@ -421,16 +421,30 @@ class TopicLinks(HTMLParser):
 def linked_candidates(request,url,html):
     # No generic crawler. Only try topically anchored introductory, history
     # or definition links, within the existing publisher and page budgets.
-    if request.kind not in FIELDS or not isinstance(html,str) or len(html)>3_000_000:return []
+    if request.kind not in set(FIELDS)|{'mechanism','why','possibility','conditional'} or not isinstance(html,str) or len(html)>3_000_000:return []
     parser=TopicLinks();parser.feed(html);parser.close()
     focus={
         'acronym':r'introduction|intro|what is|overview|acronym|abbreviation|definition',
         'definition':r'introduction|intro|what is|overview|definition|about',
         'location':r'visit|location|about|overview',
+        'mechanism':r'how|work|works|working|operation|mechanism|process|principle|calisir|calisma',
+        'why':r'why|cause|causes|reason|formation|origin|neden|olusum',
+        'possibility':r'disappear\w*|loss|losing|melting|freezing|growth|shrinking|change|evolution|future|kaybol\w*|erime|degisim',
+        'conditional':r'failure|fails|effect|effects|consequences|condition|conditions|broken|etki|sonuc',
     }.get(request.kind,r'history|timeline|origins|about|overview|founding|foundation')
     ranked={}
     for href,label in parser.links:
-        if not isinstance(href,str) or len(href)>300 or not _mentions(label,request.subject) or not re.search(r'\b(?:'+focus+r')\b',_clean(label)):continue
+        if not isinstance(href,str) or len(href)>300:continue
+        text=_clean(label)
+        # Both exact public names and the existing validated bilingual alias
+        # may anchor discovery; link text is never used as evidence.
+        normalized=text.replace("'s "," ")
+        subjects=[q.subject for q in lookup_requests(request)]
+        anchored=any(_mentions(normalized,subject) for subject in subjects)
+        if request.kind=='mechanism' and not anchored:
+            from .causal_research import plural_subject
+            anchored=any(plural_subject(subject) and _mentions(normalized,plural_subject(subject)) for subject in subjects)
+        if not anchored or not re.search(r'\b(?:'+focus+r')\b',text):continue
         try:target=urljoin(url,href)
         except ValueError:continue
         if target==url or not group_for(target) or urlsplit(target).hostname!=urlsplit(url).hostname:continue
@@ -453,7 +467,7 @@ def topic_path_score(request,url):
     return 2 if slug==request.subject else 1 if _mentions(slug,request.subject) else 0
 
 
-def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages=MAX_PAGES,max_searches=MAX_SEARCHES,allow_partial=False,preferred_hosts=(),observe_page=None,resolve_alias=None,focus_state=None):
+def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages=MAX_PAGES,max_searches=MAX_SEARCHES,allow_partial=False,preferred_hosts=(),observe_page=None,resolve_alias=None,focus_state=None,focus_groups=None):
     pair=request.kind.split('_',1)
     if len(pair)==2 and pair[0] in ('earlier','later','gap') and pair[1] in YEAR_FIELDS:
         if not _subject(request.subject) or not _subject(request.related) or request.subject==request.related:
@@ -467,6 +481,7 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
         if request.kind!='definition' or request.focus not in TERMS or focus_state is None:
             raise ValueError('invalid research focus')
     # Collect only from the same bounded, policy-approved page reads.
+    from . import research_recovery
     causal=None
     if request.kind in ('possibility','conditional'):
         from .hypothetical_research import POSSIBILITY, CONDITIONS
@@ -476,7 +491,7 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
         from .causal_research import Collector
         causal=Collector(request,as_of)
     queries=plan(request)
-    report=dict(searches=0,pages=0,attempts=[],candidates=[],discovery=[],queries=[q for q,_ in queries],subject=request.subject,property=request.kind)
+    report=dict(searches=0,pages=0,attempts=[],candidates=[],discovery=[],recovery_attempts=[],queries=[q for q,_ in queries],subject=request.subject,property=request.kind)
     result=dict(ok=False,eagle_direct=True,web_search=False,teacher_mode='serve',
                 research_status='teacher_open_research',verification_status='unverified',
                 research_sources=[],event_verified=False,place_gallery=False,media_images={'images':[]},
@@ -485,7 +500,7 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
         report['status']=status
         result['answer']=line
         if not result['ok']:result['error']=line;result['teacher_failure_reason']='open_'+status
-        return result
+        return research_recovery.annotate(result)
     try:date.fromisoformat(as_of)
     except (TypeError,ValueError):return finish('invalid_date','Araştırma tarihini doğrulayamadım; işlem başlatmadım.')
     if not web_enabled:
@@ -500,7 +515,7 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
     fetch=fetch or (lambda url:fetch_html(url,group_for=group_for))
     deadline=time.monotonic()+budget;seen=set();groups=defaultdict(int);rows=[];queue=[]
     def capacity():return report['pages']<max_pages and time.monotonic()<deadline
-    reserves=set();alias_attempted=False
+    reserves=set();alias_attempted=False;linked_priority=set()
     for qi in range(max_searches):
         if not capacity():break
         reserve_group=None;linked_discovery=False
@@ -541,39 +556,56 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
             if causal is not None and causal.resolved():break
             if state!='insufficient' and not enrich:break
             exhausted={g for g,n in groups.items() if n>=MAX_PER_PUBLISHER}
-            supported=set() if request.focus else {r['group'] for r in rows if r['positive']}
+            supported=(set(focus_groups()) if focus_groups else set()) if request.focus else {r['group'] for r in rows if r['positive']}
             if causal is not None:supported.update(causal.supported_groups())
-            host=reserve_host(request,exhausted|supported|reserves,preferred_hosts)
+            reason=research_recovery.gap(report,state,supported)
+            # A successfully read but shallow causal landing page may merit
+            # one focused retry at that same publisher before moving on.
+            host=None
+            if (causal is not None or request.focus) and reason=='direct_evidence_missing':
+                for attempt in report['attempts']:
+                    group=attempt['publisher']
+                    if attempt['status'] in ('no_relevant_passage','topic_mention_only') and group not in exhausted|supported|reserves:
+                        candidate=urlsplit(attempt['url']).hostname
+                        if candidate in PUBLISHERS:
+                            host=candidate;break
+            host=host or reserve_host(request,exhausted|supported|reserves,preferred_hosts)
             if not host:break
             reserve_group=PUBLISHERS[host];reserves.add(reserve_group)
             # Use an introductory query for an acronym when a publisher's
             # preliminary page did not supply the expansion.
             focus=(request.alternate_label or request.label or request.subject)+' overview characteristics history' if enrich else (request.label or request.subject)+' introduction' if request.kind=='acronym' else queries[1][0]
-            if causal is not None and qi==max_searches-1 and not causal.supported_groups():
-                focus=(request.alternate_label or request.label or request.subject)
-                if request.kind in ('possibility','conditional'):
-                    # Keep the specific question predicate in hypothetical retrieval.
-                    focus=queries[1][0]
+            if (causal is not None or request.focus) and (report['pages'] or qi==max_searches-1):
+                focus=research_recovery.retry_phrase(request,focus,reason,last=qi==max_searches-1)
+            report['recovery_attempts'].append(dict(reason=reason,strategy='alternate_scoped_query' if focus!=queries[1][0] else 'independent_publisher',publisher=reserve_group))
             query=focus+' site:'+host;locale='en-US'
             report['queries'].append(query)
 
         report['searches']+=1;result['web_search']=True
         try:found=searcher(query,locale)
         except Exception:found=[]
-        valid=0;returned=len(found) if isinstance(found,list) else 0
+        valid=0;new_urls=set();returned=len(found) if isinstance(found,list) else 0
         if isinstance(found,list):
             for item in found[:24]:
                 url=item.get('url') if isinstance(item,dict) else None
                 if group_for(url) and (reserve_group is None or group_for(url)==reserve_group):
                     valid+=1
+                    if url not in seen:new_urls.add(url)
                     if url not in queue and url not in seen:queue.append(url)
-        if reserve_group is not None:queue.sort(key=lambda u:topic_path_score(request,u),reverse=True)
+        if reserve_group is not None:queue.sort(key=lambda u:(u in new_urls,topic_path_score(request,u)),reverse=True)
         report['discovery'].append(dict(query=query,returned=returned,policy_candidates=valid))
         # Reserve page capacity for the second formulation and prefer new
         # publisher groups. Search excerpts are NEVER read as evidence.
         limit=min(3,max(1,max_pages-1)) if qi==0 else max_pages
+        if (causal is not None or request.focus) and qi<max_searches-1:
+            limit=min(limit,max(1,max_pages-1))
         while capacity() and report['pages']<limit:
             available=[u for u in queue if u not in seen and groups.get(group_for(u),0)<MAX_PER_PUBLISHER and (reserve_group is None or group_for(u)==reserve_group)]
+            if (causal is not None or request.focus) and qi<2:
+                # Preserve one read per unsupported publisher for a more
+                # specific retry; a discovered topical article may use it now.
+                supporting=causal.supported_groups() if causal is not None else (focus_groups() if focus_groups else set())
+                available=[u for u in available if groups.get(group_for(u),0)==0 or group_for(u) in supporting or u in linked_priority]
             if not available:break
             url=min(available,key=lambda u:groups.get(group_for(u),0))
             group=group_for(url);seen.add(url);groups[group]+=1;report['pages']+=1
@@ -619,12 +651,12 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
                 for link in reversed(links):
                     if link not in seen:
                         if link in queue:queue.remove(link)
-                        queue.insert(0,link)
+                        queue.insert(0,link);linked_priority.add(link)
             if is_relevant or found_values or causal_evidence:
                 candidate=dict(url=url,publisher=group)
                 if quote and not any(r.get('quote') and r['publisher']==group for r in report['candidates']):candidate['quote']=quote
                 report['candidates'].append(candidate)
-        if reconcile(rows)[0]=='conflict':break
+        if reconcile(rows)[0]=='conflict' or (causal is not None and causal.conflicted()):break
     status,value,selected=reconcile(rows)
     if status=='corroborated':
         result.update(ok=True,verification_status='two_publisher_typed_agreement',research_status='teacher_open_typed_corroboration')
@@ -664,7 +696,7 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
     else:line+=' Aynı olguyu iki farklı yayıncıdan doğrulayamadım.'
     line+=f' {report["searches"]} arama, {report["pages"]} sayfa denendi.'
     result=finish('insufficient',line)
-    return causal.apply(result) if causal is not None else result
+    return research_recovery.annotate(causal.apply(result)) if causal is not None else result
 
 
 def run_pair(request,operation,field,*,as_of,web_enabled,searcher,fetch,budget):
@@ -683,7 +715,9 @@ def run_pair(request,operation,field,*,as_of,web_enabled,searcher,fetch,budget):
         items.append(z)
     reports=[z['teacher_open_research'] for z in items]
     report=dict(subject=request.subject,related=request.related,property=field,operation=operation,
-                operands=reports,searches=sum(r['searches'] for r in reports),pages=sum(r['pages'] for r in reports))
+                operands=reports,searches=sum(r['searches'] for r in reports),pages=sum(r['pages'] for r in reports),
+                recovery_attempts=[a for sub in reports for a in sub.get('recovery_attempts',[])])
+    from .research_recovery import annotate
     result=dict(ok=False,eagle_direct=True,web_search=any(z['web_search'] for z in items),teacher_mode='serve',
                 research_status='teacher_open_research',verification_status='unverified',research_sources=[],
                 event_verified=False,place_gallery=False,media_images={'images':[]},reasoning_version='lesson51',
@@ -696,7 +730,9 @@ def run_pair(request,operation,field,*,as_of,web_enabled,searcher,fetch,budget):
             lines.append(label+': '+ ('yıl doğrulandı.' if z['ok'] else 'yıl doğrulanamadı.'))
         line=' '.join(lines)+' Her iki yıl ayrı ayrı doğrulanmadan karşılaştırma yapamam.'
         result.update(answer=line,error=line,teacher_failure_reason='open_'+report['status'])
-        return result
+        report['missing_operands']=[{'subject':label,'remaining':z.get('research_gaps',{}).get('remaining',[])}
+                                    for label,z in zip(labels,items) if not z['ok']]
+        return annotate(result)
     values=[r['value'] for r in reports]
     a,b=values
     report.update(status='corroborated',years=values,year_difference=abs(a-b))
@@ -719,4 +755,4 @@ def run_pair(request,operation,field,*,as_of,web_enabled,searcher,fetch,budget):
                 next(x for x in sources if x['url']==src['url'])['subjects'].append(subject.subject)
     result.update(ok=True,answer=line,verification_status='two_publisher_comparison',
                   research_status='teacher_open_typed_comparison',research_sources=sources)
-    return result
+    return annotate(result)

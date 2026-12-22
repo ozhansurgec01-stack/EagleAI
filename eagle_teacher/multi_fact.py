@@ -192,6 +192,10 @@ class Collector:
     def focus_state(self):
         return r.reconcile(self.rows.get(self.request.focus,[]))[0]
 
+    def focus_groups(self):
+        return {row['group'] for row in self.rows.get(self.request.focus,[])
+                if row['positive'] and not row['reference_only']}
+
     def apply(self,result,topic):
         if result['teacher_open_research']['status'] in ('conflict','invalid_date','disabled'):
             return result

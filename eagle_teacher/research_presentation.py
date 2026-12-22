@@ -135,6 +135,7 @@ def answer(plan, *, as_of, web_enabled=True, searcher=None, fetch=None, encyclop
                         budget=14 if plan.style or plan.image_provider else 22,
                         observe_page=collector.page if collector else None,
                         focus_state=collector.focus_state if collector and plan.request.focus else None,
+                        focus_groups=collector.focus_groups if collector and plan.request.focus else None,
                         resolve_alias=resolve_alias if encyclopedia and not public_alias(plan.topic) and plan.request.kind in ('definition','mechanism') else None)
     if collector:
         result=collector.apply(result,plan.topic)
@@ -194,17 +195,28 @@ def answer(plan, *, as_of, web_enabled=True, searcher=None, fetch=None, encyclop
                     result['answer']=(plan.topic+' bir '+nominal(str(first['display']))+'.'
                                       +result['answer'][len(prefix):])
     if (report.get('status')=='insufficient' and report.get('searches',0)>0
-            and not report.get('candidates') and result['answer'].startswith('Bu araştırmada')):
-        # The exact search/page counts remain in structured diagnostics;
-        # the conversation need not speak a machine log to the user.
-        line='Araştırdım ama konuyu açıklayabileceğim güvenilir bir kaynak metnine ulaşamadım. Doğrulayamadığım bilgileri gerçekmiş gibi anlatmak istemiyorum.'
+            and result['answer'].startswith(('Bu araştırmada','Konuyla ilgili olabilecek sayfalar'))):
+        # Keep machine diagnostics and candidate URLs in the structured
+        # report; explain the actual remaining gap in natural language.
+        from .research_recovery import gap
+        reason=gap(report,'insufficient')
+        explanations={
+            'pages_unavailable':'bulduğum kaynak sayfalarını okuyamadım',
+            'direct_evidence_missing':'ilgili sayfalara ulaşsam da sorunu doğrudan açıklayan bilgi bulamadım',
+            'no_policy_candidates':'güvenilir bir kaynak metnine ulaşamadım',
+            'page_budget_exhausted':'kaynakları bu araştırmanın sınırları içinde okuyamadım',
+        }
+        line='Araştırdım ama '+explanations.get(reason,'konuyu açıklayabileceğim güvenilir bir kaynak metnine ulaşamadım')+'.'
+        if report.get('recovery_attempts'):line+=' Farklı sorgular da denedim.'
+        line+=' Doğrulayamadığım bilgileri gerçekmiş gibi anlatmak istemiyorum.'
         result.update(answer=line,error=line)
     if plan.request.focus:result['research_focus']=plan.request.focus
     if plan.image_provider:
         result['image_provider_requested']=plan.image_provider
     if plan.style:
         result['presentation_style_requested']=plan.style
-    return result
+    from .research_recovery import annotate
+    return annotate(result)
 
 
 def public_discovery_hint(topic,rows=None):

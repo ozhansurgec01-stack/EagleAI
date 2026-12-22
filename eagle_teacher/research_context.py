@@ -21,7 +21,7 @@ STYLE={
     'dogal bir dille anlat':'dogal bir dille','tekrar anlat':'','bir daha anlat':'',
 }
 SOURCE={'kaynaklarini goster','kaynaklari goster','kaynaklarin neler','kaynaklari neler',
-        'kaynaklari belirt','yeniden arastir','tekrar arastir'}
+        'kaynaklari belirt','yeniden arastir','tekrar arastir','eksikleri tamamla','eksik kalan bilgileri tamamla','eksik kalanlari arastir'}
 
 
 def edit(message):
@@ -57,7 +57,11 @@ def _anchor(question):
     # A contextual phrase that happens to parse as a noun is not an anchor.
     if edit(question):return None
     plan=p.parse(question)
-    if plan and plan.request.kind in ('definition','mechanism','why'):
+    if plan is None:
+        from .hypothetical_research import parse
+        request=parse(question)
+        if request:plan=p.Plan(request,request.label,False)
+    if plan and plan.request.kind in ('definition','mechanism','why','possibility','conditional'):
         if not r._subject(norm(plan.topic)) or re.search(r'\b(?:peki|daha|bunu|onu|bunun|onun|tekrar|biraz|kisaca|detayli|ayrintili|nasil|neden|kac|kim|hangi|nerede|ne|kaynak\w*)\b',norm(plan.topic)):
             return None
         return replace(plan,images=False,image_provider='')

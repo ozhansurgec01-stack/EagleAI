@@ -11,6 +11,27 @@ class TeacherApi(unittest.TestCase):
         from eagle_api import app
         cls.app=app
 
+    def test_lesson68_gap_recovery_actual_route(self):
+        from eagle_teacher import open_research
+        from test_lesson65_context import A,B,history
+        pages={A:'<p>Example Object is an object.</p>', A+'/detail':'<p>Example Object may disappear.</p>',
+               B:'<p>Example Object could disappear eventually.</p>'}
+        def lookup(q,l):
+            if 'disappearance loss site:www.britannica.com' in q:return [{'url':A+'/detail'}]
+            if 'site:www.si.edu' in q:return [{'url':B}]
+            return [{'url':A}]
+        with patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'off'}), patch.object(open_research,'existing_search',side_effect=lookup) as search, patch.object(open_research,'fetch_html',side_effect=lambda url,**kw:pages[url]):
+            with self.app.test_client() as client:
+                z=client.post('/api/sohbet',json={'message':'Eksikleri tamamla.','history':history('Example Object kaybolabilir mi?'),'defer_images':True}).get_json()
+                self.assertTrue(z['ok'],z)
+                self.assertEqual(z['research_gaps']['remaining'],[])
+                self.assertGreaterEqual(z['research_gaps']['retries'],2)
+                self.assertEqual(z['teacher_self_review']['status'],'passed')
+                self.assertFalse(z.get('images_pending',False))
+                before=search.call_count
+                z=client.post('/api/sohbet',json={'message':'Eksikleri tamamla.','history':[]}).get_json()
+                self.assertFalse(z['ok']);self.assertEqual(search.call_count,before)
+
     def test_lesson67_hypotheticals_on_actual_route(self):
         from eagle_teacher import open_research
         from test_lesson65_context import A,B,history

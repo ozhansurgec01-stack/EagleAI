@@ -104,6 +104,13 @@ def extract(request, passage):
         # but their numerical prediction is not promoted to a fact.
         horizon=r' in (?:less than |about |approximately |up to |as little as )?[1-9][0-9]{0,8}(?: thousand| million| billion)? years'
         pos=pos or re.fullmatch(lead+r' (?:may|might|could|can) (?:(?:eventually|gradually|slowly|ultimately) )?'+en+r'(?: over time| eventually|'+horizon+r')?',s)
+        # Explicit present occurrence or an attributed/qualified projection
+        # supports possibility, never certainty or a time estimate. Keep the
+        # full source sentence in the answer for these broader forms.
+        forecast=re.fullmatch(lead+r' (?:is|are) (?:expected|projected|predicted) to '+en+r'(?: over time| eventually|'+horizon+r')?',s)
+        finite={'disappear':'disappears','change':'changes','freeze':'freezes','melt':'melts','grow':'grows','shrink':'shrinks'}[request.related]
+        occurrence=re.fullmatch(lead+r' (?:'+en+'|'+finite+r')(?: (?:in|during) (?:the )?(?:summer|winter|spring|autumn|fall)(?: months)?)?',s)
+        pos=pos or forecast or occurrence
         neg=re.fullmatch(lead+r' (?:zamanla )?(?:'+'|'.join(negative)+')',s)
         neg=neg or re.fullmatch(lead+r' (?:cannot|can not) '+en,s)
         # "may not" is uncertainty, not impossibility. Conditional or
@@ -136,6 +143,11 @@ def render(request, relation, value, status, row, source_ids):
     if relation=='possible_outcome':
         action=POSSIBILITY[value][0][0]
         text=f'{request.label or request.subject} {action}; bu bir olasılık ifadesi.'
+        # Preserve any source condition or attribution in a quoted sentence,
+        # rather than upgrading a prediction or a seasonal occurrence.
+        passage=r._sentence(row['passage'])
+        if re.search(r'\b(?:expected|projected|predicted|summer|winter|spring|autumn|fall)\b',passage):
+            text+=' Kaynak ifadesi: “'+row['passage']+'”'
     else:
         text='Belirtilen koşula bağlı sonuç (kaynak dili): “'+row['passage']+'”'
     return prefix+': '+text+' ['+', '.join(map(str,source_ids))+']'

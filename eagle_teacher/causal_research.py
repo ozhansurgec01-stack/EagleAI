@@ -15,6 +15,14 @@ QUALIFIER = re.compile(r'\b(?:and|but|however|although|unless|whether|sometimes|
 PHRASE = r'[a-z]+(?:[ -][a-z]+){0,15}'
 
 
+def plural_subject(subject):
+    # Regular plural on generic mechanism nouns only; not arbitrary names.
+    head=subject.rsplit(' ',1)[-1]
+    if head in ('pump','compressor','refrigerator','engine','turbine','generator','motor','device','machine','valve','filter','fan'):
+        return subject+'s'
+    return ''
+
+
 def extract(request, passage):
     return list(dict.fromkeys(row for req in r.lookup_requests(request) for row in _extract_one(req,passage)))
 
@@ -30,13 +38,20 @@ def _extract_one(request, passage):
     lead = r'(?:an? |the )?' + re.escape(request.subject)
     positive = True
     if request.kind == 'mechanism':
+        plural=plural_subject(request.subject)
+        if plural:lead=r'(?:an? |the )?(?:'+re.escape(request.subject)+'|'+re.escape(plural)+')'
+        # Explicit subject + means + goal is a direct operational statement.
+        # Keep the entire relation, not a guessed consequence from co-occurrence.
+        use=re.fullmatch(lead+r' (uses|use|does not use|do not use) ('+PHRASE+r') to ('+PHRASE+r')',s)
+        if use and not any(r.UNCERTAIN.search(x) or QUALIFIER.search(x) or re.search(r'\b(?:instead|without|which|because|execute|command|delete|run|install)\b',x) for x in (use[2],use[3])):
+            return [('operation',use[2]+' to '+use[3],use[1] in ('uses','use'))]
         denial = re.fullmatch(lead+r' does not (?:work|operate|function) (?:by|using|through) (.+)', s)
         if denial:
             s = request.subject+' works by '+denial[1]
             positive = False
         # Explicitly scoped mechanisms: an optional effect must be linked
         # by the publisher itself, never by adjacency of unrelated passages.
-        m = re.fullmatch(lead+r' (?:works|operates|functions) (?:by|using|through) ('+PHRASE+r'?)(?:,? which (causes|leads to|does not cause|does not lead to) ('+PHRASE+r'))?', s)
+        m = re.fullmatch(lead+r' (?:works|work|operates|operate|functions|function) (?:by|using|through) ('+PHRASE+r'?)(?:,? which (causes|leads to|does not cause|does not lead to) ('+PHRASE+r'))?', s)
         if m and not any(r.UNCERTAIN.search(x) or QUALIFIER.search(x) or re.search(r'\b(?:which|because|because of|instead|without|enable|execute|command|run|delete|click|remove|download|install)\b',x) for x in (m[1],m[3] or '')):
             action, link, effect = m.groups()
             if not positive and effect:
@@ -126,6 +141,9 @@ class Collector:
 
     def supported_groups(self):
         return {row['group'] for rows in self.rows.values() for row in rows if row['positive']}
+
+    def conflicted(self):
+        return any(r.reconcile(rows)[0]=='conflict' for rows in self.rows.values())
 
     def resolved(self):
         # Avoid seeking agreement after a contradiction. If every recorded
