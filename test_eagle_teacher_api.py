@@ -63,7 +63,7 @@ class TeacherApi(unittest.TestCase):
                     z=client.post('/api/sohbet',json={'message':q,'history':h,'defer_images':True}).get_json()
                     self.assertIn('Ahtapot',z['answer'])
                     self.assertFalse(z['web_search']);self.assertFalse(z.get('images_pending',False))
-        with patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'off'}), patch.object(open_research,'existing_search',return_value=[]):
+        with patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'off'}), patch.object(open_research,'existing_search',return_value=[]), patch('eagle_teacher.adaptive_discovery.reference_links',return_value=[]):
             with self.app.test_client() as client:
                 z=client.post('/api/sohbet',json={'message':'Bu halkalar zamanla yok olabilir mi?', 'history':history('Satürn ile ilgili bilgi lazım'),'defer_images':True}).get_json()
                 self.assertEqual(z['research_topic'],'Satürn');self.assertFalse(z['ok']);self.assertTrue(z['web_search'])

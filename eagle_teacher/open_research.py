@@ -547,7 +547,7 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
             if not capacity():break
         if qi<len(queries):
             query,locale=queries[qi]
-        elif discover_references and not reference_attempted and (causal is not None or request.focus) and not (causal and (causal.resolved() or causal.conflicted())) and (focus_state is None or focus_state()=='insufficient') and not (causal and causal.supported_groups()) and (not focus_groups or not focus_groups()):
+        elif discover_references and not reference_attempted and (causal is not None or request.focus) and not (causal and (causal.resolved() or causal.conflicted())) and (focus_state is None or focus_state()=='insufficient') and not (causal and causal.supported_groups()) and (not focus_groups or not focus_groups()) and (qi==max_searches-1 or not any(a.get('topic_anchor') for a in report['attempts'])):
             # Change discovery channel rather than repeatedly requesting
             # the same search index. This consumes one of the four slots.
             reference_attempted=True;reference_round=True

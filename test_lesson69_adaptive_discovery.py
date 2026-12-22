@@ -27,6 +27,19 @@ class Lesson69(unittest.TestCase):
             self.assertLessEqual(z['teacher_open_research']['searches'],4)
             self.assertLessEqual(z['teacher_open_research']['pages'],6)
             self.assertEqual(z['teacher_open_research']['recovery_attempts'][0]['strategy'],'publisher_reference_discovery')
+    def test_topical_retry_retains_independent_confirmation(self):
+        req=h.parse('Example Object kaybolabilir mi?')
+        detail=A+'/detail'
+        def search(q,l):
+            if 'site:www.britannica.com' in q:return [{'url':detail}]
+            if 'site:www.si.edu' in q:return [{'url':B.replace('www.energy.gov','www.si.edu')}]
+            return [{'url':A}]
+        def fetch(u):
+            return '<p>Example Object '+('is an object.' if u==A else 'may disappear.' if u==detail else 'could disappear eventually.')+'</p>'
+        def no(*a):self.fail('do not spend a search slot when existing recovery succeeds')
+        z=r.run(req,as_of=DAY,web_enabled=True,searcher=search,fetch=fetch,discover_references=no)
+        self.assertEqual(z['verification_status'],'two_publisher_typed_agreement',z)
+        self.assertEqual(z['research_gaps']['remaining'],[])
     def test_wrong_publisher_not_preferred(self):
         req=h.parse('Example Object değişebilir mi?')
         qs=[]
