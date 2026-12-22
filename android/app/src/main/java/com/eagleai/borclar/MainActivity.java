@@ -87,7 +87,7 @@ public class MainActivity extends Activity {
     private ImageView onizlemeResmi;
     private ScrollView kaydirma;
 
-    private final List<JSONObject> gecmis = new ArrayList<>();
+    private final SessionHistory gecmis = new SessionHistory();
 
     private final ExecutorService executor =
             Executors.newSingleThreadExecutor();
@@ -590,8 +590,9 @@ public class MainActivity extends Activity {
                 kaydirma.fullScroll(View.FOCUS_DOWN)
         );
 
+        final long contextEpoch = gecmis.epoch();
         executor.execute(() -> {
-            ApiCevap apiCevap = geminiIstek(mesaj, gonderilecekResim);
+            ApiCevap apiCevap = geminiIstek(mesaj, gonderilecekResim, contextEpoch);
             if (apiCevap == null) {
                 apiCevap = new ApiCevap();
                 apiCevap.answer =
@@ -601,6 +602,7 @@ public class MainActivity extends Activity {
             }
             final JSONObject arastirma = apiCevap.research;
             final String cevapFinal = apiCevap.answer;
+            gecmis.record(contextEpoch, gonderilecekResim == null ? mesaj : "", cevapFinal);
             final String cevapGosterim = cevapFinal.replaceAll(
                     "(?i)\\s*\\|?\\s*Görsel\\s*:\\s*https://upload\\.wikimedia\\.org/[^\\s|<>\"']+",
                     ""
@@ -620,6 +622,7 @@ public class MainActivity extends Activity {
             final String projeAdi = apiCevap.projectName;
 
             runOnUiThread(() -> {
+                if (gecmis.epoch() != contextEpoch) return;
                 mesajAlani.removeView(durum);
 
                 LinearLayout cevapKarti = arastirma != null
@@ -1070,7 +1073,7 @@ public class MainActivity extends Activity {
         String projectName = "eagle_project";
     }
 
-    private ApiCevap geminiIstek(String mesaj, Uri resimUri) {
+    private ApiCevap geminiIstek(String mesaj, Uri resimUri, long contextEpoch) {
 
         HttpURLConnection baglanti = null;
 
@@ -1094,21 +1097,9 @@ public class MainActivity extends Activity {
 
             JSONArray history = new JSONArray();
 
-            int baslangic =
-                    Math.max(0, gecmis.size() - 20);
-
-            for (int i = baslangic;
-                 i < gecmis.size();
-                 i++) {
-
-                JSONObject item = gecmis.get(i);
-
-                JSONObject h = new JSONObject();
-
-                h.put("role", item.getString("role"));
-                h.put("text", item.getString("text"));
-
-                history.put(h);
+            for (SessionHistory.Turn turn : gecmis.snapshot(contextEpoch)) {
+                history.put(new JSONObject().put("role", "user").put("text", turn.question));
+                history.put(new JSONObject().put("role", "model").put("text", turn.answer));
             }
 
             JSONObject body = new JSONObject();
@@ -1294,23 +1285,6 @@ public class MainActivity extends Activity {
 
                 String cevap = apiCevap.answer;
 
-
-                JSONObject userMessage =
-                        new JSONObject();
-
-                userMessage.put("role", "user");
-                userMessage.put("text", mesaj);
-
-                JSONObject modelMessage =
-                        new JSONObject();
-
-                modelMessage.put("role", "model");
-                modelMessage.put("text", cevap);
-
-                synchronized (gecmis) {
-                    gecmis.add(userMessage);
-                    gecmis.add(modelMessage);
-                }
 
                 return apiCevap;
             }
@@ -1772,6 +1746,7 @@ public class MainActivity extends Activity {
     }
 
     private void gecmisiTemizle() {
+        gecmis.clear();
         synchronized (KAYIT_KILIDI) {
             SharedPreferences sp = getSharedPreferences(GECMIS_PREF, MODE_PRIVATE);
             sp.edit().putString(GECMIS_KEY, "[]").apply();
@@ -1849,6 +1824,7 @@ public class MainActivity extends Activity {
       }
 
               private void yeniSohbet() {
+            gecmis.clear();
             aktifSohbetId = null;
             mesajAlani.removeAllViews();
 
@@ -1870,6 +1846,7 @@ private void sohbetYukle(String id) {
                 JSONObject sohbet = sohbetler.getJSONObject(i);
 
                 if (id.equals(sohbet.optString("id", ""))) {
+                    gecmis.clear();
                     aktifSohbetId = id;
 
                     mesajAlani.removeAllViews();
@@ -1943,6 +1920,7 @@ private void sohbetYukle(String id) {
                       .apply();
 
               if (id.equals(aktifSohbetId)) {
+                  gecmis.clear();
                   aktifSohbetId = null;
               }
 

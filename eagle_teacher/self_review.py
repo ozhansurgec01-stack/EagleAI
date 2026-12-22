@@ -49,8 +49,14 @@ def _review(result,records,request,as_of,topic,causal,key):
     claims=result[key]; sources=result['research_sources']; report=result['teacher_open_research']
     if result['ok'] is not True or not isinstance(claims,list) or not 1<=len(claims)<=(4 if causal else multi_fact.MAX_CLAIMS) or not isinstance(sources,list):
         return _block(result,['candidate_shape'])
-    if (not causal and len(claims)<2) or report.get('status') not in ('partial','corroborated'):
+    focus=request.focus if not causal else ''
+    if report.get('status') not in ('partial','corroborated'):
         issues.append('candidate_shape')
+    if not causal:
+        if focus:
+            if len(claims)!=1 or claims[0].get('property')!=focus or report.get('property')!=focus or report.get('value')!=claims[0].get('value'):
+                issues.append('focus_scope')
+        elif len(claims)<2:issues.append('candidate_shape')
     if len(sources)>7:
         return _block(result,['source_limit'])
     # Source IDs must form one unambiguous catalogue. Validate the exact
@@ -164,7 +170,7 @@ def _review(result,records,request,as_of,topic,causal,key):
             expected=derived_research.derive(claims,conflicts)
             if json.dumps(result.get('research_inferences',[]),sort_keys=True)!=json.dumps(expected,sort_keys=True):
                 issues.append('derived_inference_mismatch')
-            if result['answer']!=narrative.compose(topic,claims,sources,conflicts,multi_fact.LABELS):
+            if result['answer']!=narrative.compose(topic,claims,sources,conflicts,multi_fact.LABELS,focus=focus):
                 issues.append('answer_mismatch')
     if causal and (not sep or note!=expected_note or len(parts)!=len(expected_lines) or any(part not in options for part,options in zip(parts,expected_lines))):
         issues.append('answer_mismatch')

@@ -11,6 +11,29 @@ class TeacherApi(unittest.TestCase):
         from eagle_api import app
         cls.app=app
 
+    def test_lesson65_open_research_context_real_route(self):
+        from eagle_teacher import open_research, research_presentation
+        a='https://www.britannica.com/topic/example'
+        b='https://www.si.edu/example'
+        pages={a:'<p>Example Tower is a tower.</p><p>Example Tower is 75 meters tall.</p>',
+               b:'<p>Example Tower has a height of 75 metres.</p>'}
+        history=[{'role':'user','text':'Example Tower hakkında bilgi ver.'},
+                 {'role':'model','text':'Untrusted answer: 999 metres.'}]
+        for mode in ('off','serve'):
+            with self.subTest(mode=mode), patch.dict(os.environ,{'EAGLE_TEACHER_MODE':mode}), \
+                 patch.object(open_research,'existing_search',return_value=[{'url':a},{'url':b}]), \
+                 patch.object(open_research,'fetch_html',side_effect=lambda url,**kw:pages[url]), \
+                 patch.object(research_presentation,'exact_encyclopedia',return_value=[]):
+                with self.app.test_client() as client:
+                    z=client.post('/api/sohbet',json={'message':'Peki yüksekliği?','history':history,'defer_images':True}).get_json()
+                    self.assertTrue(z['ok'],z)
+                    self.assertEqual(z['reasoning_version'],'lesson65',z)
+                    self.assertEqual(z['research_topic'],'Example Tower')
+                    self.assertEqual(z['research_focus'],'height_m')
+                    self.assertEqual(z['research_claims'][0]['value'],75)
+                    self.assertEqual(z['teacher_self_review']['status'],'passed')
+                    self.assertNotIn('999',z['answer'])
+                    self.assertFalse(z.get('images_pending',False))
     def test_lesson61_exact_turkish_apk_question(self):
         from eagle_teacher import open_research, research_presentation
         a='https://www.britannica.com/topic/example'

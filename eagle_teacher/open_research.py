@@ -99,6 +99,7 @@ class Request:
     label:str=''
     related_label:str=''
     alternate_label:str=''
+    focus:str=''
 
 def lookup_requests(request):
     yield request
@@ -168,6 +169,10 @@ def plan(request):
     s=request.label if _clean(request.label)==request.subject else request.subject
     english_subject=request.alternate_label if request.alternate_label and _subject(_clean(request.alternate_label)) else s
     other=request.related_label if _clean(request.related_label)==request.related else request.related
+    if request.focus:
+        from .research_focus import TERMS
+        tr,en=TERMS[request.focus]
+        return [(f'{s} {tr}','tr-TR'),(f'{english_subject} {en}','en-US')]
     if request.kind in FIELDS:
         tr,_,en,_,_=FIELDS[request.kind]
         return [(f'{s} {tr}','tr-TR'),(f'{english_subject} {en}','en-US')]
@@ -443,7 +448,7 @@ def topic_path_score(request,url):
     return 2 if slug==request.subject else 1 if _mentions(slug,request.subject) else 0
 
 
-def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages=MAX_PAGES,max_searches=MAX_SEARCHES,allow_partial=False,preferred_hosts=(),observe_page=None,resolve_alias=None):
+def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages=MAX_PAGES,max_searches=MAX_SEARCHES,allow_partial=False,preferred_hosts=(),observe_page=None,resolve_alias=None,focus_state=None):
     pair=request.kind.split('_',1)
     if len(pair)==2 and pair[0] in ('earlier','later','gap') and pair[1] in YEAR_FIELDS:
         if not _subject(request.subject) or not _subject(request.related) or request.subject==request.related:
@@ -452,6 +457,10 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
     max_pages=min(MAX_PAGES,max(0,max_pages));max_searches=min(MAX_SEARCHES,max(0,max_searches))
     if request.kind not in set(FIELDS)|{'overview','compare','why','mechanism'}:raise ValueError('invalid public research kind')
     if not _subject(request.subject) or (request.related and not _subject(request.related)):raise ValueError('invalid public research topic')
+    if request.focus:
+        from .research_focus import TERMS
+        if request.kind!='definition' or request.focus not in TERMS or focus_state is None:
+            raise ValueError('invalid research focus')
     # Collect only from the same bounded, policy-approved page reads.
     causal=None
     if request.kind in ('why','mechanism'):
@@ -482,7 +491,7 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
         reserve_group=None;linked_discovery=False
         # Try an exact bilingual title only when discovery/typed support
         # stalled, and keep it inside the same four web-search slots.
-        if resolve_alias and not alias_attempted and qi>=1 and (report['pages']==0 or (qi>=2 and reconcile(rows)[0]=='insufficient')):
+        if resolve_alias and not alias_attempted and qi>=1 and (report['pages']==0 or (qi>=2 and (reconcile(rows)[0]=='insufficient' or (focus_state and focus_state()=='insufficient')))):
             alias_attempted=True
             try:alias=resolve_alias()
             except Exception:alias=''
@@ -511,13 +520,13 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
         else:
             # Don't shop for agreement after a conflict, and don't spend
             # further network time if the ordinary queries already agreed.
-            state=reconcile(rows)[0]
-            enrich=observe_page is not None and request.kind=='definition' and state=='corroborated' and qi==len(queries)
+            state=focus_state() if focus_state else reconcile(rows)[0]
+            enrich=observe_page is not None and request.kind=='definition' and not request.focus and state=='corroborated' and qi==len(queries)
             if request.kind not in FIELDS and causal is None:break
             if causal is not None and causal.resolved():break
             if state!='insufficient' and not enrich:break
             exhausted={g for g,n in groups.items() if n>=MAX_PER_PUBLISHER}
-            supported={r['group'] for r in rows if r['positive']}
+            supported=set() if request.focus else {r['group'] for r in rows if r['positive']}
             if causal is not None:supported.update(causal.supported_groups())
             host=reserve_host(request,exhausted|supported|reserves,preferred_hosts)
             if not host:break

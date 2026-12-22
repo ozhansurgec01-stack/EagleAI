@@ -124,6 +124,7 @@ def answer(plan, *, as_of, web_enabled=True, searcher=None, fetch=None, encyclop
                         preferred_hosts=('science.nasa.gov','www.esa.int') if public_alias(plan.topic) else (),
                         budget=14 if plan.style or plan.image_provider else 22,
                         observe_page=collector.page if collector else None,
+                        focus_state=collector.focus_state if collector and plan.request.focus else None,
                         resolve_alias=resolve_alias if encyclopedia and not public_alias(plan.topic) and plan.request.kind in ('definition','mechanism') else None)
     if collector:
         result=collector.apply(result,plan.topic)
@@ -188,6 +189,7 @@ def answer(plan, *, as_of, web_enabled=True, searcher=None, fetch=None, encyclop
         # the conversation need not speak a machine log to the user.
         line='Araştırdım ama konuyu açıklayabileceğim güvenilir bir kaynak metnine ulaşamadım. Doğrulayamadığım bilgileri gerçekmiş gibi anlatmak istemiyorum.'
         result.update(answer=line,error=line)
+    if plan.request.focus:result['research_focus']=plan.request.focus
     if plan.image_provider:
         result['image_provider_requested']=plan.image_provider
     if plan.style:

@@ -189,6 +189,9 @@ class Collector:
                 self.rows[field].append(dict(value=value,display=display,group=group,url=url,
                     date=self.as_of,passage=passage,fingerprint=fingerprint,positive=positive,reference_only=reference_only))
 
+    def focus_state(self):
+        return r.reconcile(self.rows.get(self.request.focus,[]))[0]
+
     def apply(self,result,topic):
         if result['teacher_open_research']['status'] in ('conflict','invalid_date','disabled'):
             return result
@@ -213,9 +216,22 @@ class Collector:
                           verification_status='unverified',research_status='teacher_open_research',research_sources=[])
             result.pop('research_claims',None);result.pop('research_inferences',None);result.pop('teacher_self_review',None)
             return result
+        focus=self.request.focus
+        if focus:
+            claims=[c for c in claims if c[0]==focus]
+            if not claims:
+                conflict=focus in conflicts
+                line=(f'{topic} için {LABELS[focus]} konusunda kaynaklar çelişiyor.' if conflict else
+                      f'{topic} için {LABELS[focus]} bilgisini araştırdım, ancak doğrudan destekleyen bir kaynak metni bulamadım.')
+                report.pop('value',None)
+                report.update(status='conflict' if conflict else 'insufficient',synthesis_conflicts=conflicts,property=focus)
+                result.update(ok=False,answer=line,error=line,teacher_failure_reason='open_conflict' if conflict else 'open_insufficient',
+                              verification_status='unverified',research_status='teacher_open_research',research_sources=[])
+                for key in ('research_claims','research_inferences','teacher_self_review'):result.pop(key,None)
+                return result
         # Preserve Lesson 56 one-fact response and exact property routes.
         # If a supplementary field conflicts, explicitly note the omission.
-        if len(claims)<2:
+        if len(claims)<2 and not focus:
             if conflicts:
                 report['synthesis_conflicts']=conflicts
                 line=' Çelişen ek alanları açıklamaya katmadım: '+', '.join(LABELS[f] for f in conflicts)+'.'
@@ -244,13 +260,14 @@ class Collector:
         from .narrative import compose
         from .derived_research import derive
         deductions=derive(structured,conflicts)
-        result.update(ok=True,answer=compose(topic,structured,sources,conflicts,LABELS),research_sources=sources,
+        result.update(ok=True,answer=compose(topic,structured,sources,conflicts,LABELS,focus=focus),research_sources=sources,
             research_status='teacher_open_typed_corroboration' if all_verified else 'partial',
             verification_status='two_publisher_typed_agreement' if all_verified else 'mixed_claim_evidence',
             research_claims=structured)
         if deductions:result['research_inferences']=deductions
         else:result.pop('research_inferences',None)
         result.pop('error',None);result.pop('teacher_failure_reason',None)
+        if focus:report.update(property=focus,value=structured[0]['value'])
         report.update(status='corroborated' if all_verified else 'partial',
                       synthesis_claim_count=len(structured),synthesis_conflicts=conflicts)
         from .self_review import review

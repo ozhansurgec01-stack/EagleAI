@@ -16,9 +16,11 @@ import java.net.URL;
 import java.net.HttpURLConnection;
 import java.io.*;
 import org.json.JSONObject;
+import org.json.JSONArray;
 
 public class EvaActivity extends Activity {
 
+    private final SessionHistory sessionHistory = new SessionHistory();
     private TextToSpeech tts;
     private EvaNeuralVoice neural;
     private Button sesDurdur;
@@ -306,6 +308,7 @@ public class EvaActivity extends Activity {
         avatar.setState("thinking");
         cevap.setText("Sen: " + soru + "\n\nEVA düşünüyor...");
 
+        final long epoch = sessionHistory.epoch();
         new Thread(() -> {
             HttpURLConnection con = null;
             try {
@@ -322,6 +325,12 @@ public class EvaActivity extends Activity {
                 JSONObject veri = new JSONObject();
                 veri.put("message", soru);
                 veri.put("defer_images", true);
+                JSONArray history = new JSONArray();
+                for (SessionHistory.Turn turn : sessionHistory.snapshot(epoch)) {
+                    history.put(new JSONObject().put("role", "user").put("text", turn.question));
+                    history.put(new JSONObject().put("role", "model").put("text", turn.answer));
+                }
+                veri.put("history", history);
 
                 try (OutputStream os = con.getOutputStream()) {
                     os.write(veri.toString().getBytes("UTF-8"));
@@ -355,6 +364,7 @@ public class EvaActivity extends Activity {
                     || json.optJSONArray("research_causal_claims") != null;
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
+                    sessionHistory.record(epoch, soru, yanit);
                     cevap.setText("Sen: " + soru + "\n\nEVA: " + cevapBicimle(yanit));
                     hazir();
 
@@ -367,6 +377,7 @@ public class EvaActivity extends Activity {
             } catch (Exception e) {
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
+                    sessionHistory.record(epoch, soru, "Bağlantı hatası");
                     cevap.setText("Bağlantı hatası: " + e.getMessage());
                     hazir();
                 });

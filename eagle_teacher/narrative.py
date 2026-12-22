@@ -83,7 +83,7 @@ def _sentence(topic, clauses):
     return ('İ' if phrase.startswith('i') else phrase[0].upper()) + phrase[1:] + '.'
 
 
-def compose(topic, claims, sources, conflicts, labels):
+def compose(topic, claims, sources, conflicts, labels, *, focus=''):
     lookup = {s['id']: s['title'] for s in sources}
     lines = []
     key = lambda c: (c['verification'], tuple(c['source_ids']))
@@ -102,7 +102,7 @@ def compose(topic, claims, sources, conflicts, labels):
     note = ('Bu bilgileri iki ayrı yayıncıdan karşılaştırdım.' if verified else
             'Bilgilerin bir bölümünü bağımsız olarak doğrulayamadım.' if partial else
             'Bu bilgileri kaynaklardan derledim, ancak bağımsız olarak doğrulayamadım.')
-    if not any(c['property'] == 'definition' for c in claims):
+    if not focus and not any(c['property'] == 'definition' for c in claims):
         note += ' Temel türünü belirleyemedim.'
     if conflicts:
         note += ' Kaynakların çeliştiği şu bilgileri dahil etmedim: ' + ', '.join(labels[f] for f in conflicts) + '.'
