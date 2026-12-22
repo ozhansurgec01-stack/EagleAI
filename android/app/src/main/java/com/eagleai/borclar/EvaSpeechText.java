@@ -18,6 +18,10 @@ public final class EvaSpeechText {
     );
 
     public static String duzenle(String text) {
+        return duzenle(text, false);
+    }
+
+    public static String duzenle(String text, boolean auditedResearch) {
 
         if(text == null) return "";
 
@@ -45,6 +49,12 @@ public final class EvaSpeechText {
                 text = "Süper Lig puan durumu. " + tablo;
         }
 
+
+        // Only the structured research route uses bracketed sentence-end
+        // source numbers. Do not alter arrays or numbered values in ordinary replies.
+        if (auditedResearch) {
+            text = text.replaceAll("(?<=[.!?;:”“]) +\\[\\d+(?:, \\d+)*\\](?=\\s|$)", "");
+        }
 
         String s = text.replaceAll("https?://\\S+", "")
             .replaceAll("[*_#`~]", "");

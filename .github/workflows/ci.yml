@@ -59,7 +59,7 @@ jobs:
         run: python -m unittest -v test_conversation_engine_v3 test_research_natural_questions test_research_v7
 
       - name: Verify teacher runtime without third-party packages
-        run: python -S -m unittest -v test_eagle_teacher_runtime test_eagle_teacher_hook test_lesson27_runtime test_lesson29_runtime test_lesson29_retrieval test_lesson29_review test_lesson29_refresh test_lesson30_reasoning test_lesson31_reasoning test_lesson32_evidence test_lesson33_memory test_lesson34_dialogue test_lesson35_comparison test_lesson36_discovery test_lesson37_adaptive test_lesson38_causal test_lesson39_explanation test_lesson40_presentation test_lesson41_math test_lesson42_public_presentation test_lesson43_batch_reasoning test_lesson44_mixed_questions test_lesson45_natural_dialogue test_lesson46_evidence_report test_lesson47_composition test_lesson48_qualitative test_lesson49_recovery test_lesson50_open_research test_lesson51_comparison test_lesson52_country_profile test_lesson53_profile test_lesson54_country_scope test_lesson55_astronomy_images test_lesson56_research_presentation test_lesson58_multi_fact test_lesson59_causal_research test_lesson60_self_review test_lesson61_discovery
+        run: python -S -m unittest -v test_eagle_teacher_runtime test_eagle_teacher_hook test_lesson27_runtime test_lesson29_runtime test_lesson29_retrieval test_lesson29_review test_lesson29_refresh test_lesson30_reasoning test_lesson31_reasoning test_lesson32_evidence test_lesson33_memory test_lesson34_dialogue test_lesson35_comparison test_lesson36_discovery test_lesson37_adaptive test_lesson38_causal test_lesson39_explanation test_lesson40_presentation test_lesson41_math test_lesson42_public_presentation test_lesson43_batch_reasoning test_lesson44_mixed_questions test_lesson45_natural_dialogue test_lesson46_evidence_report test_lesson47_composition test_lesson48_qualitative test_lesson49_recovery test_lesson50_open_research test_lesson51_comparison test_lesson52_country_profile test_lesson53_profile test_lesson54_country_scope test_lesson55_astronomy_images test_lesson56_research_presentation test_lesson58_multi_fact test_lesson59_causal_research test_lesson60_self_review test_lesson61_discovery test_lesson62_narrative
 
       - name: Verify teacher Flask route and deterministic priority
         run: python -m unittest -v test_eagle_teacher_api test_lesson61_provider
@@ -474,6 +474,8 @@ jobs:
       - name: Verify EVA response contract
         run: |
           mkdir -p "$RUNNER_TEMP/eva-api-test"
+          javac -encoding UTF-8 -d "$RUNNER_TEMP/eva-api-test" android/app/src/main/java/com/eagleai/borclar/EvaSpeechText.java android/tests/EvaSpeechTextTest.java
+          java -cp "$RUNNER_TEMP/eva-api-test" com.eagleai.borclar.EvaSpeechTextTest
           javac -encoding UTF-8 -d "$RUNNER_TEMP/eva-api-test" android/app/src/main/java/com/eagleai/borclar/EvaApiReply.java android/tests/EvaApiReplyTest.java
           java -cp "$RUNNER_TEMP/eva-api-test" com.eagleai.borclar.EvaApiReplyTest
           javac -encoding UTF-8 -d "$RUNNER_TEMP/eva-api-test" android/app/src/main/java/com/eagleai/borclar/EvaVoicePolicy.java android/app/src/main/java/com/eagleai/borclar/ResearchStatusLabel.java android/tests/Lesson53PresentationTest.java

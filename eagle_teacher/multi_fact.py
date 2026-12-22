@@ -220,8 +220,7 @@ class Collector:
         # first; prefer corroborated facts over one-publisher additions.
         claims.sort(key=lambda c:(c[0]!='definition',c[3]!='corroborated',ORDER.index(c[0])))
         claims=claims[:5]
-        sources=[];source_ids={};structured=[];lines=[]
-        previous_group=None
+        sources=[];source_ids={};structured=[]
         for field,value,display,status,selected in claims:
             ids=[]
             for row in selected:
@@ -232,22 +231,12 @@ class Collector:
                         domain=urlsplit(url).hostname,retrieved_at=self.as_of,
                         source_type='exact_title_encyclopedia' if row['reference_only'] else 'live_publisher_policy',independently_verified=False))
                 if source_ids[url] not in ids:ids.append(source_ids[url])
-            text=render(topic,field,display,first=not lines)
-            # The attribution is per fact, never a global two-source claim.
-            group=selected[0]['group'] if status!='corroborated' else None
-            if group and group!=previous_group:
-                text=group+' kaynağına göre: '+text
-            previous_group=group
-            lines.append(text+' ['+', '.join(map(str,ids))+']')
             structured.append(dict(property=field,value=value,display=display,
                 verification='two_publisher_typed_agreement' if status=='corroborated' else 'source_reported_unverified',
                 source_ids=ids))
         all_verified=all(c[3]=='corroborated' for c in claims)
-        note=('Her bilgi ayrı ayrı iki yayıncıdan karşılaştırıldı.' if all_verified else
-              'Tek yayıncıya dayanan bilgiler bağımsız doğrulanmadı; her bilginin kaynağı ayrı gösterildi.')
-        if not any(c[0]=='definition' for c in claims):note+=' Temel türü belirleyemedim.'
-        if conflicts:note+=' Çelişen alanlar dışarıda bırakıldı: '+', '.join(LABELS[f] for f in conflicts)+'.'
-        result.update(ok=True,answer=' '.join(lines)+'\n\n'+note,research_sources=sources,
+        from .narrative import compose
+        result.update(ok=True,answer=compose(topic,structured,sources,conflicts,LABELS),research_sources=sources,
             research_status='teacher_open_typed_corroboration' if all_verified else 'partial',
             verification_status='two_publisher_typed_agreement' if all_verified else 'mixed_claim_evidence',
             research_claims=structured)

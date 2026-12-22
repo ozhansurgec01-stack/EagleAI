@@ -12,7 +12,6 @@ from .evidence_matching import select_evidence
 AGREEMENT='two_publisher_typed_agreement'
 PARTIAL='source_reported_unverified'
 WIKI=re.compile(r'https://tr\.wikipedia\.org/\?curid=[1-9][0-9]*')
-CITATION=re.compile(r'\[(\d+(?:, \d+)*)\]')
 
 
 def _block(result, reasons):
@@ -44,7 +43,7 @@ def review(result,records,request,as_of,*,topic=None,causal=False):
 
 
 def _review(result,records,request,as_of,topic,causal,key):
-    from . import multi_fact, causal_research
+    from . import multi_fact, causal_research, narrative
     issues=[]
     claims=result[key]; sources=result['research_sources']; report=result['teacher_open_research']
     if result['ok'] is not True or not isinstance(claims,list) or not 1<=len(claims)<=(4 if causal else 5) or not isinstance(sources,list):
@@ -87,7 +86,7 @@ def _review(result,records,request,as_of,topic,causal,key):
                 issues.append('invalid_evidence_record');continue
             good.append(row)
         validated[slot]=good
-    used=set();seen=set();statuses=[]; expected_lines=[];previous_group=None
+    used=set();seen=set();statuses=[]; expected_lines=[]
     for c in claims:
         value=c['value']
         if type(value) not in (int,str):issues.append('claim_value_type');continue
@@ -127,10 +126,7 @@ def _review(result,records,request,as_of,topic,causal,key):
         else:
             display=c['display']
             if not any(x['display']==display for x in selected if x['url']==lookup[refs[0]]['url']):issues.append('display_mismatch')
-            group=None if status==AGREEMENT else lookup[refs[0]]['title']
-            prefix=group+' kaynağına göre: ' if group and group!=previous_group else ''
-            previous_group=group
-            options={prefix+multi_fact.render(topic,slot,display,first=not expected_lines)+suffix}
+            options=set()
         expected_lines.append(options)
     if used!=set(lookup):issues.append('unused_source')
     if causal:
@@ -157,17 +153,15 @@ def _review(result,records,request,as_of,topic,causal,key):
         if report.get('causal_conflict_count')!=conflicts:issues.append('conflict_count_mismatch')
         if conflicts:expected_note+=' Çelişen ilişkileri ve onlara bağlı sonuçları dışarıda bıraktım.'
     else:
-        parts=[];start=0
-        for m in CITATION.finditer(body):
-            parts.append(body[start:m.end()].strip());start=m.end()
-        if body[start:].strip():issues.append('answer_mismatch')
-        expected_note=('Her bilgi ayrı ayrı iki yayıncıdan karşılaştırıldı.' if verified else 'Tek yayıncıya dayanan bilgiler bağımsız doğrulanmadı; her bilginin kaynağı ayrı gösterildi.')
-        if 'definition' not in seen:expected_note+=' Temel türü belirleyemedim.'
         conflicts=[f for f in multi_fact.ORDER if len({x['value'] for x in validated.get(f,[]) if x['positive']})>1 or ({x['value'] for x in validated.get(f,[]) if x['positive']} & {x['value'] for x in validated.get(f,[]) if not x['positive']})]
         if report.get('synthesis_conflicts')!=conflicts:issues.append('conflict_count_mismatch')
-        if conflicts:expected_note+=' Çelişen alanlar dışarıda bırakıldı: '+', '.join(multi_fact.LABELS[f] for f in conflicts)+'.'
         if 'definition' in conflicts:issues.append('contradicted_definition')
-    if not sep or note!=expected_note or len(parts)!=len(expected_lines) or any(part not in options for part,options in zip(parts,expected_lines)):
+        # Recompose only after independently validating every value, source
+        # ID and evidence class. A shared citation cannot lend support to
+        # another claim with differing evidence.
+        if not issues and result['answer']!=narrative.compose(topic,claims,sources,conflicts,multi_fact.LABELS):
+            issues.append('answer_mismatch')
+    if causal and (not sep or note!=expected_note or len(parts)!=len(expected_lines) or any(part not in options for part,options in zip(parts,expected_lines))):
         issues.append('answer_mismatch')
     count_key='causal_claim_count' if causal else 'synthesis_claim_count'
     if report.get(count_key)!=len(claims):issues.append('claim_count_mismatch')

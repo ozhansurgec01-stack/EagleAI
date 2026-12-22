@@ -351,6 +351,8 @@ public class EvaActivity extends Activity {
                     status, answerValue instanceof String ? (String) answerValue : null,
                     errorValue instanceof String ? (String) errorValue : null);
 
+                final boolean auditedResearch = json.optJSONArray("research_claims") != null
+                    || json.optJSONArray("research_causal_claims") != null;
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
                     cevap.setText("Sen: " + soru + "\n\nEVA: " + cevapBicimle(yanit));
@@ -359,7 +361,7 @@ public class EvaActivity extends Activity {
 
                     ScrollView sv = (ScrollView) cevap.getParent();
                     sv.post(() -> sv.scrollTo(0, 0));
-                    konus(yanit);
+                    konus(yanit, auditedResearch);
                 });
 
             } catch (Exception e) {
@@ -385,10 +387,10 @@ public class EvaActivity extends Activity {
         }
     }
 
-    private void konus(String yanit) {
+    private void konus(String yanit, boolean auditedResearch) {
         sesiKes();
 
-        String temiz = EvaSpeechText.duzenle(yanit);
+        String temiz = EvaSpeechText.duzenle(yanit, auditedResearch);
 
         if (temiz.isEmpty()) return;
 

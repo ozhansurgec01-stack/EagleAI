@@ -70,7 +70,7 @@ class Lesson61(unittest.TestCase):
         z=p.answer(q,as_of=DAY,searcher=lambda *a:[{'url':A}],fetch=lambda u:'<p>Pluto is a dwarf planet.</p><p>Pluto has 5 moons.</p>')
         self.assertTrue(z['ok'],z)
         self.assertEqual(z['answer'].count('Britannica kaynağına göre'),1)
-        self.assertIn('5 uydusu bulunuyor',z['answer'])
+        self.assertIn('5 uydusu vardır',z['answer'])
         self.assertEqual(z['teacher_self_review']['status'],'passed')
 
     def test_partial_with_existing_claims_can_enrich_and_keep_review(self):

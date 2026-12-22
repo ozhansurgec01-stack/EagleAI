@@ -165,22 +165,29 @@ def answer(plan, *, as_of, web_enabled=True, searcher=None, fetch=None, encyclop
         result['answer']=plan.topic+result['answer'][len(plan.request.label):]
     result.update(reasoning_version='lesson59' if plan.request.kind in ('mechanism','why') else 'lesson56',research_topic=plan.topic,
                   presentation_requested={'images':plan.images})
-    if (plan.style and plan.request.kind=='definition'
-            and result.get('verification_status')=='two_publisher_typed_agreement'
-            and isinstance(report.get('value'),str)):
-        # Render the already corroborated class, not a new guessed fact.
-        prefix=plan.topic+' — temel türü: '+report['value']+'.'
-        if result['answer'].startswith(prefix):
-            result['answer']=plan.topic+', '+report['value']+' olarak sınıflandırılır.'+result['answer'][len(prefix):]
-    if plan.style and collector and result.get('verification_status')=='source_reported_unverified':
-        rows=collector.rows.get('definition',[])
-        status,value,selected=research.reconcile(rows)
-        if status=='insufficient':
-            first=next((x for x in rows if x['positive']),None)
+    # Natural wording is the default, not an opt-in style. Never rewrite
+    # audited multi-claim bodies or modify extracted source quotations.
+    if collector and not result.get('research_claims'):
+        from .narrative import nominal
+        confidence=result.get('verification_status')
+        if confidence=='two_publisher_typed_agreement' and isinstance(report.get('value'),str):
+            value=report['value']
+            prefix=plan.topic+' — temel türü: '+value+'.'
+            if result['answer'].startswith(prefix):
+                result['answer']=plan.topic+' bir '+nominal(value)+'.'+result['answer'][len(prefix):]
+        elif confidence=='source_reported_unverified':
+            first=next((x for x in collector.rows.get('definition',[]) if x['positive']),None)
             if first:
                 prefix=plan.topic+' — temel türü: '+str(first['display'])+'.'
                 if result['answer'].startswith(prefix):
-                    result['answer']=plan.topic+', '+str(first['display'])+' olarak sınıflandırılıyor.'+result['answer'][len(prefix):]
+                    result['answer']=(plan.topic+' bir '+nominal(str(first['display']))+'.'
+                                      +result['answer'][len(prefix):])
+    if (report.get('status')=='insufficient' and report.get('searches',0)>0
+            and not report.get('candidates') and result['answer'].startswith('Bu araştırmada')):
+        # The exact search/page counts remain in structured diagnostics;
+        # the conversation need not speak a machine log to the user.
+        line='Araştırdım ama konuyu açıklayabileceğim güvenilir bir kaynak metnine ulaşamadım. Doğrulayamadığım bilgileri gerçekmiş gibi anlatmak istemiyorum.'
+        result.update(answer=line,error=line)
     if plan.image_provider:
         result['image_provider_requested']=plan.image_provider
     if plan.style:
