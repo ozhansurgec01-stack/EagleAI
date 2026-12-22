@@ -14154,7 +14154,7 @@ def sohbet():
         plan = research_presentation.parse(mesaj, require_images=True)
         if not plan:
             styled_plan = research_presentation.parse(mesaj)
-            if styled_plan and styled_plan.style and styled_plan.request.kind == "definition":
+            if styled_plan and styled_plan.style and styled_plan.request.kind in ("definition", "mechanism", "why"):
                 plan = styled_plan
         country_message = plan.topic + " hakkında bilgi" if plan and plan.request.kind == "definition" else mesaj
         country_request = country_profile.parse_request(country_message, merkez_motor.genel_web_ulke_token_eslesiyor)

@@ -1,0 +1,163 @@
+"""Lesson 59: bounded causal statements from fetched publisher text.
+
+No topic-to-answer table, automatic translation, causal transitivity, or
+inference from correlation. Agreement means two distinguishable publisher
+statements, not proof of a causal mechanism in the world.
+"""
+from collections import defaultdict
+import re
+from urllib.parse import urlsplit
+from . import open_research as r
+
+# Intentionally reject nested/qualified statements rather than stripping
+# qualifiers. A complete clause, not a search snippet, is the evidence.
+QUALIFIER = re.compile(r'\b(?:and|but|however|although|unless|whether|sometimes|usually|often|only|always|all|must|should|can|claimed|suggests|suggested|likely|correlat\w*|associat\w*|ve|ama|ancak|fakat|sadece|yalnizca|her|bazen|genellikle|cogu|eger|muhtemel\w*|iliskili|birlikte)\b')
+PHRASE = r'[a-z]+(?:[ -][a-z]+){0,15}'
+
+
+def extract(request, passage):
+    if not isinstance(passage, str) or not 15 <= len(passage) <= 320 or not passage.endswith('.'):
+        return []
+    s = r._sentence(passage)
+    if r.BAD.search(s):
+        return []
+    lead = r'(?:an? |the )?' + re.escape(request.subject)
+    positive = True
+    if request.kind == 'mechanism':
+        denial = re.fullmatch(lead+r' does not (?:work|operate) by (.+)', s)
+        if denial:
+            s = request.subject+' works by '+denial[1]
+            positive = False
+        # Explicitly scoped mechanisms: an optional effect must be linked
+        # by the publisher itself, never by adjacency of unrelated passages.
+        m = re.fullmatch(lead+r' (?:works|operates) by ('+PHRASE+r'?)(?:,? which (causes|leads to|does not cause|does not lead to) ('+PHRASE+r'))?', s)
+        if m and not any(r.UNCERTAIN.search(x) or QUALIFIER.search(x) or re.search(r'\b(?:which|because|because of|instead|without|enable|execute|command|run|delete|click|remove|download|install)\b',x) for x in (m[1],m[3] or '')):
+            action, link, effect = m.groups()
+            if not positive and effect:
+                return []
+            rows = [('operation', action, positive)]
+            if effect:
+                rows.append(('explicit_effect', action+' -> '+effect, not link.startswith('does not')))
+            return rows
+        m = re.fullmatch(lead+r',? ('+PHRASE+r') (?:sayesinde|yoluyla) (calisir|isler|calismaz|islemez)', s)
+        if not m:
+            m = re.fullmatch(lead+r',? ((?:[a-z]+ )*[a-z]+(?:arak|erek)) (calisir|isler|calismaz|islemez)', s)
+        if m and not (r.UNCERTAIN.search(s) or QUALIFIER.search(s)):
+            return [('operation', m[1], m[2] in ('calisir','isler'))]
+    elif request.kind == 'why':
+        # The question's predicate is an exact match; never turn the user's
+        # question itself into a verified premise. Different causes may
+        # coexist. Denials apply only to the exact named reason.
+        if r.UNCERTAIN.search(request.related) or QUALIFIER.search(request.related):
+            return []
+        outcome = re.escape(request.related)
+        m = re.fullmatch(lead+r' '+outcome+r',? (?:because|cunku|zira) ('+PHRASE+r')', s)
+        if m and not (r.UNCERTAIN.search(s) or QUALIFIER.search(s)):
+            return [('reason', m[1], True)]
+        m = re.fullmatch(lead+r',? ('+PHRASE+r') (?:nedeniyle|yuzunden|sayesinde) '+outcome, s)
+        if m and not (r.UNCERTAIN.search(s) or QUALIFIER.search(s)):
+            return [('reason', m[1], True)]
+        m = re.fullmatch(lead+r' '+outcome+r',? not because ('+PHRASE+r')', s)
+        if not m:
+            m = re.fullmatch(lead+r' '+outcome+r',? ('+PHRASE+r') nedeniyle degil', s)
+        if m and not (r.UNCERTAIN.search(m[1]) or QUALIFIER.search(m[1])):
+            return [('reason', m[1], False)]
+    return []
+
+
+class Collector:
+    def __init__(self, request, as_of):
+        self.request, self.as_of = request, as_of
+        self.rows = defaultdict(list)
+        self.seen = set()
+
+    def page(self, url, group, passages):
+        if not group or group != r.group_for(url):
+            return
+        for passage in passages[:1000]:
+            for relation, value, positive in extract(self.request, passage):
+                fp = r._identity(passage)
+                key = (relation, value, positive, group, fp)
+                if key in self.seen or len(self.seen) >= 256:
+                    continue
+                self.seen.add(key)
+                self.rows[relation,value].append(dict(value=value, display=value, group=group,
+                    url=url, date=self.as_of, passage=passage, fingerprint=fp, positive=positive))
+
+    def supported_groups(self):
+        return {row['group'] for rows in self.rows.values() for row in rows if row['positive']}
+
+    def resolved(self):
+        # Avoid seeking agreement after a contradiction. If every recorded
+        # positive relationship already agrees, extra searches are unnecessary.
+        states = [r.reconcile(rows)[0] for rows in self.rows.values()]
+        return 'conflict' in states or bool(states and all(s=='corroborated' for s in states))
+
+    def apply(self, result):
+        report = result['teacher_open_research']
+        claims, conflicts = [], []
+        for (relation, value), rows in self.rows.items():
+            status, _, selected = r.reconcile(rows)
+            if status == 'conflict':
+                conflicts.append((relation,value))
+                continue
+            if status != 'corroborated':
+                first = next((x for x in rows if x['positive']), None)
+                if not first:
+                    continue
+                selected = [first]
+            claims.append((relation,value,status,selected))
+        # A denied operation blocks any dependent outcome from that exact
+        # action, even if another page mentions the outcome.
+        disputed = {v for k,v in conflicts if k == 'operation'}
+        claims = [c for c in claims if not (c[0]=='explicit_effect' and c[1].split(' -> ')[0] in disputed)]
+        report['causal_conflict_count'] = len(conflicts)
+        if not claims:
+            if conflicts:
+                line = 'Kaynaklar neden veya çalışma biçimi konusunda çelişiyor. Bu ilişkileri doğrulanmış olarak sunmuyorum.'
+                result.update(answer=line,error=line,teacher_failure_reason='open_conflict')
+                report['status']='conflict'
+            return result
+        # Keep direct operations ahead of elaborations, max 4 relationships.
+        claims.sort(key=lambda c:(c[0]=='explicit_effect',c[2]!='corroborated',c[1]))
+        claims = claims[:4]
+        supported = {v for k,v,_,_ in claims if k=='operation'}
+        claims = [c for c in claims if c[0]!='explicit_effect' or c[1].split(' -> ')[0] in supported]
+        sources, ids, structured, lines = [], {}, [], []
+        topic = self.request.label or self.request.subject
+        if self.request.kind=='why':
+            topic += ' — '+(self.request.related_label or self.request.related)
+        for relation,value,status,rows in claims:
+            source_ids = []
+            for row in rows:
+                url = row['url']
+                if url not in ids:
+                    ids[url] = len(sources)+1
+                    sources.append(dict(id=ids[url], title=row['group'], url=url,
+                        domain=urlsplit(url).hostname, retrieved_at=self.as_of,
+                        source_type='live_publisher_policy', independently_verified=False))
+                if ids[url] not in source_ids:
+                    source_ids.append(ids[url])
+            # Preserve original phrasing and language rather than inventing
+            # a Turkish factual paraphrase. Only connective prose is generated.
+            caption = {'operation':'Çalışma biçimi', 'explicit_effect':'Kaynağın açıkça bağladığı sonuç',
+                       'reason':'Belirtilen neden'}[relation]
+            attribution = 'İki yayıncıda uyuşan ifade' if status=='corroborated' else rows[0]['group']+' kaynağında bildirilen ifade'
+            # Show only the accepted clause; a full compound quotation
+            # could leak a disputed effect into an otherwise accepted action.
+            parts = [r._original_phrase(rows[0]['passage'],part) for part in value.split(' -> ')]
+            display = ' → '.join(parts)
+            lines.append(f'{caption} ({attribution}): “{display}” ['+', '.join(map(str,source_ids))+']')
+            structured.append(dict(relation=relation, value=value, verification='two_publisher_typed_agreement' if status=='corroborated' else 'source_reported_unverified',source_ids=source_ids))
+        verified = all(c[2]=='corroborated' for c in claims)
+        note = ('Bu ifadeler ayrı ayrı iki yayıncıda uyuşuyor; tek veya kesin neden oldukları kanıtlanmış değildir.' if verified else
+                'Tek yayıncıya dayanan ifadeler bağımsız doğrulanmadı; bunlar kesin veya tek neden olarak sunulmuyor.')
+        if conflicts:
+            note += ' Çelişen ilişkileri ve onlara bağlı sonuçları dışarıda bıraktım.'
+        result.update(ok=True,answer=topic+' — kaynaklara dayalı açıklama:\n'+'\n'.join(lines)+'\n\n'+note,
+                      research_sources=sources, research_causal_claims=structured,
+                      reasoning_version='lesson59',research_status='teacher_open_typed_corroboration' if verified else 'partial',
+                      verification_status='two_publisher_typed_agreement' if verified else 'mixed_claim_evidence')
+        result.pop('error',None);result.pop('teacher_failure_reason',None)
+        report.update(status='corroborated' if verified else 'partial',causal_claim_count=len(structured))
+        return result

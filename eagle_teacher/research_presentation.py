@@ -57,6 +57,8 @@ def parse(message, *, require_images=False):
     if research.BAD.search(b):return None
     typed=research.parse(base) or research.parse(base.rstrip('?! .')+'? Araştır.')
     if typed and re.search(r'\b(?:ve|ile|hakkinda|konusunda|fotograflarini|fotografini|gorsellerini|gorselini|resimlerini|resmini|anlat\w*|arastir\w*|goster\w*|bilgi|ver|verir|paylas\w*|ekle\w*)\b',typed.subject):return None
+    if typed and typed.kind in ('mechanism','why') and (style or images or research.parse(base)):
+        return Plan(typed,typed.label,images,provider,style)
     if typed and typed.kind in research.FIELDS:
         topic=typed.label
         alias=public_alias(topic) if typed.kind=='definition' else ''
@@ -148,7 +150,7 @@ def answer(plan, *, as_of, web_enabled=True, searcher=None, fetch=None, encyclop
             result=collector.apply(result,plan.topic)
     if plan.request.label!=plan.topic and result.get('answer','').startswith(plan.request.label+' —'):
         result['answer']=plan.topic+result['answer'][len(plan.request.label):]
-    result.update(reasoning_version='lesson56',research_topic=plan.topic,
+    result.update(reasoning_version='lesson59' if plan.request.kind in ('mechanism','why') else 'lesson56',research_topic=plan.topic,
                   presentation_requested={'images':plan.images})
     if (plan.style and plan.request.kind=='definition'
             and result.get('verification_status')=='two_publisher_typed_agreement'

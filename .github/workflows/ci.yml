@@ -59,7 +59,7 @@ jobs:
         run: python -m unittest -v test_conversation_engine_v3 test_research_natural_questions test_research_v7
 
       - name: Verify teacher runtime without third-party packages
-        run: python -S -m unittest -v test_eagle_teacher_runtime test_eagle_teacher_hook test_lesson27_runtime test_lesson29_runtime test_lesson29_retrieval test_lesson29_review test_lesson29_refresh test_lesson30_reasoning test_lesson31_reasoning test_lesson32_evidence test_lesson33_memory test_lesson34_dialogue test_lesson35_comparison test_lesson36_discovery test_lesson37_adaptive test_lesson38_causal test_lesson39_explanation test_lesson40_presentation test_lesson41_math test_lesson42_public_presentation test_lesson43_batch_reasoning test_lesson44_mixed_questions test_lesson45_natural_dialogue test_lesson46_evidence_report test_lesson47_composition test_lesson48_qualitative test_lesson49_recovery test_lesson50_open_research test_lesson51_comparison test_lesson52_country_profile test_lesson53_profile test_lesson54_country_scope test_lesson55_astronomy_images test_lesson56_research_presentation test_lesson58_multi_fact
+        run: python -S -m unittest -v test_eagle_teacher_runtime test_eagle_teacher_hook test_lesson27_runtime test_lesson29_runtime test_lesson29_retrieval test_lesson29_review test_lesson29_refresh test_lesson30_reasoning test_lesson31_reasoning test_lesson32_evidence test_lesson33_memory test_lesson34_dialogue test_lesson35_comparison test_lesson36_discovery test_lesson37_adaptive test_lesson38_causal test_lesson39_explanation test_lesson40_presentation test_lesson41_math test_lesson42_public_presentation test_lesson43_batch_reasoning test_lesson44_mixed_questions test_lesson45_natural_dialogue test_lesson46_evidence_report test_lesson47_composition test_lesson48_qualitative test_lesson49_recovery test_lesson50_open_research test_lesson51_comparison test_lesson52_country_profile test_lesson53_profile test_lesson54_country_scope test_lesson55_astronomy_images test_lesson56_research_presentation test_lesson58_multi_fact test_lesson59_causal_research
 
       - name: Verify teacher Flask route and deterministic priority
         run: python -m unittest -v test_eagle_teacher_api
@@ -268,6 +268,34 @@ jobs:
                           assert c["verification"]=="source_reported_unverified"
                   successes.append(q)
           assert successes,"Live sources did not yield multiple admitted facts"
+          PYLIVE
+
+      - name: Probe open causal explanations with real publisher pages (Lesson 59)
+        if: always()
+        timeout-minutes: 2
+        run: |
+          python -u - <<'PYLIVE'
+          from eagle_teacher.integration import current_day
+          from eagle_teacher.open_research import parse, run
+          successful=[]
+          for question in ("Heat pump nasıl çalışır? Araştır.", "Refrigerator nasıl çalışır? Araştır."):
+              z=run(parse(question),as_of=current_day(),web_enabled=True)
+              print("Lesson 59 live:",question,z,flush=True)
+              assert z["teacher_open_research"]["pages"]<=6
+              if z["ok"]:
+                  claims=z["research_causal_claims"]
+                  sources={s["id"]:s for s in z["research_sources"]}
+                  assert claims and all(c["source_ids"] for c in claims)
+                  for c in claims:
+                      assert all(i in sources for i in c["source_ids"])
+                      if c["verification"]=="two_publisher_typed_agreement":
+                          assert len({sources[i]["title"] for i in c["source_ids"]})>=2
+                      else:
+                          assert c["verification"]=="source_reported_unverified"
+                  successful.append(question)
+              else:
+                  assert z["verification_status"]=="unverified" and not z["research_sources"]
+          assert successful,"No fetched publisher passage admitted an explicit mechanism"
           PYLIVE
 
       - name: Probe actual research and image providers without Gemini
