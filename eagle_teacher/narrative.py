@@ -4,15 +4,16 @@ A sentence may share a citation only when every constituent has identical
 source IDs and verification status. No new factual predicates are generated.
 """
 from itertools import groupby
+from . import detail_facts
 
 AGREEMENT = 'two_publisher_typed_agreement'
 NUMERAL_NOUNS = dict(moons='uydusu', legs='bacağı', wheels='tekerleği',
-                     strings='teli', keys='tuşu')
+                     strings='teli', keys='tuşu', floors='katı')
 VERBS = dict(founded='kuruldu', opened='açıldı', signed='imzalandı',
              published='yayımlandı', released='piyasaya çıktı',
              completed='tamamlandı', discovered='keşfedildi',
              invented='icat edildi', built='inşa edildi')
-MATERIALS = {'demir':'demirden', 'çelik':'çelikten', 'taş':'taştan', 'ahşap':'ahşaptan'}
+MATERIALS = {'demir':'demirden', 'çelik':'çelikten', 'taş':'taştan', 'ahşap':'ahşaptan','cam':'camdan','beton':'betondan','tuğla':'tuğladan','bakır':'bakırdan','alüminyum':'alüminyumdan','plastik':'plastikten'}
 NAMES = {'Sun':'Güneş', 'Earth':'Dünya', 'Moon':'Ay', 'Kuiper Belt':'Kuiper Kuşağı'}
 
 
@@ -61,8 +62,10 @@ def _clauses(claims):
             yield value + ' yılında ' + VERBS[field]
         elif field in NUMERAL_NOUNS:
             yield value + ' ' + NUMERAL_NOUNS[field] + ' vardır'
-        elif field == 'height_m':
-            yield 'yüksekliği ' + value + ' metredir'
+        elif field in detail_facts.MEASURES:
+            yield detail_facts.measurement_text(field, int(value))
+        elif field in detail_facts.ROLES:
+            yield value + ' tarafından ' + detail_facts.ROLES[field][2]
         elif field == 'orbit':
             yield value + ' çevresinde dolanır'
         elif field.startswith('purpose:'):
@@ -72,9 +75,12 @@ def _clauses(claims):
 
 
 def _sentence(topic, clauses):
-    if len(clauses) == 1:
-        return topic + ', ' + clauses[0] + '.'
-    return topic + ', ' + ', '.join(clauses[:-1]) + ' ve ' + clauses[-1] + '.'
+    phrase = clauses[0] if len(clauses)==1 else ', '.join(clauses[:-1]) + ' ve ' + clauses[-1]
+    if topic:
+        return topic + ', ' + phrase + '.'
+    # Turkish permits an implicit subject in the same evidence group.
+    # Preserve proper-name capitalization and Turkish dotted i.
+    return ('İ' if phrase.startswith('i') else phrase[0].upper()) + phrase[1:] + '.'
 
 
 def compose(topic, claims, sources, conflicts, labels):
@@ -85,7 +91,7 @@ def compose(topic, claims, sources, conflicts, labels):
         clauses = list(_clauses(list(group)))
         # Short sentences, even when a publisher contributes five facts.
         for offset in range(0, len(clauses), 2):
-            line = _sentence(topic, clauses[offset:offset+2])
+            line = _sentence(topic if offset==0 else None, clauses[offset:offset+2])
             if offset == 0 and status != AGREEMENT:
                 publisher = lookup[ids[0]]
                 prefix = {"NASA":"NASA'ya göre ", "Türkçe Vikipedi":"Türkçe Vikipedi'ye göre "}.get(publisher, publisher+' kaynağına göre: ')

@@ -103,7 +103,7 @@ def readable_excerpt(topic,text):
 
 def answer(plan, *, as_of, web_enabled=True, searcher=None, fetch=None, encyclopedia=None):
     from .multi_fact import Collector
-    collector=Collector(plan.request,as_of) if plan.request.kind=='definition' else None
+    collector=Collector(plan.request,as_of,detailed=plan.style in ('ayrintili olarak','detayli olarak','detayli bir sekilde','ayrintili bir sekilde')) if plan.request.kind=='definition' else None
     # Resolve the exact public title at most once, only when needed.
     # The English interlanguage title is discovery metadata, not a vote.
     wiki_rows=None

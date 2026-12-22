@@ -8,7 +8,7 @@ from datetime import date
 from dataclasses import replace
 import re
 from urllib.parse import urlsplit
-from . import open_research as r
+from . import open_research as r, detail_facts
 
 PURPOSES={
     'measure temperature':'sıcaklığı ölçmek','measure pressure':'basıncı ölçmek',
@@ -19,13 +19,17 @@ PURPOSES={
 }
 ORDER=('definition','location','founded','opened','signed','published','released',
        'completed','discovered','invented','discoverer','orbit','moons','legs',
-       'wheels','strings','keys','height_m','built','material')+tuple('purpose:'+v for v in PURPOSES)
+       'wheels','strings','keys','height_m','built','material','length_m','width_m','diameter_m','depth_m','area_m2','floors','designer','author','builder','inventor','founder')+tuple('purpose:'+v for v in PURPOSES)
 LABELS=dict(definition='temel tür',location='bulunduğu yer',founded='kuruluş yılı',
             opened='açılış yılı',signed='imzalanma yılı',published='yayımlanma yılı',
             released='piyasaya çıkış yılı',completed='tamamlanma yılı',
             discovered='keşif yılı',invented='icat yılı',discoverer='keşfeden kişi',
             orbit='yörüngesinde bulunduğu cisim',moons='bildirilen uydu sayısı',
             legs='bacak sayısı',wheels='tekerlek sayısı',strings='tel sayısı',keys='tuş sayısı',height_m='yükseklik (metre)',built='inşa yılı',material='yapı malzemesi')
+LABELS.update({k:v[3] for k,v in detail_facts.MEASURES.items() if k!='height_m'})
+LABELS.update({k:v[3] for k,v in detail_facts.ROLES.items()})
+LABELS['floors']='kat sayısı'
+MAX_CLAIMS=8
 LABELS.update({'purpose:'+k:'kullanım amacı ('+v+')' for k,v in PURPOSES.items()})
 NUMBERS=dict(zip(('zero','one','two','three','four','five','six','seven','eight',
                   'nine','ten','eleven','twelve'),range(13)))
@@ -149,12 +153,14 @@ def facts(request,passage,as_of):
         if v:found.append((field,*v,positive))
     for req in r.lookup_requests(request):
         found.extend(_additional(req,passage,as_of))
+        found.extend(detail_facts.extract(req,passage))
     return list(dict.fromkeys(found))
 
 
 class Collector:
-    def __init__(self,request,as_of):
+    def __init__(self,request,as_of,*,detailed=False):
         self.request=request;self.as_of=as_of
+        self.claim_limit=MAX_CLAIMS if detailed else 5
         self.rows=defaultdict(list);self.seen=set();self.per_value=defaultdict(int)
 
     def page(self,url,group,passages):
@@ -216,10 +222,10 @@ class Collector:
                 result['answer']+=line
                 if not result['ok']:result['error']=result['answer']
             return result
-        # Render up to five separately attributed claims. Put the class
+        # Render up to five (or eight for detailed questions) attributed claims. Put the class
         # first; prefer corroborated facts over one-publisher additions.
         claims.sort(key=lambda c:(c[0]!='definition',c[3]!='corroborated',ORDER.index(c[0])))
-        claims=claims[:5]
+        claims=claims[:self.claim_limit]
         sources=[];source_ids={};structured=[]
         for field,value,display,status,selected in claims:
             ids=[]

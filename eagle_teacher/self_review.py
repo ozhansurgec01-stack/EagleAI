@@ -46,7 +46,7 @@ def _review(result,records,request,as_of,topic,causal,key):
     from . import multi_fact, causal_research, narrative
     issues=[]
     claims=result[key]; sources=result['research_sources']; report=result['teacher_open_research']
-    if result['ok'] is not True or not isinstance(claims,list) or not 1<=len(claims)<=(4 if causal else 5) or not isinstance(sources,list):
+    if result['ok'] is not True or not isinstance(claims,list) or not 1<=len(claims)<=(4 if causal else multi_fact.MAX_CLAIMS) or not isinstance(sources,list):
         return _block(result,['candidate_shape'])
     if (not causal and len(claims)<2) or report.get('status') not in ('partial','corroborated'):
         issues.append('candidate_shape')
