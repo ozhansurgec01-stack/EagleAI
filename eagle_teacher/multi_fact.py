@@ -158,9 +158,9 @@ def facts(request,passage,as_of):
 
 
 class Collector:
-    def __init__(self,request,as_of,*,detailed=False):
+    def __init__(self,request,as_of,*,detailed=False,brief=False):
         self.request=request;self.as_of=as_of
-        self.claim_limit=MAX_CLAIMS if detailed else 5
+        self.claim_limit=MAX_CLAIMS if detailed else 3 if brief else 5
         self.rows=defaultdict(list);self.seen=set();self.per_value=defaultdict(int)
 
     def page(self,url,group,passages):

@@ -230,8 +230,7 @@ public class MainActivity extends Activity {
         mesajAlani.setPadding(16, 16, 16, 16);
 
         mesajAlani.addView(mesajOlustur(
-                "🦅 Özhan, hoş geldin!\n" +
-                "Nasıl yardımcı olabilirim?"
+                "🦅 " + DeviceProfile.open(this).greeting()
         ));
 
         gecmisiYukle();
@@ -542,6 +541,20 @@ public class MainActivity extends Activity {
 
         sonMesajZamani = System.currentTimeMillis();
 
+        // Explicit device-only preferences never enter API history or the
+        // ordinary stored conversation transcript, so deletion has no copies.
+        if (secilenDosyaUri == null) {
+            String local = DeviceProfile.open(this).reply(mesaj);
+            if (local != null) {
+                mesajAlani.addView(mesajOlustur("Sen: " + mesaj));
+                mesajAlani.addView(mesajOlustur(local));
+                mesajKutusu.setText("");
+                gecmis.record(gecmis.epoch(), "", "");
+                kaydirma.post(() -> kaydirma.fullScroll(View.FOCUS_DOWN));
+                return;
+            }
+        }
+
         LinearLayout kullaniciMesaji = mesajOlustur("Sen: " + mesaj);
 
         if (secilenDosyaUri != null) {
@@ -577,7 +590,7 @@ public class MainActivity extends Activity {
         secilenDosyaUri = null;
         onizlemeAlani.setVisibility(View.GONE);
         gecmiseKaydet("Sen: " + mesaj);
-          sohbeteMesajEkle("Sen: " + mesaj);
+          sohbeteMesajEkle("Sen: " + mesaj, null, null, null, null, gonderilecekResim != null);
         mesajKutusu.setText("");
 
         final LinearLayout durum = mesajOlustur(
@@ -671,11 +684,11 @@ public class MainActivity extends Activity {
                         tmdbOneriKartlariEkle(cevapKarti, medyaOnerileri);
                     } else if (medyaGorselleri != null && medyaGorselleri.length() > 0) {
                         tmdbGorselleriEkle(cevapKarti, medyaGorselleri);
-                    } else if (gorsellerBekliyor) {
+                    } else if (gorsellerBekliyor && ConversationUiPolicy.explicitImages(mesaj)) {
                         sunucuGalerisiniGetir(
                                 cevapKarti, mesaj, cevapFinal,
                                 sohbetId, mesajId);
-                    } else if (yerGalerisi) {
+                    } else if (yerGalerisi && ConversationUiPolicy.explicitImages(mesaj)) {
                         gorselDurumunuGoster(cevapKarti,
                                 "Bu konu için uygun görsel bulunamadı.");
                     } else if (!bitcoinFiyati && finansVerisi == null && !medyaSorusu
@@ -1105,6 +1118,8 @@ public class MainActivity extends Activity {
             JSONObject body = new JSONObject();
 
             body.put("message", mesaj);
+            String preference = DeviceProfile.open(this).preference();
+            if (!preference.isEmpty()) body.put("response_preference", preference);
             if (resimUri == null) {
                 body.put("defer_images", true);
             }
@@ -1753,8 +1768,7 @@ public class MainActivity extends Activity {
         }
         mesajAlani.removeAllViews();
         mesajAlani.addView(mesajOlustur(
-                "🦅 Özhan, hoş geldin!\n" +
-                "Nasıl yardımcı olabilirim?"
+                "🦅 " + DeviceProfile.open(this).greeting()
         ));
     }
 
@@ -1830,8 +1844,7 @@ public class MainActivity extends Activity {
 
             mesajAlani.addView(
                     mesajOlustur(
-                            "🦅 Özhan, hoş geldin!\n" +
-                            "Nasıl yardımcı olabilirim?"
+                            "🦅 " + DeviceProfile.open(this).greeting()
                     )
             );
         }
@@ -1852,6 +1865,17 @@ private void sohbetYukle(String id) {
                     mesajAlani.removeAllViews();
 
                     JSONArray mesajlar = sohbet.optJSONArray("mesajlar");
+                    ArrayList<SessionHistory.ArchiveRow> rows = new ArrayList<>();
+                    if (mesajlar != null) {
+                        for (int j = Math.max(0, mesajlar.length() - 20); j < mesajlar.length(); j++) {
+                            Object item = mesajlar.opt(j);
+                            if (item instanceof JSONObject) {
+                                JSONObject obj = (JSONObject) item;
+                                rows.add(SessionHistory.archiveRow(obj.optString("metin", ""), obj.optBoolean("context_blocked", false)));
+                            } else rows.add(SessionHistory.archiveRow(item instanceof String ? (String) item : "", false));
+                        }
+                    }
+                    gecmis.restoreArchive(rows);
 
                     if (mesajlar != null) {
                         for (int j = 0; j < mesajlar.length(); j++) {
@@ -1964,6 +1988,13 @@ private void sohbetYukle(String id) {
             JSONArray medyaGorselleri,
             JSONObject arastirma
     ) {
+        return sohbeteMesajEkle(metin, medyaOnerileri, mesajId, medyaGorselleri, arastirma, false);
+    }
+
+    private String sohbeteMesajEkle(
+            String metin, JSONArray medyaOnerileri, String mesajId,
+            JSONArray medyaGorselleri, JSONObject arastirma, boolean contextBlocked
+    ) {
         synchronized (KAYIT_KILIDI) {
             try {
                 SharedPreferences sp = getSharedPreferences(SOHBET_PREF, MODE_PRIVATE);
@@ -1993,7 +2024,8 @@ private void sohbetYukle(String id) {
                     );
 
                     JSONArray mesajlar = new JSONArray();
-                    mesajKaydiniEkle(
+                    if (contextBlocked) mesajlar.put(new JSONObject().put("metin", metin).put("context_blocked", true));
+                    else mesajKaydiniEkle(
                             mesajlar, metin, medyaOnerileri, mesajId, medyaGorselleri, arastirma
                     );
                     sohbet.put("mesajlar", mesajlar);
@@ -2022,7 +2054,8 @@ private void sohbetYukle(String id) {
                                 sohbet.put("mesajlar", mesajlar);
                             }
 
-                            mesajKaydiniEkle(
+                            if (contextBlocked) mesajlar.put(new JSONObject().put("metin", metin).put("context_blocked", true));
+                            else mesajKaydiniEkle(
                                     mesajlar, metin, medyaOnerileri,
                                     mesajId, medyaGorselleri, arastirma
                             );
@@ -2821,7 +2854,7 @@ private void sohbetYukle(String id) {
         boolean sadeceSayi = alt.matches("(?i)[+-]?\\d[\\d.,]*\\s*(tl)?");
         boolean matematik =
                 sadeceSayi
-                || alt.contains("hesaplama")
+                || ConversationUiPolicy.calculationText(alt)
                 || alt.contains("hesap sonucu")
                 || alt.contains("indirim")
                 || alt.contains("yüzde")
@@ -3054,26 +3087,7 @@ private void sohbetYukle(String id) {
         // Spor sonuçlarına genel görsel araması ekleme.
         if (sporCevabiMi(soru) || sporCevabiMi(cevap)) return false;
 
-        String q = soru.toLowerCase(Locale.ROOT).trim();
-        String a = cevap.toLowerCase(Locale.ROOT).trim();
-
-        // Tek kelimelik konu sorularını da destekle: "Adana", "İzmir", "Norveç".
-        if (q.length() < 3) return false;
-
-        // Görsel gerektirmeyen sohbet, hesaplama, kod ve özel konuları dışarıda tut.
-        String[] engeller = {
-                "merhaba", "selam", "teşekkür", "teşekkur", "nasılsın",
-                "kaç eder", "hesapla", "kökünü bul", "kod yaz", "kodla",
-                "python", "java", "javascript", "hata ayıkla", "debug",
-                "şifre", "parola", "kişisel", "tanı koy"
-        };
-        for (String e : engeller) {
-            if (q.contains(e)) return false;
-        }
-
-        // Artık yalnızca belirli soru kalıplarına bağlı değil.
-        // Konu içeren kısa ve doğal sorular da görsel aramasına gider.
-        return true;
+        return ConversationUiPolicy.explicitImages(soru);
     }
 
     private void sunucuGalerisiniGetir(

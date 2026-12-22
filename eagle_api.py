@@ -14105,6 +14105,22 @@ def sohbet():
         data.get("file_mime", "image/jpeg")
     ).strip()
 
+    # Recall is a local, read-only conversation operation, not web research.
+    if not file_base64 and mesaj:
+        from eagle_teacher import conversation_recall
+        recalled = conversation_recall.answer(mesaj, data.get("history", []))
+        if recalled is not None:
+            return jsonify(recalled)
+
+    if not file_base64 and mesaj:
+        from eagle_teacher import research_context, research_presentation
+        change = research_context.edit(mesaj)
+        if change and change[0] in ('why_property', 'conditional', 'possibility'):
+            from eagle_teacher.integration import current_day
+            return jsonify(research_context.answer(mesaj, data.get("history", []),
+                as_of=current_day(), encyclopedia=research_presentation.exact_encyclopedia,
+                preference=data.get("response_preference")))
+
     # Stable local reasoning is independent of optional research mode.
     # Strict read-only questions only; attachments and other intents fall through.
     if not file_base64 and mesaj:
@@ -14151,7 +14167,8 @@ def sohbet():
         from eagle_teacher import research_context, research_presentation
         from eagle_teacher.integration import current_day
         context_reply = research_context.answer(mesaj, data.get("history", []),
-            as_of=current_day(), encyclopedia=research_presentation.exact_encyclopedia)
+            as_of=current_day(), encyclopedia=research_presentation.exact_encyclopedia,
+            preference=data.get("response_preference"))
         if context_reply is not None:
             return jsonify(context_reply)
 
@@ -14164,8 +14181,11 @@ def sohbet():
         plan = research_presentation.parse(mesaj, require_images=True)
         if not plan:
             styled_plan = research_presentation.parse(mesaj)
-            if styled_plan and styled_plan.style and styled_plan.request.kind in ("definition", "mechanism", "why"):
-                plan = styled_plan
+            if styled_plan and styled_plan.request.kind in ("definition", "mechanism", "why"):
+                styled_plan = research_presentation.default_style(styled_plan, data.get("response_preference"))
+                if styled_plan.style or styled_plan.request.kind in ("why", "mechanism"):
+                    plan = styled_plan
+        plan = research_presentation.default_style(plan, data.get("response_preference"))
         country_message = plan.topic + " hakkında bilgi" if plan and plan.request.kind == "definition" else mesaj
         country_request = country_profile.parse_request(country_message, merkez_motor.genel_web_ulke_token_eslesiyor)
         if country_request:

@@ -22,7 +22,7 @@ PHOTO = r'(?:gercek |ilgili )?(?:fotograflarini|fotografini|fotograflari|gorsell
 SHOW = r'(?:goster(?:ir ?misin(?:iz)?)?|paylas(?:ir ?misin)?|ekle(?:r ?misin)?)'
 TAIL = re.compile(r'(?:[,.!?] *| +(?:ve|ayrica|bir de) +)(?:ayrica |bir de |bana )?(?P<provider>nasa[\x27’]nin )?'+PHOTO+r' +(?:da |de )?'+SHOW+r'[.?! ]*$')
 INLINE = re.compile(r' +(?:gercek )?(?:fotograflarla|gorsellerle|resimlerle) (?:birlikte )?(?:anlat(?:ir misin)?|acikla(?:r misin)?|tanit(?:ir misin)?)[.?! ]*$')
-OVERVIEW = re.compile(r'(.+?) (?:hakkinda|ile ilgili|konusunda) (?:bana )?(?:biraz |detayli |ayrintili |kisa )?bilgi(?: ver(?:ir)?(?: ?misin(?:iz)?)?)?$')
+OVERVIEW = re.compile(r'(.+?) (?:hakkinda|ile ilgili|konusunda) (?:bana )?(?:biraz |detayli |ayrintili |kisa )?bilgi(?: ver(?:ir)?(?: ?misin(?:iz)?)?| lazim| gerekli)?$')
 INTRO = re.compile(r'(.+?) (?:biraz |detayli |ayrintili |kisa )?(?:anlat(?:ir)?|acikla(?:r)?|tanit(?:ir)?)(?: ?misin(?:iz)?)?$')
 # These are presentation modifiers, not subject or query terms.
 STYLE = re.compile(r'[?.!] +(?:bana )?(?P<style>dogal bir dille|sade bir dille|basit bir dille|kisaca|ayrintili olarak|detayli olarak|detayli bir sekilde|ayrintili bir sekilde) (?:anlat(?:ir misin)?|acikla(?:r misin)?)[.?! ]*$')
@@ -57,7 +57,7 @@ def parse(message, *, require_images=False):
     if research.BAD.search(b):return None
     typed=research.parse(base) or research.parse(base.rstrip('?! .')+'? Araştır.')
     if typed and re.search(r'\b(?:ve|ile|hakkinda|konusunda|fotograflarini|fotografini|gorsellerini|gorselini|resimlerini|resmini|anlat\w*|arastir\w*|goster\w*|bilgi|ver|verir|paylas\w*|ekle\w*)\b',typed.subject):return None
-    if typed and typed.kind in ('mechanism','why') and (style or images or research.parse(base)):
+    if typed and typed.kind in ('mechanism','why') and (style or images or research.parse(base) or base and '?' in original):
         return Plan(typed,typed.label,images,provider,style)
     if typed and typed.kind in research.FIELDS:
         topic=typed.label
@@ -69,8 +69,9 @@ def parse(message, *, require_images=False):
         label=public_alias(topic) or topic
         return Plan(research.Request('definition',norm(label),label=label),topic,images,provider,style)
     match=OVERVIEW.fullmatch(b) or INTRO.fullmatch(b) or KIND_QUESTION.fullmatch(b)
-    if match and not style and re.search(r'\b(?:detayli|ayrintili)\b',b[match.end(1):]):
-        style='ayrintili olarak'
+    if match and not style:
+        if re.search(r'\b(?:detayli|ayrintili)\b',b[match.end(1):]):style='ayrintili olarak'
+        elif re.search(r'\bkisa\b',b[match.end(1):]):style='kisaca'
     if match:
         topic=base[match.start(1):match.end(1)]
     elif inline:
@@ -101,9 +102,18 @@ def readable_excerpt(topic,text):
     return text
 
 
+def default_style(plan, preference):
+    """Only a fixed non-personal enum may influence presentation.
+    A current explicit style always overrides the saved preference."""
+    if not isinstance(preference,str) or plan is None or plan.style:
+        return plan
+    style={'brief':'kisaca','detailed':'ayrintili olarak'}.get(preference)
+    return replace(plan,style=style) if style else plan
+
+
 def answer(plan, *, as_of, web_enabled=True, searcher=None, fetch=None, encyclopedia=None):
     from .multi_fact import Collector
-    collector=Collector(plan.request,as_of,detailed=plan.style in ('ayrintili olarak','detayli olarak','detayli bir sekilde','ayrintili bir sekilde')) if plan.request.kind=='definition' else None
+    collector=Collector(plan.request,as_of,detailed=plan.style in ('ayrintili olarak','detayli olarak','detayli bir sekilde','ayrintili bir sekilde'),brief=plan.style=='kisaca') if plan.request.kind=='definition' else None
     # Resolve the exact public title at most once, only when needed.
     # The English interlanguage title is discovery metadata, not a vote.
     wiki_rows=None

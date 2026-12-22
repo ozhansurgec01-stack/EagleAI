@@ -11,6 +11,26 @@ class TeacherApi(unittest.TestCase):
         from eagle_api import app
         cls.app=app
 
+    def test_lesson66_apk_recall_and_context_real_route(self):
+        from eagle_teacher import open_research, research_presentation
+        from test_lesson65_context import history, A, B
+        h=history('Ahtapotların neden üç kalbi vardır?', 'Peki bunlardan biri çalışmazsa ne olur?')
+        with patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'off'}), patch.object(open_research,'existing_search',side_effect=AssertionError('recall cannot search')):
+            with self.app.test_client() as client:
+                for q in ('Sana sorduğum ilk soru neydi?', 'Biraz önce hangi hayvan hakkında konuşuyorduk?'):
+                    z=client.post('/api/sohbet',json={'message':q,'history':h,'defer_images':True}).get_json()
+                    self.assertIn('Ahtapot',z['answer'])
+                    self.assertFalse(z['web_search']);self.assertFalse(z.get('images_pending',False))
+                z=client.post('/api/sohbet',json={'message':'Bu halkalar zamanla yok olabilir mi?', 'history':history('Satürn ile ilgili bilgi lazım'),'defer_images':True}).get_json()
+                self.assertEqual(z['research_topic'],'Satürn');self.assertFalse(z['ok'])
+        pages={A:'<p>Örnek Sıvı donar çünkü sıcaklık düşer.</p>',B:'<p>Örnek Sıvı donar zira sıcaklık düşer.</p>'}
+        with patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'off'}), patch.object(open_research,'existing_search',return_value=[{'url':u} for u in pages]), patch.object(open_research,'fetch_html',side_effect=lambda url,**kw:pages[url]), patch.object(research_presentation,'exact_encyclopedia',return_value=[]):
+            with self.app.test_client() as client:
+                z=client.post('/api/sohbet',json={'message':'Örnek Sıvı neden donar?','defer_images':True}).get_json()
+                self.assertTrue(z['ok'],z)
+                self.assertEqual(z['research_causal_claims'][0]['value'],'sicaklik duser')
+                self.assertFalse(z.get('images_pending',False))
+
     def test_lesson65_open_research_context_real_route(self):
         from eagle_teacher import open_research, research_presentation
         a='https://www.britannica.com/topic/example'
