@@ -21,6 +21,7 @@ import org.json.JSONArray;
 public class EvaActivity extends Activity {
 
     private final SessionHistory sessionHistory = new SessionHistory();
+    private EvaHistoryStore historyStore;
     private TextToSpeech tts;
     private EvaNeuralVoice neural;
     private Button sesDurdur;
@@ -38,6 +39,8 @@ public class EvaActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        historyStore = new EvaHistoryStore(this);
+        historyStore.restore(sessionHistory);
         neural = new EvaNeuralVoice(this);
 
         getWindow().setFlags(1024, 1024);
@@ -85,7 +88,7 @@ public class EvaActivity extends Activity {
         cevap.setTextColor(Color.WHITE);
         cevap.setTextSize(16);
         cevap.setPadding(12,16,12,16);
-        cevap.setText("Merhaba! Ben EVA. Sana nasıl yardımcı olabilirim?");
+        cevap.setText(DeviceProfile.open(this).greeting());
 
         ScrollView scroll = new ScrollView(this);
 
@@ -308,6 +311,29 @@ public class EvaActivity extends Activity {
         avatar.setState("thinking");
         cevap.setText("Sen: " + soru + "\n\nEVA düşünüyor...");
 
+        String local = historyStore.command(soru, sessionHistory);
+        if (local == null) {
+            local = DeviceProfile.open(this).reply(soru);
+            if (local != null) {
+                sessionHistory.record(sessionHistory.epoch(), "", "");
+                historyStore.persist(sessionHistory);
+            }
+        }
+        if (local != null) {
+            cevap.setText("Sen: " + soru + "\n\nEVA: " + local);
+            hazir();
+            // Device-only profile values must not be sent to neural TTS.
+            // Use the available local Turkish voice, if enabled.
+            if (sesHazir && tts != null && tts.getVoice() != null
+                    && !tts.getVoice().isNetworkConnectionRequired()) {
+                String id = "eva_local_" + (++sesSayaci);
+                aktifSesId = id;
+                sesDurdur.setEnabled(true);
+                cihazSesi(EvaSpeechText.duzenle(local), id, EvaVoicePolicy.Mode.LOCAL, "Yerel ses");
+            }
+            return;
+        }
+
         final long epoch = sessionHistory.epoch();
         new Thread(() -> {
             HttpURLConnection con = null;
@@ -325,6 +351,8 @@ public class EvaActivity extends Activity {
                 JSONObject veri = new JSONObject();
                 veri.put("message", soru);
                 veri.put("defer_images", true);
+                String preference = DeviceProfile.open(this).preference();
+                if (!preference.isEmpty()) veri.put("response_preference", preference);
                 JSONArray history = new JSONArray();
                 for (SessionHistory.Turn turn : sessionHistory.snapshot(epoch)) {
                     history.put(new JSONObject().put("role", "user").put("text", turn.question));
@@ -365,6 +393,7 @@ public class EvaActivity extends Activity {
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
                     sessionHistory.record(epoch, soru, yanit);
+                    historyStore.persist(sessionHistory);
                     cevap.setText("Sen: " + soru + "\n\nEVA: " + cevapBicimle(yanit));
                     hazir();
 
@@ -378,6 +407,7 @@ public class EvaActivity extends Activity {
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
                     sessionHistory.record(epoch, soru, "Bağlantı hatası");
+                    historyStore.persist(sessionHistory);
                     cevap.setText("Bağlantı hatası: " + e.getMessage());
                     hazir();
                 });

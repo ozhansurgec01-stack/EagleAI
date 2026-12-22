@@ -156,6 +156,9 @@ def _review(result,records,request,as_of,topic,causal,key):
         body=body[len(prefix):]
         parts=body.split('\n')
         expected_note=('Bu ifadeler ayrı ayrı iki yayıncıda uyuşuyor; tek veya kesin neden oldukları kanıtlanmış değildir.' if verified else 'Tek yayıncıya dayanan ifadeler bağımsız doğrulanmadı; bunlar kesin veya tek neden olarak sunulmuyor.')
+        if request.kind in ('possibility','conditional'):
+            from .hypothetical_research import note as hypothetical_note
+            expected_note=hypothetical_note(verified)
         conflicts=sum(bool({x['value'] for x in rows if x['positive']} & {x['value'] for x in rows if not x['positive']}) for rows in validated.values())
         if report.get('causal_conflict_count')!=conflicts:issues.append('conflict_count_mismatch')
         if conflicts:expected_note+=' Çelişen ilişkileri ve onlara bağlı sonuçları dışarıda bıraktım.'

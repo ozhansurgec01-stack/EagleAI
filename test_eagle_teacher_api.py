@@ -11,6 +11,91 @@ class TeacherApi(unittest.TestCase):
         from eagle_api import app
         cls.app=app
 
+    def test_lesson70_research_strategy_actual_route(self):
+        from eagle_teacher import open_research
+        from test_lesson70_research_strategy import A,B,C,D,E,F,hits
+        pages={A:'<p>Example Museum was founded in 1812.</p>',
+               E:'<p>Example Museum was established in 1812.</p>',
+               **{u:'<p>Example Museum is a building.</p>' for u in (B,C,D,F)}}
+        def lookup(q,l):
+            if 'site:www.britannica.com' in q:return hits(A)
+            if 'site:www.history.com' in q:return hits(E)
+            return hits(B,C,D,F)
+        with patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'serve','EAGLE_TEACHER_WEB':'1'}), patch.object(open_research,'existing_search',side_effect=lookup), patch.object(open_research,'fetch_html',side_effect=lambda url,**kw:pages.get(url,'')):
+            with self.app.test_client() as client:
+                z=client.post('/api/sohbet',json={'message':'Example Museum hangi yıl kuruldu? Araştır.','defer_images':True}).get_json()
+                self.assertTrue(z['ok'],z)
+                self.assertEqual(z['verification_status'],'two_publisher_typed_agreement',z)
+                report=z['teacher_open_research']
+                self.assertEqual(report['value'],1812)
+                self.assertEqual(report['strategy_feedback']['version'],'lesson70')
+                self.assertEqual([x['outcome'] for x in report['strategy_feedback']['rounds']],
+                                 ['no_direct_evidence','no_direct_evidence','evidence_found','evidence_found'])
+
+    def test_lesson68_gap_recovery_actual_route(self):
+        from eagle_teacher import open_research
+        from test_lesson65_context import A,B,history
+        pages={A:'<p>Example Object is an object.</p>', A+'/detail':'<p>Example Object may disappear.</p>',
+               B:'<p>Example Object could disappear eventually.</p>'}
+        def lookup(q,l):
+            if 'disappearance loss site:www.britannica.com' in q:return [{'url':A+'/detail'}]
+            if 'site:www.si.edu' in q:return [{'url':B}]
+            return [{'url':A}]
+        with patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'off'}), patch.object(open_research,'existing_search',side_effect=lookup) as search, patch.object(open_research,'fetch_html',side_effect=lambda url,**kw:pages[url]):
+            with self.app.test_client() as client:
+                z=client.post('/api/sohbet',json={'message':'Eksikleri tamamla.','history':history('Example Object kaybolabilir mi?'),'defer_images':True}).get_json()
+                self.assertTrue(z['ok'],z)
+                self.assertEqual(z['research_gaps']['remaining'],[])
+                self.assertGreaterEqual(z['research_gaps']['retries'],2)
+                self.assertEqual(z['teacher_self_review']['status'],'passed')
+                self.assertFalse(z.get('images_pending',False))
+                before=search.call_count
+                z=client.post('/api/sohbet',json={'message':'Eksikleri tamamla.','history':[]}).get_json()
+                self.assertFalse(z['ok']);self.assertEqual(search.call_count,before)
+
+    def test_lesson67_hypotheticals_on_actual_route(self):
+        from eagle_teacher import open_research
+        from test_lesson65_context import A,B,history
+        pages={A:"<p>Saturn's rings may eventually disappear.</p><p>Örnek Pompa durursa basınç düşer.</p>",
+               B:"<p>Saturn rings could disappear over time.</p><p>Eğer Örnek Pompa durursa, basınç düşer.</p>"}
+        with patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'off'}), patch.object(open_research,'existing_search',return_value=[{'url':u} for u in pages]), patch.object(open_research,'fetch_html',side_effect=lambda url,**kw:pages[url]) as fetch:
+            with self.app.test_client() as client:
+                for q,h,claim in [('Bu halkalar zamanla yok olabilir mi?',history('Satürn ile ilgili bilgi lazım'),'disappear'),
+                                  ('Örnek Pompa durursa ne olur?',[],'basinc duser')]:
+                    z=client.post('/api/sohbet',json={'message':q,'history':h,'defer_images':True}).get_json()
+                    self.assertTrue(z['ok'],z)
+                    self.assertEqual(z['reasoning_version'],'lesson67')
+                    self.assertEqual(z['research_causal_claims'][0]['value'],claim)
+                    self.assertEqual(z['teacher_self_review']['status'],'passed')
+                    self.assertFalse(z.get('images_pending',False))
+                before=fetch.call_count
+                q='Pompa çalışırsa su akar. Su akarsa depo dolar. Pompa çalışırsa ne olur?'
+                z=client.post('/api/sohbet',json={'message':q}).get_json()
+                self.assertIn('depo dolar',z['answer'])
+                self.assertFalse(z['web_search']);self.assertEqual(fetch.call_count,before)
+
+    def test_lesson66_apk_recall_and_context_real_route(self):
+        from eagle_teacher import open_research, research_presentation
+        from test_lesson65_context import history, A, B
+        h=history('Ahtapotların neden üç kalbi vardır?', 'Peki bunlardan biri çalışmazsa ne olur?')
+        with patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'off'}), patch.object(open_research,'existing_search',side_effect=AssertionError('recall cannot search')):
+            with self.app.test_client() as client:
+                for q in ('Sana sorduğum ilk soru neydi?', 'Biraz önce hangi hayvan hakkında konuşuyorduk?'):
+                    z=client.post('/api/sohbet',json={'message':q,'history':h,'defer_images':True}).get_json()
+                    self.assertIn('Ahtapot',z['answer'])
+                    self.assertFalse(z['web_search']);self.assertFalse(z.get('images_pending',False))
+        with patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'off'}), patch.object(open_research,'existing_search',return_value=[]), patch('eagle_teacher.adaptive_discovery.reference_links',return_value=[]):
+            with self.app.test_client() as client:
+                z=client.post('/api/sohbet',json={'message':'Bu halkalar zamanla yok olabilir mi?', 'history':history('Satürn ile ilgili bilgi lazım'),'defer_images':True}).get_json()
+                self.assertEqual(z['research_topic'],'Satürn');self.assertFalse(z['ok']);self.assertTrue(z['web_search'])
+        pages={A:'<p>Örnek Sıvı donar çünkü sıcaklık düşer.</p>',B:'<p>Örnek Sıvı donar zira sıcaklık düşer.</p>'}
+        with patch.dict(os.environ,{'EAGLE_TEACHER_MODE':'off'}), patch.object(open_research,'existing_search',return_value=[{'url':u} for u in pages]), patch.object(open_research,'fetch_html',side_effect=lambda url,**kw:pages[url]), patch.object(research_presentation,'exact_encyclopedia',return_value=[]):
+            with self.app.test_client() as client:
+                z=client.post('/api/sohbet',json={'message':'Örnek Sıvı neden donar?','defer_images':True}).get_json()
+                self.assertTrue(z['ok'],z)
+                self.assertEqual(z['research_causal_claims'][0]['value'],'sicaklik duser')
+                self.assertFalse(z.get('images_pending',False))
+
     def test_lesson65_open_research_context_real_route(self):
         from eagle_teacher import open_research, research_presentation
         a='https://www.britannica.com/topic/example'

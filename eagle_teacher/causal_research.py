@@ -15,10 +15,21 @@ QUALIFIER = re.compile(r'\b(?:and|but|however|although|unless|whether|sometimes|
 PHRASE = r'[a-z]+(?:[ -][a-z]+){0,15}'
 
 
+def plural_subject(subject):
+    # Regular plural on generic mechanism nouns only; not arbitrary names.
+    head=subject.rsplit(' ',1)[-1]
+    if head in ('pump','compressor','refrigerator','engine','turbine','generator','motor','device','machine','valve','filter','fan'):
+        return subject+'s'
+    return ''
+
+
 def extract(request, passage):
     return list(dict.fromkeys(row for req in r.lookup_requests(request) for row in _extract_one(req,passage)))
 
 def _extract_one(request, passage):
+    if request.kind in ('possibility','conditional'):
+        from .hypothetical_research import extract
+        return extract(request,passage)
     if not isinstance(passage, str) or not 15 <= len(passage) <= 320 or not passage.endswith('.'):
         return []
     s = r._sentence(passage)
@@ -27,13 +38,20 @@ def _extract_one(request, passage):
     lead = r'(?:an? |the )?' + re.escape(request.subject)
     positive = True
     if request.kind == 'mechanism':
-        denial = re.fullmatch(lead+r' does not (?:work|operate) by (.+)', s)
+        plural=plural_subject(request.subject)
+        if plural:lead=r'(?:an? |the )?(?:'+re.escape(request.subject)+'|'+re.escape(plural)+')'
+        # Explicit subject + means + goal is a direct operational statement.
+        # Keep the entire relation, not a guessed consequence from co-occurrence.
+        use=re.fullmatch(lead+r' (uses|use|does not use|do not use) ('+PHRASE+r') to ('+PHRASE+r')',s)
+        if use and not any(r.UNCERTAIN.search(x) or QUALIFIER.search(x) or re.search(r'\b(?:instead|without|which|because|execute|command|delete|run|install)\b',x) for x in (use[2],use[3])):
+            return [('operation',use[2]+' to '+use[3],use[1] in ('uses','use'))]
+        denial = re.fullmatch(lead+r' does not (?:work|operate|function) (?:by|using|through) (.+)', s)
         if denial:
             s = request.subject+' works by '+denial[1]
             positive = False
         # Explicitly scoped mechanisms: an optional effect must be linked
         # by the publisher itself, never by adjacency of unrelated passages.
-        m = re.fullmatch(lead+r' (?:works|operates) by ('+PHRASE+r'?)(?:,? which (causes|leads to|does not cause|does not lead to) ('+PHRASE+r'))?', s)
+        m = re.fullmatch(lead+r' (?:works|work|operates|operate|functions|function) (?:by|using|through) ('+PHRASE+r'?)(?:,? which (causes|leads to|does not cause|does not lead to) ('+PHRASE+r'))?', s)
         if m and not any(r.UNCERTAIN.search(x) or QUALIFIER.search(x) or re.search(r'\b(?:which|because|because of|instead|without|enable|execute|command|run|delete|click|remove|download|install)\b',x) for x in (m[1],m[3] or '')):
             action, link, effect = m.groups()
             if not positive and effect:
@@ -77,6 +95,9 @@ def _extract_one(request, passage):
 
 def render_line(request, relation, value, status, row, source_ids):
     """Grounded, directional prose. Foreign phrases stay in source language."""
+    if request.kind in ('possibility','conditional'):
+        from .hypothetical_research import render
+        return render(request,relation,value,status,row,source_ids)
     prefix='İki yayıncıya göre ' if status=='corroborated' else row['group']+' kaynağına göre '
     parts=[r._original_phrase(row['passage'],p) for p in value.split(' -> ')]
     passage=r._sentence(row['passage'])
@@ -120,6 +141,9 @@ class Collector:
 
     def supported_groups(self):
         return {row['group'] for rows in self.rows.values() for row in rows if row['positive']}
+
+    def conflicted(self):
+        return any(r.reconcile(rows)[0]=='conflict' for rows in self.rows.values())
 
     def resolved(self):
         # Avoid seeking agreement after a contradiction. If every recorded
@@ -177,11 +201,14 @@ class Collector:
         verified = all(c[2]=='corroborated' for c in claims)
         note = ('Bu ifadeler ayrı ayrı iki yayıncıda uyuşuyor; tek veya kesin neden oldukları kanıtlanmış değildir.' if verified else
                 'Tek yayıncıya dayanan ifadeler bağımsız doğrulanmadı; bunlar kesin veya tek neden olarak sunulmuyor.')
+        if self.request.kind in ('possibility','conditional'):
+            from .hypothetical_research import note as hypothetical_note
+            note=hypothetical_note(verified)
         if conflicts:
             note += ' Çelişen ilişkileri ve onlara bağlı sonuçları dışarıda bıraktım.'
         result.update(ok=True,answer=topic+' — kaynaklara dayalı açıklama:\n'+'\n'.join(lines)+'\n\n'+note,
                       research_sources=sources, research_causal_claims=structured,
-                      reasoning_version='lesson59',research_status='teacher_open_typed_corroboration' if verified else 'partial',
+                      reasoning_version='lesson67' if self.request.kind in ('possibility','conditional') else 'lesson59',research_status='teacher_open_typed_corroboration' if verified else 'partial',
                       verification_status='two_publisher_typed_agreement' if verified else 'mixed_claim_evidence')
         result.pop('error',None);result.pop('teacher_failure_reason',None)
         report.update(status='corroborated' if verified else 'partial',causal_claim_count=len(structured))

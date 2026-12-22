@@ -158,9 +158,9 @@ def facts(request,passage,as_of):
 
 
 class Collector:
-    def __init__(self,request,as_of,*,detailed=False):
+    def __init__(self,request,as_of,*,detailed=False,brief=False):
         self.request=request;self.as_of=as_of
-        self.claim_limit=MAX_CLAIMS if detailed else 5
+        self.claim_limit=MAX_CLAIMS if detailed else 3 if brief else 5
         self.rows=defaultdict(list);self.seen=set();self.per_value=defaultdict(int)
 
     def page(self,url,group,passages):
@@ -191,6 +191,10 @@ class Collector:
 
     def focus_state(self):
         return r.reconcile(self.rows.get(self.request.focus,[]))[0]
+
+    def focus_groups(self):
+        return {row['group'] for row in self.rows.get(self.request.focus,[])
+                if row['positive'] and not row['reference_only']}
 
     def apply(self,result,topic):
         if result['teacher_open_research']['status'] in ('conflict','invalid_date','disabled'):
