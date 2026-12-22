@@ -16,6 +16,9 @@ PHRASE = r'[a-z]+(?:[ -][a-z]+){0,15}'
 
 
 def extract(request, passage):
+    return list(dict.fromkeys(row for req in r.lookup_requests(request) for row in _extract_one(req,passage)))
+
+def _extract_one(request, passage):
     if not isinstance(passage, str) or not 15 <= len(passage) <= 320 or not passage.endswith('.'):
         return []
     s = r._sentence(passage)

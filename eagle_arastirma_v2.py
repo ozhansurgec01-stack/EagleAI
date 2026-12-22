@@ -44,7 +44,7 @@ def konu_ayir(soru):
 
     return ""
 
-def _ansiklopedi_tek_sorgu(soru, get=None):
+def _ansiklopedi_tek_sorgu(soru, get=None, *, include_links=False):
     konu = konu_ayir(soru)
     if not konu:
         return []
@@ -53,7 +53,11 @@ def _ansiklopedi_tek_sorgu(soru, get=None):
     def norm(value):
         return " ".join(str(value).casefold().split())
     try:
-        response = get("https://tr.wikipedia.org/w/api.php", params={"action":"query","titles":konu,"redirects":1,"prop":"extracts|pageprops|langlinks","lllang":"en","lllimit":1,"exsectionformat":"wiki","explaintext":1,"format":"json","formatversion":2}, headers=headers, timeout=(3,5))
+        params={"action":"query","titles":konu,"redirects":1,"prop":"extracts|pageprops|langlinks","lllang":"en","lllimit":1,"exsectionformat":"wiki","explaintext":1,"format":"json","formatversion":2}
+        if include_links:
+            params["prop"] += "|extlinks"
+            params["ellimit"] = 30
+        response = get("https://tr.wikipedia.org/w/api.php", params=params, headers=headers, timeout=(3,5))
         if response.status_code != 200:
             return []
         rows = []
@@ -102,6 +106,8 @@ def _ansiklopedi_tek_sorgu(soru, get=None):
                     [ingilizce_ad] if ingilizce_ad else []
                 )
             )), "english_title":ingilizce_ad})
+            if include_links:
+                rows[-1]["publisher_links"] = [str(x.get("url") or x.get("*") or "") for x in page.get("extlinks",[])[:30] if isinstance(x,dict)]
         return rows
     except (requests.RequestException, ValueError, KeyError, TypeError):
         return []

@@ -87,7 +87,7 @@ def _review(result,records,request,as_of,topic,causal,key):
                 issues.append('invalid_evidence_record');continue
             good.append(row)
         validated[slot]=good
-    used=set();seen=set();statuses=[]; expected_lines=[]
+    used=set();seen=set();statuses=[]; expected_lines=[];previous_group=None
     for c in claims:
         value=c['value']
         if type(value) not in (int,str):issues.append('claim_value_type');continue
@@ -127,7 +127,9 @@ def _review(result,records,request,as_of,topic,causal,key):
         else:
             display=c['display']
             if not any(x['display']==display for x in selected if x['url']==lookup[refs[0]]['url']):issues.append('display_mismatch')
-            prefix='' if status==AGREEMENT else lookup[refs[0]]['title']+' kaynağına göre: '
+            group=None if status==AGREEMENT else lookup[refs[0]]['title']
+            prefix=group+' kaynağına göre: ' if group and group!=previous_group else ''
+            previous_group=group
             options={prefix+multi_fact.render(topic,slot,display,first=not expected_lines)+suffix}
         expected_lines.append(options)
     if used!=set(lookup):issues.append('unused_source')

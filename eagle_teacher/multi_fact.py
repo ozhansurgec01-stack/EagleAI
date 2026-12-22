@@ -19,13 +19,13 @@ PURPOSES={
 }
 ORDER=('definition','location','founded','opened','signed','published','released',
        'completed','discovered','invented','discoverer','orbit','moons','legs',
-       'wheels','strings','keys')+tuple('purpose:'+v for v in PURPOSES)
+       'wheels','strings','keys','height_m','built')+tuple('purpose:'+v for v in PURPOSES)
 LABELS=dict(definition='temel tür',location='bulunduğu yer',founded='kuruluş yılı',
             opened='açılış yılı',signed='imzalanma yılı',published='yayımlanma yılı',
             released='piyasaya çıkış yılı',completed='tamamlanma yılı',
             discovered='keşif yılı',invented='icat yılı',discoverer='keşfeden kişi',
             orbit='yörüngesinde bulunduğu cisim',moons='bildirilen uydu sayısı',
-            legs='bacak sayısı',wheels='tekerlek sayısı',strings='tel sayısı',keys='tuş sayısı')
+            legs='bacak sayısı',wheels='tekerlek sayısı',strings='tel sayısı',keys='tuş sayısı',height_m='yükseklik (metre)',built='inşa yılı')
 LABELS.update({'purpose:'+k:'kullanım amacı ('+v+')' for k,v in PURPOSES.items()})
 NUMBERS=dict(zip(('zero','one','two','three','four','five','six','seven','eight',
                   'nine','ten','eleven','twelve'),range(13)))
@@ -58,7 +58,7 @@ def _additional(request,passage,as_of):
         found.append((field,value,display,not negative))
     # Compound class+location sentence: both fields remain attached to the
     # original, unmodified publisher excerpt and its independence fingerprint.
-    m=re.fullmatch(lead+r' is (?:an? |the )?('+CLASSES+r') (?:in|located in) (?:the )?([a-z]+(?:[ -][a-z]+){0,5})',s)
+    m=re.fullmatch(lead+r' is (?:an? |the )?(?:(?:iron|wrought-iron|steel|stone|wooden|lattice|historic|historical|public|traditional) ){0,3}('+CLASSES+r') (?:in|located in) (?:the )?([a-z]+(?:[ -][a-z]+){0,5})',s)
     if m:
         # Negating the entire compound does not entail negation of either
         # component alone; only positive compound sentences are admitted.
@@ -83,6 +83,12 @@ def _additional(request,passage,as_of):
     if m:
         value=NUMBERS[m[1]] if m[1] in NUMBERS else int(m[1])
         add(m[2],value,value)
+    m=re.fullmatch(lead+r' (?:is|stands) ([1-9][0-9]{0,3}) (?:meters|metres) tall',s)
+    if not m:m=re.fullmatch(lead+r',? ([1-9][0-9]{0,3}) metre yuksekligindedir',s)
+    if m:add('height_m',int(m[1]),int(m[1]))
+    m=re.fullmatch(lead+r' was built in ([1-9][0-9]{2,3})',s)
+    if not m:m=re.fullmatch(lead+r",? ([1-9][0-9]{2,3})(?: yilinda|'(?:da|de|ta|te)) (?:insa edildi|insa edilmistir)",s)
+    if m and int(m[1])<=date.fromisoformat(as_of).year:add('built',int(m[1]),int(m[1]))
     # Purposes are independent, non-exclusive predicates. Two different
     # uses can both be true; an exact denial conflicts only with its use.
     m=re.fullmatch(lead+r' is used to ('+'|'.join(re.escape(x) for x in PURPOSES)+r')',s)
@@ -92,7 +98,7 @@ def _additional(request,passage,as_of):
     m=re.fullmatch(lead+r',? (?:bir )?('+'|'.join(re.escape(x) for x in sorted(types,key=len,reverse=True))+r')(?:dir|dur|tir|tur)',s)
     if m:add('definition',types[m[1]],types[m[1]])
     # Strict subject-linked Turkish compound and factual count statements.
-    m=re.fullmatch(lead+r",? ([a-z]+(?:[ -][a-z]+){0,5})'(?:nda|nde|da|de|ta|te) bulunan (?:bir )?("+
+    m=re.fullmatch(lead+r",? ([a-z]+(?:[ -][a-z]+){0,5})'(?:nda|nde|da|de|ta|te) bulunan (?:(?:demir|celik|tas|ahsap|tarihi) )?(?:bir )?("+
                    '|'.join(re.escape(x) for x in sorted(types,key=len,reverse=True))+r')(?:dir|dur|tir|tur)',s)
     if m and not negative:
         place=_name(passage,m[1])
@@ -120,7 +126,8 @@ def facts(request,passage,as_of):
         positive=v is not None
         if not positive:v=r.extract_denial(typed,passage,as_of)
         if v:found.append((field,*v,positive))
-    found.extend(_additional(request,passage,as_of))
+    for req in r.lookup_requests(request):
+        found.extend(_additional(req,passage,as_of))
     return list(dict.fromkeys(found))
 
 
@@ -177,6 +184,7 @@ class Collector:
             report.update(status='conflict',synthesis_conflicts=conflicts)
             result.update(ok=False,answer=line,error=line,teacher_failure_reason='open_conflict',
                           verification_status='unverified',research_status='teacher_open_research',research_sources=[])
+            result.pop('research_claims',None);result.pop('teacher_self_review',None)
             return result
         # Preserve Lesson 56 one-fact response and exact property routes.
         # If a supplementary field conflicts, explicitly note the omission.
@@ -192,6 +200,7 @@ class Collector:
         claims.sort(key=lambda c:(c[0]!='definition',c[3]!='corroborated',ORDER.index(c[0])))
         claims=claims[:5]
         sources=[];source_ids={};structured=[];lines=[]
+        previous_group=None
         for field,value,display,status,selected in claims:
             ids=[]
             for row in selected:
@@ -204,8 +213,10 @@ class Collector:
                 if source_ids[url] not in ids:ids.append(source_ids[url])
             text=render(topic,field,display,first=not lines)
             # The attribution is per fact, never a global two-source claim.
-            if status!='corroborated':
-                text=selected[0]['group']+' kaynağına göre: '+text
+            group=selected[0]['group'] if status!='corroborated' else None
+            if group and group!=previous_group:
+                text=group+' kaynağına göre: '+text
+            previous_group=group
             lines.append(text+' ['+', '.join(map(str,ids))+']')
             structured.append(dict(property=field,value=value,display=display,
                 verification='two_publisher_typed_agreement' if status=='corroborated' else 'source_reported_unverified',
@@ -236,6 +247,8 @@ def render(topic,field,value,first=False):
     if field.startswith('purpose:'):return f'{lead}{str(value) if first else str(value).capitalize()} için kullanılır.'
     if field=='discoverer':return f'{lead}keşfeden kişi olarak {value} belirtiliyor.' if first else f'Keşfeden kişi olarak {value} belirtiliyor.'
     verbs={'founded':'kuruldu','opened':'açıldı','signed':'imzalandı','published':'yayımlandı',
-           'released':'piyasaya çıktı','completed':'tamamlandı','discovered':'keşfedildi','invented':'icat edildi'}
+           'released':'piyasaya çıktı','completed':'tamamlandı','discovered':'keşfedildi','invented':'icat edildi','built':'inşa edildi'}
+    if field=='height_m':return f'Yüksekliği {value} metre.' if not first else f'{topic} için bildirilen yükseklik {value} metre.'
+    if field=='moons':return f'{topic} için {value} uydu bildiriliyor.' if first else f'{value} uydusu bulunuyor.'
     if field in verbs:return f'{lead}{value} yılında {verbs[field]}.'
     return f'{topic} için {LABELS[field]} {value}.' if first else f'{LABELS[field].capitalize()} {value}.'

@@ -6,7 +6,7 @@ A bounded, typed verifier can corroborate years and location names.
 Other topics produce a research brief, not a fabricated verified answer.
 """
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 import re
 import time
@@ -98,6 +98,12 @@ class Request:
     related:str=''
     label:str=''
     related_label:str=''
+    alternate_label:str=''
+
+def lookup_requests(request):
+    yield request
+    if request.alternate_label and _subject(_clean(request.alternate_label)) and _clean(request.alternate_label)!=request.subject:
+        yield replace(request,subject=_clean(request.alternate_label),label=request.alternate_label,alternate_label='')
 
 def _clean(s):
     return ' '.join(norm(s).strip().split())
@@ -160,17 +166,18 @@ def parse(message):
 
 def plan(request):
     s=request.label if _clean(request.label)==request.subject else request.subject
+    english_subject=request.alternate_label if request.alternate_label and _subject(_clean(request.alternate_label)) else s
     other=request.related_label if _clean(request.related_label)==request.related else request.related
     if request.kind in FIELDS:
         tr,_,en,_,_=FIELDS[request.kind]
-        return [(f'{s} {tr}','tr-TR'),(f'{s} {en}','en-US')]
+        return [(f'{s} {tr}','tr-TR'),(f'{english_subject} {en}','en-US')]
     if request.kind=='compare':
         return [(f'{s} {other} farkları','tr-TR'),(f'{s} {other} comparison','en-US')]
     if request.kind=='why':
         return [(f'{s} {other} neden','tr-TR'),(f'{s} {other} açıklama','tr-TR')]
     if request.kind=='mechanism':
-        return [(f'{s} nasıl çalışır','tr-TR'),(f'{s} how it works','en-US')]
-    return [(f'{s} nedir','tr-TR'),(f'{s} overview history','en-US')]
+        return [(f'{s} nasıl çalışır','tr-TR'),(f'{english_subject} how it works','en-US')]
+    return [(f'{s} nedir','tr-TR'),(f'{english_subject} overview history','en-US')]
 
 def group_for(url):
     if not isinstance(url,str) or len(url)>300:return None
@@ -189,7 +196,7 @@ def group_for(url):
 
 def existing_search(query,locale):
     from eagle_derin_arastirma import search_web
-    return search_web(query,[],limit=24,locale_override=locale)
+    return search_web(query,[],limit=24,locale_override=locale,url_policy=group_for)
 
 def _identity(s):
     # Compare Unicode-normalized evidence while preserving source URL.
@@ -247,6 +254,9 @@ def _acronym_matches(short,full):
 
 
 def extract(request,passage,as_of):
+    return next((v for req in lookup_requests(request) if (v:=_extract_one(req,passage,as_of)) is not None),None)
+
+def _extract_one(request,passage,as_of):
     if request.kind not in FIELDS or not isinstance(passage,str) or not 10<=len(passage)<=400:return None
     s=_sentence(passage)
     # "May" as a calendar month is permitted only in the strict date forms
@@ -325,6 +335,9 @@ def extract(request,passage,as_of):
     return None
 
 def extract_denial(request,passage,as_of):
+    return next((v for req in lookup_requests(request) if (v:=_extract_denial_one(req,passage,as_of)) is not None),None)
+
+def _extract_denial_one(request,passage,as_of):
     if not isinstance(passage,str) or not 10<=len(passage)<=400:return None
     if request.kind in FIELDS:
         # English explicit denial of the same predicate; after replacing
@@ -353,7 +366,7 @@ def _mentions(text,topic):
     return bool(re.search(r'(?<![a-z0-9])'+re.escape(_identity(topic))+r'(?![a-z0-9])',_identity(text)))
 
 def relevant(request,text):
-    return _mentions(text,request.subject) and (not request.related or _mentions(text,request.related))
+    return any(_mentions(text,req.subject) for req in lookup_requests(request)) and (not request.related or _mentions(text,request.related))
 
 def definition_excerpt(request,passage):
     """A short subject-led declarative definition, not a mere mention."""
@@ -430,7 +443,7 @@ def topic_path_score(request,url):
     return 2 if slug==request.subject else 1 if _mentions(slug,request.subject) else 0
 
 
-def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages=MAX_PAGES,max_searches=MAX_SEARCHES,allow_partial=False,preferred_hosts=(),observe_page=None):
+def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages=MAX_PAGES,max_searches=MAX_SEARCHES,allow_partial=False,preferred_hosts=(),observe_page=None,resolve_alias=None):
     pair=request.kind.split('_',1)
     if len(pair)==2 and pair[0] in ('earlier','later','gap') and pair[1] in YEAR_FIELDS:
         if not _subject(request.subject) or not _subject(request.related) or request.subject==request.related:
@@ -463,12 +476,38 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
     fetch=fetch or (lambda url:fetch_html(url,group_for=group_for))
     deadline=time.monotonic()+budget;seen=set();groups=defaultdict(int);rows=[];queue=[]
     def capacity():return report['pages']<max_pages and time.monotonic()<deadline
-    reserves=set()
+    reserves=set();alias_attempted=False
     for qi in range(max_searches):
         if not capacity():break
-        reserve_group=None
+        reserve_group=None;linked_discovery=False
+        # Try an exact bilingual title only when discovery/typed support
+        # stalled, and keep it inside the same four web-search slots.
+        if resolve_alias and not alias_attempted and qi>=1 and (report['pages']==0 or (qi>=2 and reconcile(rows)[0]=='insufficient')):
+            alias_attempted=True
+            try:alias=resolve_alias()
+            except Exception:alias=''
+            if isinstance(alias,dict):
+                links=alias.get('links',[])
+                if isinstance(links,list):
+                    for url in links[:6]:
+                        if group_for(url) and url not in seen and url not in queue:
+                            queue.append(url);linked_discovery=True
+                    if linked_discovery:report['exact_title_link_candidates']=sum(1 for url in links[:6] if group_for(url))
+                alias=alias.get('label','')
+            if isinstance(alias,str) and _subject(_clean(alias)) and _clean(alias)!=request.subject:
+                request=replace(request,alternate_label=alias)
+                if causal is not None:causal.request=request
+                queries=plan(request)
+                report['alternate_topic']=alias
+                if qi==1:report['queries'][1]=queries[1][0]
+            if not capacity():break
         if qi<len(queries):
             query,locale=queries[qi]
+        elif linked_discovery:
+            # Follow policy-approved article links even when search engines
+            # return no eligible result; still fetch/validate the real page.
+            query,locale=queries[1]
+            report['queries'].append(query)
         else:
             # Don't shop for agreement after a conflict, and don't spend
             # further network time if the ordinary queries already agreed.
@@ -485,7 +524,7 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
             reserve_group=PUBLISHERS[host];reserves.add(reserve_group)
             # Use an introductory query for an acronym when a publisher's
             # preliminary page did not supply the expansion.
-            focus=(request.label or request.subject)+' overview characteristics history' if enrich else (request.label or request.subject)+' introduction' if request.kind=='acronym' else queries[1][0]
+            focus=(request.alternate_label or request.label or request.subject)+' overview characteristics history' if enrich else (request.label or request.subject)+' introduction' if request.kind=='acronym' else queries[1][0]
             query=focus+' site:'+host;locale='en-US'
             report['queries'].append(query)
 
