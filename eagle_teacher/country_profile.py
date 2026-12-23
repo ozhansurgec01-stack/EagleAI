@@ -1,5 +1,6 @@
 """Country introductions from public metadata, without memorized country facts."""
 from datetime import date
+from . import economic_research, economic_orchestrator
 import json
 import re
 import unicodedata
@@ -59,6 +60,30 @@ def _parse_intro(t,aliases):
         if len(candidates)==1:return candidates.pop()
     return None
 
+def _parse_direct_facet(t, aliases):
+    # Lesson 71: direct country facet questions.
+    t = re.sub(r"^peki[, ]+","",t)
+    t = t.replace("’", "'")
+    pattern = (
+        TOPIC
+        + r"(?:'(?:nın|nin|nun|nün|ın|in|un|ün))?"
+        + r"\s+(?P<facet>" + _FACET + r")"
+        + r"\s+(?:nasıldır|nasıl|ne durumda|nedir|"
+        + r"anlat|açıkla|tanıt|anlatır mısın|açıklar mısın)"
+    )
+    match = re.fullmatch(pattern, t)
+    if not match:
+        return None
+    subject = match["topic"]
+    if not aliases(subject, subject):
+        return None
+    field = _FACET_LOOKUP[match["facet"]]
+    # Preserve existing currency routing.
+    if field == "currency":
+        return None
+    return subject, (field,)
+
+
 def parse_request(message,aliases):
     """Return (known country, requested facets), only for complete read-only grammar."""
     if not isinstance(message,str) or len(message)>360:return None
@@ -66,6 +91,9 @@ def parse_request(message,aliases):
     if not t:return None
     clauses=re.split(r'[?!.]+\s*',t)
     if len(clauses)>5 or any(not c.strip() for c in clauses):return None
+    if len(clauses)==1:
+        direct=_parse_direct_facet(clauses[0].strip(),aliases)
+        if direct:return direct
     subject=_parse_intro(clauses[0].strip(),aliases)
     if not subject:return None
     fields=[]
@@ -119,7 +147,7 @@ def world_bank_record(subject,aliases,payload):
         if not isinstance(region,dict) or region.get('value')=='Aggregates' or region.get('id')=='NA':continue
         capital=_plain(row.get('capitalCity'))
         if not capital:continue
-        candidates.append(dict(name=name,capital=capital,iso=iso,region=_plain(region.get('value')),
+        candidates.append(dict(name=name,capital=capital,iso=iso,code=code,region=_plain(region.get('value')),
             income=_plain(income.get('value')) if isinstance(income,dict) else '',
             url='https://api.worldbank.org/v2/country/'+code+'?format=json'))
     return candidates[0] if len(candidates)==1 else None
@@ -184,15 +212,16 @@ REGIONS={'Europe & Central Asia':'Avrupa ve Orta Asya','East Asia & Pacific':'Do
          'Middle East, North Africa, Afghanistan & Pakistan':'Orta Doğu, Kuzey Afrika, Afganistan ve Pakistan'}
 INCOME={'High income':'yüksek gelirli','Upper middle income':'üst-orta gelirli','Lower middle income':'alt-orta gelirli','Low income':'düşük gelirli'}
 
-def answer(subject,aliases,*,structured,encyclopedia,world_bank=None,geonames=None,display_country=None,requested_fields=()):
+def answer(subject,aliases,*,structured,encyclopedia,world_bank=None,geonames=None,display_country=None,requested_fields=(),economic_provider=None):
     # All source failures are independent; nothing is written to memory.
     def attempt(fn,arg=None):
         try:return fn(arg) if arg is not None else fn()
         except Exception:return None
     data=world_bank_record(subject,aliases,attempt(world_bank or fetch_world_bank))
-    row=attempt(structured,subject)
+    economy_only = tuple(requested_fields) == ("economy",)
+    row=None if economy_only else attempt(structured,subject)
     wiki_ok=_trusted_row(subject,row,aliases,'www.wikidata.org','_eagle_country_structured')
-    geo=geonames_record(subject,aliases,attempt(geonames or fetch_geonames),data['iso'] if data else None)
+    geo=None if economy_only else geonames_record(subject,aliases,attempt(geonames or fetch_geonames),data['iso'] if data else None)
     sources=[];parts=[];agreed=[];field_evidence={}; covered=set()
     requested=tuple(dict.fromkeys(f for f in requested_fields if f in FACET_NAMES))
     today=date.today().isoformat()
@@ -229,13 +258,115 @@ def answer(subject,aliases,*,structured,encyclopedia,world_bank=None,geonames=No
         if wiki_ok and _capital_agrees(fields,data['capital']):
             agreed.append('capital')
             field_evidence['capital']=[row['url'],data['url']]
-        else:
+        elif not economy_only:
             lines.append('Dünya Bankası kaydında başkent: '+data['capital']+'.')
-        if region:lines.append('Dünya Bankası bölge sınıflandırması: '+region+'.')
+        if region and not economy_only:lines.append('Dünya Bankası bölge sınıflandırması: '+region+'.')
         if income:
             lines.append('Gelir sınıflandırması: '+income+'.')
         if lines:parts.append(' '.join(lines))
         sources.append(dict(title='Dünya Bankası',url=data['url'],retrieved_at=today))
+
+    # Lesson 71: economic research integration.
+    if "economy" in requested and data:
+        economic = attempt(
+            economic_provider or economic_orchestrator.research,
+            data["code"]
+        )
+        if economic and economic.get("records"):
+            lines = ["Ekonomik göstergeler:"]
+            for item in economic["records"]:
+                value = item["value"]
+                if item["unit"] == "%":
+                    formatted = f"%{value:.2f}"
+                elif value >= 1000000000:
+                    formatted = f"{value/1000000000:.2f} milyar USD"
+                else:
+                    formatted = f"{value:,.2f} USD"
+
+                lines.append(
+                    f"- {item['name']} ({item['year']}): {formatted} "
+                    f"— {item.get('source', 'Dünya Bankası')}"
+                )
+                sources.append(dict(
+                    title=item.get("source","Dünya Bankası")+" - "+item["name"],
+                    url=item["url"],
+                    retrieved_at=today
+                ))
+
+            if economic.get("missing"):
+                names = [
+                    economic_research.INDICATORS[c][0]
+                    for c in economic["missing"]
+                ]
+                lines.append(
+                    "Verisi alınamayan göstergeler: "+", ".join(names)
+                )
+
+            lines.append(
+                "Bu veriler için bağımsız ikinci kaynak doğrulaması tamamlanmamıştır. "
+                "Sayısal uyum tek başına kesin doğrulama değildir."
+            )
+            for item in economic.get("comparisons", []):
+                status = item.get("status")
+                if status not in (
+                    "numerical_match",
+                    "rounding_match",
+                    "numerical_difference"
+                ):
+                    continue
+
+                name = economic_research.INDICATORS[
+                    item["indicator"]
+                ][0]
+
+                a, b = item["values"]
+                p1, p2 = item["publishers"]
+
+                if status == "numerical_difference":
+                    detail = (
+                        "Kaynaklar arasında fark var; "
+                        "nedeni henüz doğrulanmadı."
+                    )
+                else:
+                    detail = "Sayısal olarak uyumlu."
+
+                lines.append(
+                    f"{name} ({item['year']}): "
+                    f"{p1} {a:.6g}, {p2} {b:.6g}. "
+                    + detail
+                )
+
+            for item in economic.get("alternative_records", []):
+                source = dict(
+                    title=item["source"],
+                    url=item["url"],
+                    retrieved_at=today
+                )
+                if not any(
+                    x["url"] == source["url"] for x in sources
+                ):
+                    sources.append(source)
+
+            interpretations = economic_research.interpret(
+                economic["records"]
+            )
+            if interpretations:
+                lines.append("Ekonomik değerlendirme:")
+                lines.extend(interpretations)
+                lines.append(
+                    "Bu göstergeler tek başına gelir dağılımını, "
+                    "yaşam kalitesini veya değişimlerin nedenlerini "
+                    "açıklamaz."
+                )
+            combined = economic_research.synthesize(
+                economic["records"]
+            )
+            if combined:
+                lines.append("Birleşik ekonomik değerlendirme:")
+                lines.extend(combined)
+
+            parts.append("\n".join(lines))
+
     if geo:
         if not wiki_ok and not data and geo['capital']:
             parts.append(geo['name']+' için GeoNames başkent kaydı: '+geo['capital']+'.')
@@ -251,7 +382,7 @@ def answer(subject,aliases,*,structured,encyclopedia,world_bank=None,geonames=No
             covered.add('neighbours')
             parts.append('GeoNames komşuluk listesinde ülke kaydı yok. Deniz sınırları bu listeden çıkarılamaz.')
         sources.append(dict(title='GeoNames',url=geo['url'],retrieved_at=today))
-    elif parts:
+    elif parts and not economy_only:
         parts.append('Komşuluk listesi ayrı kaynaktan alınamadı; kara ve deniz sınırlarını karıştırmıyorum.')
     # Extra facets are neither silently ignored nor inferred from a broad
     # income classification. An attributed sentence is context, not complete
@@ -275,7 +406,7 @@ def answer(subject,aliases,*,structured,encyclopedia,world_bank=None,geonames=No
                 sources.append(dict(title='Türkçe Vikipedi',url=intro['url'],retrieved_at=today))
                 context.update(matches)
                 break
-    if not parts:
+    if not parts and not economy_only:
         row=intro if extra else attempt(encyclopedia,subject)
         if _trusted_row(subject,row,aliases,'tr.wikipedia.org','_eagle_country_extract'):
             first=row['text'].split('\n',1)[0]
