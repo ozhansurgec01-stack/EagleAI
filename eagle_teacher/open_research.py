@@ -593,7 +593,17 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
             if (causal is not None or request.focus) and (report['pages'] or qi==max_searches-1):
                 focus=research_recovery.retry_phrase(request,focus,reason,last=qi==max_searches-1)
             report['recovery_attempts'].append(dict(reason=reason,strategy='alternate_scoped_query' if focus!=queries[1][0] else 'independent_publisher',publisher=reserve_group))
-            query=focus+' site:'+host;locale='en-US'
+            if (qi==max_searches-1
+                and causal is not None
+                and not causal.supported_groups()):
+                # Final recovery: search across eligible publishers.
+                query=focus
+                locale='en-US'
+                reserve_group=None
+                report['recovery_attempts'][-1]['strategy']='cross_publisher_recovery'
+                report['recovery_attempts'][-1]['publisher']=None
+            else:
+                query=focus+' site:'+host;locale='en-US'
             report['queries'].append(query)
 
         report['searches']+=1;result['web_search']=True

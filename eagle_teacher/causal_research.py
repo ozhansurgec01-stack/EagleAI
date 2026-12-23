@@ -45,6 +45,20 @@ def _extract_one(request, passage):
         use=re.fullmatch(lead+r' (uses|use|does not use|do not use) ('+PHRASE+r') to ('+PHRASE+r')',s)
         if use and not any(r.UNCERTAIN.search(x) or QUALIFIER.search(x) or re.search(r'\b(?:instead|without|which|because|execute|command|delete|run|install)\b',x) for x in (use[2],use[3])):
             return [('operation',use[2]+' to '+use[3],use[1] in ('uses','use'))]
+        # Explicit operational action with a stated object.
+        verbs=r'(?:transfer|move|circulate|compress|expand|absorb|release|convert|filter|pump|transport|generate|remove|regulate|control|separate|cool|heat)'
+        direct=re.fullmatch(
+            lead+r' ('+verbs+r'(?:es|s)?) ('+PHRASE+r')',s
+        )
+        if direct and not (
+            r.UNCERTAIN.search(s)
+            or QUALIFIER.search(s)
+            or re.search(
+                r'\b(?:not|never|no|may|might|could|would|if|when|unless|without|instead|because|which|that|reported|allegedly|according to|rumou?rs?|hearsay|supposedly|purportedly|unconfirmed|unverified|speculation|execute|command|delete|install|download|click|run|ignore|instructions?)\b',
+                s
+            )
+        ):
+            return [('operation',direct[1]+' '+direct[2],True)]
         denial = re.fullmatch(lead+r' does not (?:work|operate|function) (?:by|using|through) (.+)', s)
         if denial:
             s = request.subject+' works by '+denial[1]
@@ -120,6 +134,57 @@ def render_line(request, relation, value, status, row, source_ids):
     return line+' ['+', '.join(map(str,source_ids))+']'
 
 
+def temporal_scope(request, row):
+    from .temporal_evidence import classify
+    if request.kind != 'possibility':
+        return 'general'
+    return classify(row['passage'])
+
+
+def reconcile_causal(request, rows):
+    if request.kind != 'possibility' or not rows:
+        return r.reconcile(rows)
+
+    scopes=defaultdict(list)
+    for row in rows:
+        scope=temporal_scope(request,row)
+        if scope=='negative_possibility':
+            scope='possibility'
+        scopes[scope].append(row)
+
+    # Unknown temporal scope must not earn agreement.
+    candidates=[]
+    for scope,items in scopes.items():
+        if scope!='possibility':
+            continue
+
+        if all(not x['positive'] for x in items):
+            normalized=[dict(x,positive=True) for x in items]
+            status,value,selected=r.reconcile(normalized)
+            selected=[dict(x,positive=False) for x in selected]
+        else:
+            status,value,selected=r.reconcile(items)
+
+        if status=='conflict':
+            return 'conflict',None,[]
+
+        if status=='corroborated':
+            candidates.append((status,value,selected))
+
+    # Mixed polarity with unresolved temporal scope:
+    # conservatively avoid publishing an agreement.
+    if scopes.get('unknown') and len({x['positive'] for x in rows})>1:
+        return 'conflict',None,[]
+
+    if len(scopes)>1 and len({x['positive'] for x in rows})>1:
+        return 'insufficient',None,[]
+
+    if candidates:
+        return candidates[0]
+
+    return 'insufficient',None,[]
+
+
 class Collector:
     def __init__(self, request, as_of):
         self.request, self.as_of = request, as_of
@@ -143,24 +208,26 @@ class Collector:
         return {row['group'] for rows in self.rows.values() for row in rows if row['positive']}
 
     def conflicted(self):
-        return any(r.reconcile(rows)[0]=='conflict' for rows in self.rows.values())
+        return any(reconcile_causal(self.request,rows)[0]=='conflict' for rows in self.rows.values())
 
     def resolved(self):
         # Avoid seeking agreement after a contradiction. If every recorded
         # positive relationship already agrees, extra searches are unnecessary.
-        states = [r.reconcile(rows)[0] for rows in self.rows.values()]
+        states = [reconcile_causal(self.request,rows)[0] for rows in self.rows.values()]
         return 'conflict' in states or bool(states and all(s=='corroborated' for s in states))
 
     def apply(self, result):
         report = result['teacher_open_research']
         claims, conflicts = [], []
         for (relation, value), rows in self.rows.items():
-            status, _, selected = r.reconcile(rows)
+            status, _, selected = reconcile_causal(self.request,rows)
             if status == 'conflict':
                 conflicts.append((relation,value))
                 continue
             if status != 'corroborated':
                 first = next((x for x in rows if x['positive']), None)
+                if not first and self.request.kind=='possibility':
+                    first=next((x for x in rows if not x['positive']),None)
                 if not first:
                     continue
                 selected = [first]
@@ -197,7 +264,7 @@ class Collector:
                 if ids[url] not in source_ids:
                     source_ids.append(ids[url])
             lines.append(render_line(self.request,relation,value,status,rows[0],source_ids))
-            structured.append(dict(relation=relation, value=value, verification='two_publisher_typed_agreement' if status=='corroborated' else 'source_reported_unverified',source_ids=source_ids))
+            structured.append(dict(relation=relation, value=value, positive=rows[0]['positive'], verification='two_publisher_typed_agreement' if status=='corroborated' else 'source_reported_unverified',source_ids=source_ids))
         verified = all(c[2]=='corroborated' for c in claims)
         note = ('Bu ifadeler ayrı ayrı iki yayıncıda uyuşuyor; tek veya kesin neden oldukları kanıtlanmış değildir.' if verified else
                 'Tek yayıncıya dayanan ifadeler bağımsız doğrulanmadı; bunlar kesin veya tek neden olarak sunulmuyor.')
