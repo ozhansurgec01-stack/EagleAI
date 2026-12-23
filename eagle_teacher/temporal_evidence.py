@@ -7,6 +7,8 @@ BASE=r"(?:melt|freeze|grow|shrink|change|disappear)"
 PAST=r"(?:melted|frozen|grown|shrunk|changed|disappeared)"
 PROG=r"(?:melting|freezing|growing|shrinking|changing|disappearing)"
 
+RATE=r"(?:rapidly|slowly|gradually|steadily|continuously)"
+PROG=r"(?:"+RATE+r" )?"+PROG+r"(?: "+RATE+r")?"
 SUBJECT=r"(?:[a-zçğıöşü]+(?:'s)?(?: [a-zçğıöşü]+(?:'s)?){0,5})"
 
 UNSAFE=re.compile(
@@ -27,7 +29,7 @@ HORIZON=(
 
 MODAL_ACTION=(
     r"(?:(?:eventually|gradually|slowly|ultimately) )?"
-    +BASE+
+    +r"(?:"+BASE+r"|vanish|cease to exist|be gone)"+
     r"(?: over time| eventually|"+HORIZON+r")?"
 )
 
@@ -117,6 +119,27 @@ TURKISH=(
 )
 
 def classify(passage):
+    from .research_attribution import unwrap
+
+    attributed = unwrap(passage)
+    if attributed:
+        mode, claim = attributed
+        scope = classify(claim)
+
+        if mode == "forecast":
+            if scope in ("possibility", "forecast", "future_assertion"):
+                return "forecast"
+            return "unknown"
+
+        if scope in (
+            "possibility", "current_process",
+            "current_perfect_process", "past_process",
+            "past_observation", "forecast"
+        ):
+            return scope
+
+        return "unknown"
+
     if not isinstance(passage,str):
         return "unknown"
 

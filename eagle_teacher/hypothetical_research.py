@@ -93,6 +93,22 @@ def _lead(subject):
     return r'(?:the |an? )?(?:'+'|'.join(forms)+')'
 
 def extract(request, passage):
+    from .research_attribution import unwrap
+    from .temporal_evidence import classify
+
+    if request.kind == "possibility":
+        attributed = unwrap(passage)
+
+        if attributed:
+            mode, claim = attributed
+
+            if classify(passage) == "unknown":
+                return []
+
+            rows = extract(request, claim)
+
+            return [row for row in rows if row[2]]
+
     if not isinstance(passage,str) or not 12<=len(passage)<=320 or not passage.endswith('.'):return []
     s=r._sentence(passage)
     if r.BAD.search(s) or re.search(r'[^a-z0-9 ,\-\']',s):return []
@@ -122,7 +138,10 @@ def extract(request, passage):
         }[request.related]
 
         observed = re.fullmatch(
-            lead + r' (?:is|are|was|were) ' + progressive,
+            lead + r' (?:is|are|was|were|has been|have been|had been) '
+            + r'(?:(?:rapidly|slowly|gradually|steadily|continuously) )?'
+            + progressive
+            + r'(?: (?:rapidly|slowly|gradually|steadily|continuously))?',
             s
         )
         completed = re.fullmatch(
@@ -151,7 +170,19 @@ def extract(request, passage):
         ):
             ongoing=None
 
-        pos=pos or forecast or occurrence or observed or completed or ongoing
+        # Context-limited semantic equivalence.
+        # Partial loss is not complete disappearance.
+        equivalent = None
+        if request.related == 'disappear':
+            equivalent = re.fullmatch(
+                lead + r' (?:may|might|could|can) '
+                r'(?:(?:eventually|gradually|slowly) )?'
+                r'(?:vanish|cease to exist|be gone)'
+                r'(?: over time| eventually)?',
+                s
+            )
+
+        pos=pos or forecast or occurrence or observed or completed or ongoing or equivalent
         neg=re.fullmatch(lead+r' (?:zamanla )?(?:'+'|'.join(negative)+')',s)
         neg=neg or re.fullmatch(lead+r' (?:cannot|can not) '+en,s)
         # "may not" is uncertainty, not impossibility. Conditional or
@@ -217,6 +248,16 @@ def render(request, relation, value, status, row, source_ids):
 
         if row['positive'] and temporal in explanations:
             text=explanations[temporal]
+
+        from .research_attribution import unwrap
+
+        if unwrap(row['passage']):
+            return (
+                prefix + ': ' + text
+                + ' Kaynak ifadesi: “'
+                + row['passage'] + '” ['
+                + ', '.join(map(str, source_ids)) + ']'
+            )
 
         passage=r._sentence(row['passage'])
         if re.search(r'\b(?:continual|continuous|ongoing|expected|projected|predicted|summer|winter|spring|autumn|fall|is|are|was|were|has|have|had)\b',passage):

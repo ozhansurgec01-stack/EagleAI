@@ -622,12 +622,17 @@ def build_answer(question, rows):
         alias_definition = bool(re.search(r"\b(?:veya|ya da) (?:kisaca )?" + "(?:" + "|".join(re.escape(a) for a in sorted(names)) + r")\b", n))
         return (not (subject or alias_definition), not explicit, -c["authority"], c["position"], -information_score(c["text"]))
 
-    # A lone weak definition cannot resolve an ambiguous general concept.
+    # Weak evidence is not proof of an ambiguous concept.
+    # Keep the evidence threshold and allow further research.
     if not trusted and len({c["host"] for c in definitions}) < 2:
         return {
             **empty,
-            "research_status": "clarification_required",
-            "answer": f"'{name}' ile hangi anlamı kastediyorsun? Konuyu hangi alanda araştırmamı istediğini belirtir misin?"
+            "research_status": "insufficient",
+            "research_reason": "weak_source_only",
+            "answer": (
+                "Bu konu hakkında bilgi buldum ancak "
+                "güvenilir kaynaklarla doğrulayamadım."
+            )
         }
 
     chosen = [min(definitions, key=definition_rank)]
@@ -811,6 +816,8 @@ def research_answer(question, rows, searcher, *, allow_extra=True):
     try:
         extra = list(searcher(name + " hakkında bilgi bilimsel kurumsal kaynak") or [])
     except Exception:
+        first = dict(first)
+        first["research_provider_failed"] = True
         return first, initial
 
     combined = []

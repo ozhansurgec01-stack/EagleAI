@@ -65,7 +65,7 @@ class ResearchTests(unittest.TestCase):
             "Mitokondri nedir?",
             [
                 source(
-                    "https://example.org/biology",
+                    "https://tr.wikipedia.org/wiki/Mitokondri",
                     "Mitokondri bir organeldir."
                 )
             ],

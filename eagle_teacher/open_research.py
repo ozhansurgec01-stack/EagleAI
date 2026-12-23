@@ -515,7 +515,7 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
         from .research_presentation import exact_encyclopedia, public_discovery_hint
         original_topic=request.label or request.subject
         resolve_alias=lambda:public_discovery_hint(original_topic,exact_encyclopedia(original_topic))
-    if discover_references is None and searcher is None and fetch is None and (causal is not None or request.focus):
+    if discover_references is None and fetch is None and (causal is not None or request.focus or request.kind in FIELDS):
         discover_references=adaptive_discovery.reference_links
     searcher=searcher or existing_search
     live_fetch=fetch is None
@@ -606,6 +606,26 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
                 query=focus+' site:'+host;locale='en-US'
             report['queries'].append(query)
 
+        if (
+            discover_references
+            and not reference_attempted
+            and request.kind in FIELDS
+            and causal is None
+            and not request.focus
+            and qi == max_searches-1
+            and not seen
+            and not queue
+        ):
+            reference_attempted=True
+            reference_round=True
+            reserve_group=None
+            query=(request.alternate_label or request.label or request.subject)+' [publisher references]'
+            report['queries'][-1]=query
+            report['recovery_attempts'][-1].update(
+                strategy='publisher_reference_discovery',
+                publisher=None
+            )
+
         report['searches']+=1;result['web_search']=True
         try:
             found=[{'url':u,'reference':True} for u in discover_references(request)] if reference_round else searcher(query,locale)
@@ -663,6 +683,32 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
                 before=len(causal.seen)
                 causal.page(url,group,excerpts)
                 causal_evidence=len(causal.seen)-before
+
+                if request.kind == 'possibility':
+                    from .contextual_evidence import context_claims
+
+                    context_rows = context_claims(request, html)
+
+                    if context_rows:
+                        records = report.setdefault(
+                            'contextual_evidence', []
+                        )
+
+                        for row in context_rows:
+                            if len(records) >= 32:
+                                break
+
+                            record = dict(
+                                row,
+                                url=url,
+                                publisher=group,
+                                verification='contextual_unverified'
+                            )
+
+                            if record not in records:
+                                records.append(record)
+
+                        report['contextual_evidence_count'] = len(records)
             if observe_page is not None:
                 observe_page(url,group,excerpts)
             found_values=set();is_relevant=False;quote=None

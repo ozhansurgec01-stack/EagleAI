@@ -19,5 +19,7 @@ class SourcePolicyTests(unittest.TestCase):
 
     def test_unknown_source_only_definition(self):
         r = build_answer('Venüs nedir?', [self.row('https://example.com/a', 'Venüs bir gezegendir. Venüs çok sayıda özelliğe sahiptir.')])
-        self.assertTrue(r['ok'])
-        self.assertEqual(len(r['research_evidence']), 1)
+        self.assertFalse(r['ok'])
+        self.assertEqual(r['research_status'], 'insufficient')
+        self.assertEqual(r['research_reason'], 'weak_source_only')
+        self.assertFalse(r.get('research_evidence'))
