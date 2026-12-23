@@ -86,9 +86,9 @@ final class ProfileMemory {
         }
         switch(q) {
             case "merhaba": case "selam": case "selamlar": return greeting();
-            case "benim adim ne": case "adim ne": case "ismim ne": case "bana nasil hitap edeceksin":
+            case "benim adim nedir": case "adimi hatirliyor musun": case "benim adim ne": case "adim ne": case "ismim ne": case "bana nasil hitap edeceksin":
                 return value("name").isEmpty()?"Adını henüz kaydetmedim. Bana nasıl hitap etmemi istersin?":"Sana "+value("name")+" diye hitap etmemi istemiştin.";
-            case "meslegim ne": case "benim meslegim ne":
+            case "ben ne is yapiyorum": case "ne is yapiyorum": case "meslegim ne": case "benim meslegim ne":
                 return value("work").isEmpty()?"Mesleğini henüz kaydetmedim.":"Mesleğini "+value("work")+" olarak kaydetmiştim.";
             case "ilgi alanim ne": case "nelerle ilgileniyorum":
                 return value("interest").isEmpty()?"İlgi alanını henüz kaydetmedim.":"İlgi alanın olarak "+value("interest")+" bilgisini kaydetmiştim.";
@@ -100,13 +100,13 @@ final class ProfileMemory {
             case "cevap tercihimi unut": case "hafizadan sil: cevap tercihim": return remove("style");
             case "kisisel tercihlerimi unut": case "kisisel hafizami temizle":
                 return store.clear()?"Cihazdaki kişisel tercihlerini temizledim. Sohbet kayıtlarını silmedim.":"Kişisel tercihlerini temizleyemedim.";
-            case "beni taniyor musun": case "hafizanda benimle ilgili ne var":
+            case "beni taniyormusun": case "ben kimim": case "beni hatirliyor musun": case "beni taniyor musun": case "hafizanda benimle ilgili ne var":
                 StringBuilder b=new StringBuilder();
                 if (!value("name").isEmpty()) b.append("Hitap: ").append(value("name")).append(". ");
                 if (!value("work").isEmpty()) b.append("Meslek: ").append(value("work")).append(". ");
                 if (!value("interest").isEmpty()) b.append("İlgi alanı: ").append(value("interest")).append(". ");
                 if (!preference().isEmpty()) b.append(preference().equals("brief")?"Kısa yanıtlar. ":"Ayrıntılı yanıtlar. ");
-                return b.length()==0?"Henüz cihazda kayıtlı bir kişisel tercihin yok.":"Bana açıkça kaydetmemi istediğin tercihler: "+b.toString().trim();
+                return b.length()==0?"Henüz cihazda kayıtlı bir kişisel tercihin yok.":"Senin hakkında hatırladıklarım: "+b.toString().trim();
             default: return null;
         }
     }

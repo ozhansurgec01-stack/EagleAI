@@ -10,6 +10,6 @@ class ExtraQuality(unittest.TestCase):
         def broken(q):
             raise TimeoutError()
             yield None
-        row = dict(title='Mitokondri', snippet='Mitokondri bir organeldir.', url='https://example.org/a', content_loaded=True)
+        row = dict(title='Mitokondri', snippet='Mitokondri bir organeldir.', url='https://tr.wikipedia.org/wiki/Mitokondri', content_loaded=True)
         result, _ = research_answer('Mitokondri nedir?', [row], broken)
         self.assertTrue(result['ok'])

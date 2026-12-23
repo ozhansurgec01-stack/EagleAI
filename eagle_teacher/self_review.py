@@ -104,15 +104,27 @@ def _review(result,records,request,as_of,topic,causal,key):
         positives=[x for x in rows if x['positive']]
         values={x['value'] for x in positives}
         denied={x['value'] for x in rows if not x['positive']}
-        if len(values)>1 or values & denied:issues.append('contradicted_claim')
+        if causal:
+            if causal_research.reconcile_causal(request,rows)[0]=='conflict':
+                issues.append('contradicted_claim')
+        elif len(values)>1 or values & denied:
+            issues.append('contradicted_claim')
+        polarity=c.get('positive',True) if causal else True
+        if type(polarity) is not bool:
+            issues.append('claim_polarity')
+            continue
+        if not polarity and (not causal or request.kind!='possibility'):
+            issues.append('claim_polarity')
+            continue
+        eligible=[x for x in rows if x['positive'] is polarity]
         refs=c['source_ids']; status=c['verification'];statuses.append(status)
         if not isinstance(refs,list) or not refs or any(type(i) is not int or i not in lookup for i in refs) or len(set(refs))!=len(refs):
             issues.append('citation_ids');continue
         used.update(refs)
         selected=[]
         for i in refs:
-            selected.extend(x for x in positives if x['url']==lookup[i]['url'] and x['value']==value)
-            if not any(x['url']==lookup[i]['url'] and x['value']==value for x in positives):issues.append('unsupported_citation')
+            selected.extend(x for x in eligible if x['url']==lookup[i]['url'] and x['value']==value)
+            if not any(x['url']==lookup[i]['url'] and x['value']==value for x in eligible):issues.append('unsupported_citation')
         if not selected:
             issues.append('unsupported_claim');continue
         live=[x for x in selected if not WIKI.fullmatch(x['url'])]
@@ -120,6 +132,12 @@ def _review(result,records,request,as_of,topic,causal,key):
         groups={live[i]['group'] for i in picks}
         if status==AGREEMENT:
             if len(groups)<2 or len(live)!=len(selected):issues.append('unearned_agreement')
+            if causal and request.kind=='possibility':
+                state,_,matched=causal_research.reconcile_causal(request,selected)
+                if state!='corroborated':
+                    issues.append('temporal_agreement_mismatch')
+                elif {x['url'] for x in matched}!={lookup[i]['url'] for i in refs}:
+                    issues.append('temporal_citation_mismatch')
         elif status==PARTIAL:
             if len(refs)!=1 or len(groups)>1:issues.append('partial_scope')
         else:issues.append('unknown_verification')
@@ -159,7 +177,7 @@ def _review(result,records,request,as_of,topic,causal,key):
         if request.kind in ('possibility','conditional'):
             from .hypothetical_research import note as hypothetical_note
             expected_note=hypothetical_note(verified)
-        conflicts=sum(bool({x['value'] for x in rows if x['positive']} & {x['value'] for x in rows if not x['positive']}) for rows in validated.values())
+        conflicts=sum(causal_research.reconcile_causal(request,rows)[0]=='conflict' for rows in validated.values())
         if report.get('causal_conflict_count')!=conflicts:issues.append('conflict_count_mismatch')
         if conflicts:expected_note+=' Çelişen ilişkileri ve onlara bağlı sonuçları dışarıda bıraktım.'
     else:

@@ -11,24 +11,30 @@ class NaturalResearchTests(unittest.TestCase):
             with self.subTest(question=question):
                 self.assertTrue(kaynakli_tanim(question, rows)[0])
 
-    def test_weak_concept(self):
+    def test_weak_concept_requires_evidence(self):
         from eagle_arastirma_motoru_v6 import build_answer
         rows = [{"url":"https://www.quanteidos.com/tr/wiki/orbs",
                  "title":"Orblar", "content_loaded":True,
                  "snippet":"Orblar ödül kapsülleridir."}]
         result = build_answer("Orblar hakkında bilgi ver", rows)
         self.assertFalse(result["ok"])
-        self.assertEqual(result["research_status"], "clarification_required")
+        self.assertEqual(result["research_status"], "insufficient")
+        self.assertEqual(result["research_reason"], "weak_source_only")
+        self.assertFalse(result.get("research_evidence"))
 
-    def test_clarification_skips_extra_search(self):
+    def test_weak_concept_triggers_extra_search(self):
         from eagle_arastirma_motoru_v6 import research_answer
         rows = [{"url":"https://example.org/orbs", "title":"Orblar",
                  "content_loaded":True, "snippet":"Orblar ödül kapsülleridir."}]
         queries = []
         result, _ = research_answer("Orblar hakkında bilgi ver", rows,
                                     lambda q: queries.append(q) or [])
-        self.assertEqual(result["research_status"], "clarification_required")
-        self.assertEqual(queries, [])
+        self.assertEqual(result["research_status"], "insufficient")
+        self.assertEqual(result["research_reason"], "weak_source_only")
+        self.assertFalse(result.get("research_evidence"))
+        self.assertEqual(len(queries), 2)
+        self.assertIn("Orb hakkında bilgi", queries)
+        self.assertFalse(result["ok"])
 
     def test_single_pass_skips_all_extra_searches(self):
         from eagle_arastirma_motoru_v6 import research_answer
@@ -75,6 +81,38 @@ class NaturalResearchTests(unittest.TestCase):
 
     def test_no_unverified_source(self):
         self.assertEqual(kaynakli_tanim("Fotosentez hakkında bilgi ver", []), ("", []))
+
+
+    def test_supported_alternative_requires_clarification(self):
+        from eagle_arastirma_motoru_v6 import research_answer
+
+        queries = []
+
+        def search(query):
+            queries.append(query)
+            if query == "Orb hakkında bilgi":
+                return [{
+                    "url": "https://example.edu/orb",
+                    "title": "Orb",
+                    "content_loaded": True,
+                    "snippet": "Orb bir küredir."
+                }]
+            return []
+
+        result, _ = research_answer(
+            "Orblar hakkında bilgi ver", [], search
+        )
+
+        self.assertFalse(result["ok"])
+        self.assertEqual(
+            result["research_status"],
+            "clarification_required"
+        )
+        self.assertEqual(
+            result["research_alternative_topic"].lower(),
+            "orb"
+        )
+        self.assertEqual(len(queries), 2)
 
 if __name__ == "__main__":
     unittest.main()

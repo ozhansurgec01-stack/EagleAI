@@ -47,6 +47,9 @@ PUBLISHERS={
     'www.nasa.gov':'NASA','science.nasa.gov':'NASA','www.esa.int':'ESA',
     'openstax.org':'OpenStax','www.usgs.gov':'USGS',
 }
+
+# Lesson 77.10: additional institutional publishers.
+PUBLISHERS.update({'www.iea.org': 'International Energy Agency', 'www.energystar.gov': 'ENERGY STAR', 'www.climate.gov': 'NOAA', 'www.noaa.gov': 'NOAA', 'www.epa.gov': 'US EPA', 'archive.epa.gov': 'US EPA', 'www.nature.com': 'Nature', 'www.scientificamerican.com': 'Scientific American', 'www.nationalgeographic.com': 'National Geographic', 'www.smithsonianmag.com': 'Smithsonian'})
 MAX_PAGES=6
 MAX_SEARCHES=4
 PAIR_PAGES=8
@@ -515,10 +518,10 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
         from .research_presentation import exact_encyclopedia, public_discovery_hint
         original_topic=request.label or request.subject
         resolve_alias=lambda:public_discovery_hint(original_topic,exact_encyclopedia(original_topic))
-    if discover_references is None and searcher is None and fetch is None and (causal is not None or request.focus):
+    if discover_references is None and fetch is None and (causal is not None or request.focus or request.kind in FIELDS):
         discover_references=adaptive_discovery.reference_links
     searcher=searcher or existing_search
-    fetch=fetch or (lambda url:fetch_html(url,group_for=group_for))
+    live_fetch=fetch is None
     deadline=time.monotonic()+budget;seen=set();groups=defaultdict(int);rows=[];queue=[]
     def capacity():return report['pages']<max_pages and time.monotonic()<deadline
     reserves=set();alias_attempted=False;linked_priority=set();metadata_scores={};reference_attempted=False
@@ -593,8 +596,38 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
             if (causal is not None or request.focus) and (report['pages'] or qi==max_searches-1):
                 focus=research_recovery.retry_phrase(request,focus,reason,last=qi==max_searches-1)
             report['recovery_attempts'].append(dict(reason=reason,strategy='alternate_scoped_query' if focus!=queries[1][0] else 'independent_publisher',publisher=reserve_group))
-            query=focus+' site:'+host;locale='en-US'
+            if (qi==max_searches-1
+                and causal is not None
+                and not causal.supported_groups()):
+                # Final recovery: search across eligible publishers.
+                query=focus
+                locale='en-US'
+                reserve_group=None
+                report['recovery_attempts'][-1]['strategy']='cross_publisher_recovery'
+                report['recovery_attempts'][-1]['publisher']=None
+            else:
+                query=focus+' site:'+host;locale='en-US'
             report['queries'].append(query)
+
+        if (
+            discover_references
+            and not reference_attempted
+            and request.kind in FIELDS
+            and causal is None
+            and not request.focus
+            and qi == max_searches-1
+            and not seen
+            and not queue
+        ):
+            reference_attempted=True
+            reference_round=True
+            reserve_group=None
+            query=(request.alternate_label or request.label or request.subject)+' [publisher references]'
+            report['queries'][-1]=query
+            report['recovery_attempts'][-1].update(
+                strategy='publisher_reference_discovery',
+                publisher=None
+            )
 
         report['searches']+=1;result['web_search']=True
         try:
@@ -630,13 +663,21 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
                 # URLs returned by the current site-restricted search.
                 available=[u for u in queue if u not in seen and groups.get(group_for(u),0)<MAX_PER_PUBLISHER]
                 if available:round_report['used_queued_fallback']=True
+            available=[
+                u for u in available
+                if group_for(u) not in research_strategy.blocked_groups(report)
+            ]
             if not available:break
             url=min(available,key=lambda u:research_strategy.priority(group_for(u),u,report,groups,metadata_scores,linked_priority)) if (causal is not None or request.focus) else min(available,key=lambda u:(group_for(u) in research_strategy.failed_groups(report),groups.get(group_for(u),0),-int(u in linked_priority),-metadata_scores.get(u,0)))
             group=group_for(url);seen.add(url);groups[group]+=1;report['pages']+=1
             item=dict(url=url,publisher=group,status='unavailable')
             report['attempts'].append(item)
-            try:html=fetch(url);excerpts=passages(html)
-            except Exception:continue
+            try:
+                html=fetch_html(url,group_for=group_for,diagnostic=item) if live_fetch else fetch(url)
+                excerpts=passages(html)
+            except Exception:
+                item.setdefault('fetch_reason','read_error')
+                continue
             if not isinstance(html,str) or not html.strip():continue
             item['status']='no_relevant_passage'
             item['topic_anchor']=any(adaptive_discovery.anchor(request,p) for p in excerpts)
@@ -645,6 +686,32 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
                 before=len(causal.seen)
                 causal.page(url,group,excerpts)
                 causal_evidence=len(causal.seen)-before
+
+                if request.kind == 'possibility':
+                    from .contextual_evidence import context_claims
+
+                    context_rows = context_claims(request, html)
+
+                    if context_rows:
+                        records = report.setdefault(
+                            'contextual_evidence', []
+                        )
+
+                        for row in context_rows:
+                            if len(records) >= 32:
+                                break
+
+                            record = dict(
+                                row,
+                                url=url,
+                                publisher=group,
+                                verification='contextual_unverified'
+                            )
+
+                            if record not in records:
+                                records.append(record)
+
+                        report['contextual_evidence_count'] = len(records)
             if observe_page is not None:
                 observe_page(url,group,excerpts)
             found_values=set();is_relevant=False;quote=None

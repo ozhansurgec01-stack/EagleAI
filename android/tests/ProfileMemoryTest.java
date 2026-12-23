@@ -31,6 +31,17 @@ public final class ProfileMemoryTest {
         check(new ProfileMemory(store).preference().equals("brief"));
         check(p.reply("Unutma: şifrem 123456").contains("kaydetmiyorum"));
         check(p.reply("Unutma: adım 123456").contains("kaydetmedim"));
+        ProfileMemory reopened=new ProfileMemory(store);
+        for (String q : new String[]{"Beni tanıyormusun", "Ben kimim?", "Beni hatırlıyor musun?"}) {
+            String answer=reopened.reply(q);
+            check(answer!=null && answer.contains("Yeni Ad") && answer.contains("mobilya boya"));
+        }
+        for (String q : new String[]{"Ben ne iş yapıyorum?", "Ne iş yapıyorum?"})
+            check(reopened.reply(q).contains("mobilya boya"));
+        check(reopened.reply("Adımı hatırlıyor musun?").contains("Yeni Ad"));
+        check(reopened.reply("Benim adım nedir?").contains("Yeni Ad"));
+        check(reopened.reply("Satürn nedir?")==null);
+        check(reopened.reply("Alarm kur")==null);
         check(store.data.size()==4);
         check(p.reply("Adımı unut").contains("kaldırdım"));
         check(!p.greeting().contains("Yeni Ad"));

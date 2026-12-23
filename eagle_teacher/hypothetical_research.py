@@ -93,6 +93,35 @@ def _lead(subject):
     return r'(?:the |an? )?(?:'+'|'.join(forms)+')'
 
 def extract(request, passage):
+    from .semantic_clause import explanatory_core
+    if request.kind == "possibility":
+        core = explanatory_core(passage)
+        if core:
+            from .temporal_evidence import classify
+            if classify(core) in (
+                "current_process",
+                "past_process",
+                "current_perfect_process",
+                "past_observation"
+            ):
+                rows = extract(request, core)
+                return [row for row in rows if row[2]]
+    from .research_attribution import unwrap
+    from .temporal_evidence import classify
+
+    if request.kind == "possibility":
+        attributed = unwrap(passage)
+
+        if attributed:
+            mode, claim = attributed
+
+            if classify(passage) == "unknown":
+                return []
+
+            rows = extract(request, claim)
+
+            return [row for row in rows if row[2]]
+
     if not isinstance(passage,str) or not 12<=len(passage)<=320 or not passage.endswith('.'):return []
     s=r._sentence(passage)
     if r.BAD.search(s) or re.search(r'[^a-z0-9 ,\-\']',s):return []
@@ -110,7 +139,63 @@ def extract(request, passage):
         forecast=re.fullmatch(lead+r' (?:is|are) (?:expected|projected|predicted) to '+en+r'(?: over time| eventually|'+horizon+r')?',s)
         finite={'disappear':'disappears','change':'changes','freeze':'freezes','melt':'melts','grow':'grows','shrink':'shrinks'}[request.related]
         occurrence=re.fullmatch(lead+r' (?:'+en+'|'+finite+r')(?: (?:in|during) (?:the )?(?:summer|winter|spring|autumn|fall)(?: months)?)?',s)
-        pos=pos or forecast or occurrence
+        # Lesson 72: observed occurrence supports possibility.
+        # Grammar only; no topic-specific facts are stored.
+        progressive, past = {
+            'disappear': ('disappearing', 'disappeared'),
+            'change': ('changing', 'changed'),
+            'freeze': ('freezing', 'frozen'),
+            'melt': ('melting', 'melted'),
+            'grow': ('growing', 'grown'),
+            'shrink': ('shrinking', 'shrunk'),
+        }[request.related]
+
+        observed = re.fullmatch(
+            lead + r' (?:is|are|was|were|has been|have been|had been) '
+            + r'(?:(?:rapidly|slowly|gradually|steadily|continuously) )?'
+            + progressive
+            + r'(?: (?:rapidly|slowly|gradually|steadily|continuously))?',
+            s
+        )
+        completed = re.fullmatch(
+            lead + r' (?:has|have|had) ' + past,
+            s
+        )
+        # Explicit ongoing nominal event with a scoped subject.
+        nominal={
+            'melt':r'(?:melt|melting)',
+            'freeze':r'freezing',
+            'grow':r'growth',
+            'shrink':r'shrinkage',
+            'change':r'change',
+            'disappear':r'disappearance',
+        }[request.related]
+
+        ongoing=re.fullmatch(
+            r'(?:continual|continuous|ongoing) '+nominal+
+            r' (?:of|from) '+lead+
+            r' (?:contributes? to|causes?|provides?|produces?) '
+            r'[a-z]+(?:[ -][a-z]+){0,20}',s
+        )
+
+        if ongoing and re.search(
+            r'\b(?:not|never|no|may|might|could|would|if|unless|without|rumou?rs?|allegedly|supposedly|unconfirmed|according to|and|but|or|which|that)\b',s
+        ):
+            ongoing=None
+
+        # Context-limited semantic equivalence.
+        # Partial loss is not complete disappearance.
+        equivalent = None
+        if request.related == 'disappear':
+            equivalent = re.fullmatch(
+                lead + r' (?:may|might|could|can) '
+                r'(?:(?:eventually|gradually|slowly) )?'
+                r'(?:vanish|cease to exist|be gone)'
+                r'(?: over time| eventually)?',
+                s
+            )
+
+        pos=pos or forecast or occurrence or observed or completed or ongoing or equivalent
         neg=re.fullmatch(lead+r' (?:zamanla )?(?:'+'|'.join(negative)+')',s)
         neg=neg or re.fullmatch(lead+r' (?:cannot|can not) '+en,s)
         # "may not" is uncertainty, not impossibility. Conditional or
@@ -141,12 +226,54 @@ def render(request, relation, value, status, row, source_ids):
     # Exact sentence preserves the modal or condition. The Turkish wrapper
     # explains its meaning without inventing a translation or extra premises.
     if relation=='possible_outcome':
-        action=POSSIBILITY[value][0][0]
-        text=f'{request.label or request.subject} {action}; bu bir olasılık ifadesi.'
+        action=POSSIBILITY[value][0 if row['positive'] else 1][0]
+        if row['positive']:
+            text=f'{request.label or request.subject} {action}; bu bir olasılık ifadesi.'
+        else:
+            text=f'{request.label or request.subject} {action}; bu kaynağın bildirdiği olumsuz olasılık değerlendirmesidir.'
         # Preserve any source condition or attribution in a quoted sentence,
         # rather than upgrading a prediction or a seasonal occurrence.
+        from .temporal_evidence import classify
+
+        temporal=classify(row['passage'])
+
+        explanations={
+            'past_observation':
+                'Kaynak geçmişte gerçekleşmiş bir olayı bildiriyor. '
+                'Bu gözlem tek başına güncel olasılığı doğrulamaz.',
+
+            'past_process':
+                'Kaynak geçmişte devam eden bir süreci bildiriyor. '
+                'Sürecin bugün de devam ettiği çıkarılamaz.',
+
+            'current_process':
+                'Kaynak devam eden bir süreç bildiriyor. '
+                'Bu ifade gelecekteki sonucu garanti etmez.',
+
+            'forecast':
+                'Kaynak bir tahmin bildiriyor. '
+                'Tahmin kesinleşmiş bir sonuç değildir.',
+
+            'current_perfect_process':
+                'Kaynak geçmişten yakın zamana uzanan bir süreç bildiriyor. '
+                'Sürecin halen devam ettiği kesin değildir.',
+        }
+
+        if row['positive'] and temporal in explanations:
+            text=explanations[temporal]
+
+        from .research_attribution import unwrap
+
+        if unwrap(row['passage']):
+            return (
+                prefix + ': ' + text
+                + ' Kaynak ifadesi: “'
+                + row['passage'] + '” ['
+                + ', '.join(map(str, source_ids)) + ']'
+            )
+
         passage=r._sentence(row['passage'])
-        if re.search(r'\b(?:expected|projected|predicted|summer|winter|spring|autumn|fall)\b',passage):
+        if re.search(r'\b(?:continual|continuous|ongoing|expected|projected|predicted|summer|winter|spring|autumn|fall|is|are|was|were|has|have|had)\b',passage):
             text+=' Kaynak ifadesi: “'+row['passage']+'”'
     else:
         text='Belirtilen koşula bağlı sonuç (kaynak dili): “'+row['passage']+'”'

@@ -16,6 +16,32 @@ def publisher_feedback(report):
         else:s['shallow']+=1
     return dict(stats)
 
+def blocked_groups(report):
+    # Request-local access restrictions, not permanent publisher bans.
+    return {
+        a['publisher']
+        for a in report.get('attempts',())
+        if a.get('status')=='unavailable'
+        and a.get('fetch_reason') in (
+            'access_denied','rate_limited'
+        )
+    }
+
+def access_feedback(report):
+    counts=defaultdict(int)
+    allowed={
+        'access_denied','rate_limited','not_found',
+        'timeout','network_error','server_error',
+        'http_error','redirect_rejected','policy_rejected',
+        'content_type_rejected','size_limit','empty_content',
+        'read_error'
+    }
+    for a in report.get('attempts',()):
+        reason=a.get('fetch_reason')
+        if reason in allowed:
+            counts[reason]+=1
+    return dict(counts)
+
 def failed_groups(report):
     return {group for group,s in publisher_feedback(report).items()
             if (s['unavailable'] or s['off_topic']) and not (s['shallow'] or s['evidence'])}
@@ -49,4 +75,6 @@ def audit(report):
                             new_candidates=row.get('new_candidates',0),pages_read=row.get('pages_read',0)))
     report['strategy_feedback']={'version':'lesson70','rounds':outcome,
         'publisher_outcomes':publisher_feedback(report),
-        'scope':'current_research_only'}
+        'scope':'current_research_only',
+        'access_outcomes':access_feedback(report),
+        'blocked_publishers':sorted(blocked_groups(report))}
