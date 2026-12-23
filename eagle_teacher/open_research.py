@@ -47,6 +47,9 @@ PUBLISHERS={
     'www.nasa.gov':'NASA','science.nasa.gov':'NASA','www.esa.int':'ESA',
     'openstax.org':'OpenStax','www.usgs.gov':'USGS',
 }
+
+# Lesson 77.10: additional institutional publishers.
+PUBLISHERS.update({'www.iea.org': 'International Energy Agency', 'www.energystar.gov': 'ENERGY STAR', 'www.climate.gov': 'NOAA', 'www.noaa.gov': 'NOAA', 'www.epa.gov': 'US EPA', 'archive.epa.gov': 'US EPA', 'www.nature.com': 'Nature', 'www.scientificamerican.com': 'Scientific American', 'www.nationalgeographic.com': 'National Geographic', 'www.smithsonianmag.com': 'Smithsonian'})
 MAX_PAGES=6
 MAX_SEARCHES=4
 PAIR_PAGES=8

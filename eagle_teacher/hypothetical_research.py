@@ -93,6 +93,19 @@ def _lead(subject):
     return r'(?:the |an? )?(?:'+'|'.join(forms)+')'
 
 def extract(request, passage):
+    from .semantic_clause import explanatory_core
+    if request.kind == "possibility":
+        core = explanatory_core(passage)
+        if core:
+            from .temporal_evidence import classify
+            if classify(core) in (
+                "current_process",
+                "past_process",
+                "current_perfect_process",
+                "past_observation"
+            ):
+                rows = extract(request, core)
+                return [row for row in rows if row[2]]
     from .research_attribution import unwrap
     from .temporal_evidence import classify
 

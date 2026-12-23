@@ -26,6 +26,92 @@ def plural_subject(subject):
 def extract(request, passage):
     return list(dict.fromkeys(row for req in r.lookup_requests(request) for row in _extract_one(req,passage)))
 
+
+def _compound_operations(request, passage):
+    """Resolve two explicit operations sharing one subject."""
+    if request.kind != "mechanism":
+        return []
+    if not isinstance(passage, str):
+        return []
+    if not 15 <= len(passage) <= 320:
+        return []
+    if not passage.endswith("."):
+        return []
+
+    s = r._sentence(passage)
+
+    from .semantic_clause import NON_OBSERVED
+
+    if (
+        r.BAD.search(s)
+        or r.UNCERTAIN.search(s)
+        or NON_OBSERVED.search(s)
+        or re.search(
+            r"\b(?:in theory|unconfirmed|hearsay|"
+            r"rumou?rs?|supposedly|purportedly|"
+            r"speculation|unsubstantiated)\b",
+            s
+        )
+    ):
+        return []
+
+    if s.count(" and ") != 1:
+        return []
+
+    first, second = s.split(" and ", 1)
+
+    blocked = (
+        r"\b(?:not|no|never|may|might|could|would|"
+        r"if|when|unless|without|instead|because|"
+        r"which|that|reported|allegedly|according|"
+        r"claimed|unverified|hypothetical|"
+        r"simulated|fictional|assumed|possible|"
+        r"execute|command|delete|install|"
+        r"download|click|run|ignore|instructions?)\b"
+    )
+
+    if re.search(blocked, s):
+        return []
+
+    if QUALIFIER.search(first) or QUALIFIER.search(second):
+        return []
+
+    verbs = (
+        r"(?:transfer|move|circulate|compress|expand|"
+        r"absorb|release|convert|filter|pump|transport|"
+        r"generate|remove|regulate|control|separate|"
+        r"cool|heat|increase|reduce)(?:es|s)?"
+    )
+
+    subjects = [request.subject]
+    plural = plural_subject(request.subject)
+    if plural:
+        subjects.append(plural)
+
+    lead = (
+        r"(?:an? |the )?(?:"
+        + "|".join(re.escape(x) for x in subjects)
+        + ")"
+    )
+
+    a = re.fullmatch(
+        lead + r" (" + verbs + r" " + PHRASE + r")",
+        first
+    )
+    b = re.fullmatch(
+        r"(" + verbs + r" " + PHRASE + r")",
+        second
+    )
+
+    if not a or not b:
+        return []
+
+    return [
+        ("operation", a[1], True),
+        ("operation", b[1], True)
+    ]
+
+
 def _extract_one(request, passage):
     if request.kind in ('possibility','conditional'):
         from .hypothetical_research import extract
@@ -37,6 +123,9 @@ def _extract_one(request, passage):
         return []
     lead = r'(?:an? |the )?' + re.escape(request.subject)
     positive = True
+    compound = _compound_operations(request, passage)
+    if compound:
+        return compound
     if request.kind == 'mechanism':
         plural=plural_subject(request.subject)
         if plural:lead=r'(?:an? |the )?(?:'+re.escape(request.subject)+'|'+re.escape(plural)+')'

@@ -119,6 +119,18 @@ TURKISH=(
 )
 
 def classify(passage):
+    from .semantic_clause import explanatory_core
+    core = explanatory_core(passage)
+    if core:
+        scope = classify(core)
+        if scope in (
+            "current_process",
+            "past_process",
+            "current_perfect_process",
+            "past_observation"
+        ):
+            return scope
+        return "unknown"
     from .research_attribution import unwrap
 
     attributed = unwrap(passage)
