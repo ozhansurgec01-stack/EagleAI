@@ -110,7 +110,26 @@ def extract(request, passage):
         forecast=re.fullmatch(lead+r' (?:is|are) (?:expected|projected|predicted) to '+en+r'(?: over time| eventually|'+horizon+r')?',s)
         finite={'disappear':'disappears','change':'changes','freeze':'freezes','melt':'melts','grow':'grows','shrink':'shrinks'}[request.related]
         occurrence=re.fullmatch(lead+r' (?:'+en+'|'+finite+r')(?: (?:in|during) (?:the )?(?:summer|winter|spring|autumn|fall)(?: months)?)?',s)
-        pos=pos or forecast or occurrence
+        # Lesson 72: observed occurrence supports possibility.
+        # Grammar only; no topic-specific facts are stored.
+        progressive, past = {
+            'disappear': ('disappearing', 'disappeared'),
+            'change': ('changing', 'changed'),
+            'freeze': ('freezing', 'frozen'),
+            'melt': ('melting', 'melted'),
+            'grow': ('growing', 'grown'),
+            'shrink': ('shrinking', 'shrunk'),
+        }[request.related]
+
+        observed = re.fullmatch(
+            lead + r' (?:is|are|was|were) ' + progressive,
+            s
+        )
+        completed = re.fullmatch(
+            lead + r' (?:has|have|had) ' + past,
+            s
+        )
+        pos=pos or forecast or occurrence or observed or completed
         neg=re.fullmatch(lead+r' (?:zamanla )?(?:'+'|'.join(negative)+')',s)
         neg=neg or re.fullmatch(lead+r' (?:cannot|can not) '+en,s)
         # "may not" is uncertainty, not impossibility. Conditional or
@@ -146,7 +165,7 @@ def render(request, relation, value, status, row, source_ids):
         # Preserve any source condition or attribution in a quoted sentence,
         # rather than upgrading a prediction or a seasonal occurrence.
         passage=r._sentence(row['passage'])
-        if re.search(r'\b(?:expected|projected|predicted|summer|winter|spring|autumn|fall)\b',passage):
+        if re.search(r'\b(?:expected|projected|predicted|summer|winter|spring|autumn|fall|is|are|was|were|has|have|had)\b',passage):
             text+=' Kaynak ifadesi: “'+row['passage']+'”'
     else:
         text='Belirtilen koşula bağlı sonuç (kaynak dili): “'+row['passage']+'”'

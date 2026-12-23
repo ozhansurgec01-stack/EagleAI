@@ -518,7 +518,7 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
     if discover_references is None and searcher is None and fetch is None and (causal is not None or request.focus):
         discover_references=adaptive_discovery.reference_links
     searcher=searcher or existing_search
-    fetch=fetch or (lambda url:fetch_html(url,group_for=group_for))
+    live_fetch=fetch is None
     deadline=time.monotonic()+budget;seen=set();groups=defaultdict(int);rows=[];queue=[]
     def capacity():return report['pages']<max_pages and time.monotonic()<deadline
     reserves=set();alias_attempted=False;linked_priority=set();metadata_scores={};reference_attempted=False
@@ -630,13 +630,21 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
                 # URLs returned by the current site-restricted search.
                 available=[u for u in queue if u not in seen and groups.get(group_for(u),0)<MAX_PER_PUBLISHER]
                 if available:round_report['used_queued_fallback']=True
+            available=[
+                u for u in available
+                if group_for(u) not in research_strategy.blocked_groups(report)
+            ]
             if not available:break
             url=min(available,key=lambda u:research_strategy.priority(group_for(u),u,report,groups,metadata_scores,linked_priority)) if (causal is not None or request.focus) else min(available,key=lambda u:(group_for(u) in research_strategy.failed_groups(report),groups.get(group_for(u),0),-int(u in linked_priority),-metadata_scores.get(u,0)))
             group=group_for(url);seen.add(url);groups[group]+=1;report['pages']+=1
             item=dict(url=url,publisher=group,status='unavailable')
             report['attempts'].append(item)
-            try:html=fetch(url);excerpts=passages(html)
-            except Exception:continue
+            try:
+                html=fetch_html(url,group_for=group_for,diagnostic=item) if live_fetch else fetch(url)
+                excerpts=passages(html)
+            except Exception:
+                item.setdefault('fetch_reason','read_error')
+                continue
             if not isinstance(html,str) or not html.strip():continue
             item['status']='no_relevant_passage'
             item['topic_anchor']=any(adaptive_discovery.anchor(request,p) for p in excerpts)

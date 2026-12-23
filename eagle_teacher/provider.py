@@ -3,7 +3,8 @@ import time
 import json
 from pathlib import Path
 from urllib.parse import urljoin
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
+from http.client import HTTPException
 from html.parser import HTMLParser
 import re
 from urllib.request import Request, build_opener, HTTPRedirectHandler
@@ -19,26 +20,91 @@ def redirect_target(url,location,*,group_for=trusted_group):
     group=group_for(url)
     return target if group and group_for(target)==group else None
 
-def fetch_html(url,*,group_for=trusted_group):
-    if not group_for(url):return ''
+def fetch_html(url,*,group_for=trusted_group,diagnostic=None):
+    def fail(reason):
+        if diagnostic is not None:
+            diagnostic['fetch_reason']=reason
+        return ''
+
+    if not group_for(url):
+        return fail('policy_rejected')
+
     opener=build_opener(NoRedirect())
+
     for hop in range(3):
-        request=Request(url,headers={'User-Agent':'Mozilla/5.0 (compatible; EagleAI-research/1.0)','Accept':'text/html, text/plain'})
+        request=Request(url,headers={
+            'User-Agent':'Mozilla/5.0 (compatible; EagleAI-research/1.0)',
+            'Accept':'text/html, text/plain'
+        })
+
         try:
             response=opener.open(request,timeout=4)
         except HTTPError as exc:
             with exc:
                 location=exc.headers.get('Location')
-                target=redirect_target(url,location,group_for=group_for) if location and exc.code in (301,302,303,307,308) else None
-            if not target or hop==2:return ''
+                target=redirect_target(
+                    url,location,group_for=group_for
+                ) if location and exc.code in (301,302,303,307,308) else None
+
+            if not target or hop==2:
+                reason={
+                    401:'access_denied',
+                    403:'access_denied',
+                    404:'not_found',
+                    410:'not_found',
+                    429:'rate_limited',
+                }.get(exc.code,'http_error')
+
+                if 500<=exc.code<=599:
+                    reason='server_error'
+                if exc.code in (301,302,303,307,308):
+                    reason='redirect_rejected'
+
+                return fail(reason)
+
             url=target
             continue
-        with response:
-            if response.status!=200 or response.geturl()!=url or not group_for(response.geturl()) or response.headers.get_content_type() not in ('text/html','text/plain'):return ''
-            data=response.read(MAX_BYTES+1)
-            if len(data)>MAX_BYTES:return ''
-            return data.decode(response.headers.get_content_charset() or 'utf-8',errors='replace')
-    return ''
+
+        except (TimeoutError,URLError) as exc:
+            reason=getattr(exc,'reason',exc)
+            return fail(
+                'timeout' if isinstance(reason,TimeoutError)
+                else 'network_error'
+            )
+
+        try:
+            with response:
+                if response.status!=200:
+                    return fail('http_error')
+
+                if response.geturl()!=url or not group_for(response.geturl()):
+                    return fail('policy_rejected')
+
+                if response.headers.get_content_type() not in ('text/html','text/plain'):
+                    return fail('content_type_rejected')
+
+                data=response.read(MAX_BYTES+1)
+
+                if len(data)>MAX_BYTES:
+                    return fail('size_limit')
+
+                html=data.decode(
+                    response.headers.get_content_charset() or 'utf-8',
+                    errors='replace'
+                )
+
+                if not html.strip():
+                    return fail('empty_content')
+
+                return html
+
+        except TimeoutError:
+            return fail('timeout')
+        except (OSError,HTTPException):
+            return fail('read_error')
+
+    return fail('redirect_rejected')
+
 
 class Blocks(HTMLParser):
     # Real publisher pages have large navigation menus, optional closing
