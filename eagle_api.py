@@ -4301,6 +4301,7 @@ def eagle_karar_motoru(mesaj, gecmis=None):
         DEFINITION,
         PERSONAL,
         HYPOTHETICAL,
+        PUBLIC_TOPICS,
     )
     from eagle_teacher.research_domains import normalize
 
@@ -4308,6 +4309,7 @@ def eagle_karar_motoru(mesaj, gecmis=None):
 
     if (
         DEFINITION.search(_semantic_text)
+        and PUBLIC_TOPICS.search(_semantic_text)
         and not PERSONAL.search(_semantic_text)
         and not HYPOTHETICAL.search(_semantic_text)
         and not re.search(
