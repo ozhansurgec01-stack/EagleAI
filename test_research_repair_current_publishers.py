@@ -46,4 +46,23 @@ def test_multiple_topics():
     groups = candidate_groups(
         "Enflasyon ve faiz oranı"
     )
-    assert groups == ("TUIK", "TCMB")
+    assert groups == ("TUIK", "TCMB", "SBB")
+
+
+def test_extended_institutional_sources():
+    assert candidate_groups("Emekli maaşı") == (
+        "SGK", "CSGB", "Resmi Gazete",
+        "TBMM", "Mevzuat"
+    )
+    assert candidate_groups("Asgari ücret") == (
+        "CSGB", "Resmi Gazete", "Mevzuat"
+    )
+    assert "www.sbb.gov.tr" in candidate_hosts(
+        "Yıllık enflasyon"
+    )
+    assert "www.tbmm.gov.tr" in candidate_hosts(
+        "Emekli maaşı"
+    )
+    assert "www.mevzuat.gov.tr" in candidate_hosts(
+        "Asgari ücret"
+    )

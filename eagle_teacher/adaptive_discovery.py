@@ -92,3 +92,55 @@ def reference_links(request, *, get=None):
                 if group_for(url) and link_score(request,url)[0] and url not in links:links.append(url)
         return sorted(links,key=lambda u:link_score(request,u),reverse=True)[:6]
     except Exception:return []
+
+
+def combined_reference_links(
+    request, *, reference=None, academic=None
+):
+    """Combine discovery methods without treating metadata as evidence."""
+    from .open_research import group_for
+    from .academic_discovery import discover
+
+    reference = reference or reference_links
+    academic = academic or discover
+
+    sources = []
+
+    for method in (reference, academic):
+        try:
+            rows = method(request)
+        except Exception:
+            rows = []
+
+        if not isinstance(rows, (list, tuple)):
+            rows = []
+
+        sources.append([
+            url for url in rows[:6]
+            if isinstance(url, str) and group_for(url)
+        ])
+
+    selected = []
+    groups = {}
+
+    for i in range(6):
+        for rows in sources:
+            if i >= len(rows):
+                continue
+
+            url = rows[i]
+            group = group_for(url)
+
+            if url in selected:
+                continue
+
+            if groups.get(group, 0) >= 2:
+                continue
+
+            selected.append(url)
+            groups[group] = groups.get(group, 0) + 1
+
+            if len(selected) >= 6:
+                return selected
+
+    return selected

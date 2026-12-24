@@ -546,7 +546,7 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
         original_topic=request.label or request.subject
         resolve_alias=lambda:public_discovery_hint(original_topic,exact_encyclopedia(original_topic))
     if discover_references is None and fetch is None and (causal is not None or request.focus or request.kind in FIELDS):
-        discover_references=adaptive_discovery.reference_links
+        discover_references=adaptive_discovery.combined_reference_links
     searcher=searcher or existing_search
     live_fetch=fetch is None
     deadline=time.monotonic()+budget;seen=set();groups=defaultdict(int);rows=[];queue=[]

@@ -2,7 +2,7 @@
 
 import re
 
-from .current_concepts import topic_matches
+from .current_concepts import topic_matches, classify_numeric_context
 from .current_values import parse_value
 from .year_value_evidence import (
     AMOUNT, BLOCKED, NON_FACTUAL
@@ -61,6 +61,11 @@ def extract_completed_value(
         return None
 
     if NON_FACTUAL.search(passage):
+        return None
+
+    # Predictions and proposals are not completed facts.
+    context = classify_numeric_context(passage)
+    if context in ("forecast", "proposal"):
         return None
 
     for pattern in STRUCTURES:

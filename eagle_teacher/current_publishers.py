@@ -19,11 +19,11 @@ INSTITUTIONS = {
 TOPICS = (
     (
         r"\b(?:asgari ucret\w*|calisma ucret\w*)\b",
-        ("CSGB", "Resmi Gazete")
+        ("CSGB", "Resmi Gazete", "Mevzuat")
     ),
     (
         r"\b(?:emekli maas\w*|emekli ayli[kg]\w*)\b",
-        ("SGK", "CSGB", "Resmi Gazete")
+        ("SGK", "CSGB", "Resmi Gazete", "TBMM", "Mevzuat")
     ),
     (
         r"\b(?:nufus\w*|issizlik\w*)\b",
@@ -31,7 +31,7 @@ TOPICS = (
     ),
     (
         r"\benflasyon\w*\b",
-        ("TUIK", "TCMB")
+        ("TUIK", "TCMB", "SBB")
     ),
     (
         r"\b(?:faiz oran\w*|doviz kur\w*)\b",
@@ -227,3 +227,11 @@ def institutional_url(url, *, navigation=False):
         return None
 
     return group
+
+
+# Official legislative and economic sources.
+INSTITUTIONS.update({
+    "www.tbmm.gov.tr": "TBMM",
+    "www.mevzuat.gov.tr": "Mevzuat",
+    "www.sbb.gov.tr": "SBB",
+})

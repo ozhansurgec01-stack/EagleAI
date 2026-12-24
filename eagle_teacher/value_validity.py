@@ -48,3 +48,57 @@ def validity_status(
         return "open_ended_unconfirmed"
 
     return "within_declared_period"
+
+
+def legal_evidence_status(
+    *,
+    stage,
+    publication_date,
+    effective_from,
+    effective_until,
+    as_of,
+):
+    """Evaluate structured legal evidence conservatively."""
+    from datetime import date
+
+    def parse_day(value):
+        if not isinstance(value, str):
+            return None
+        try:
+            day = date.fromisoformat(value)
+            return day if day.isoformat() == value else None
+        except ValueError:
+            return None
+
+    if stage in ("forecast", "proposal", "draft"):
+        return "not_final"
+
+    if stage not in ("enacted", "published"):
+        return "unconfirmed"
+
+    today = parse_day(as_of)
+    published = parse_day(publication_date)
+    start = parse_day(effective_from)
+
+    if not all((today, published, start)):
+        return "unconfirmed"
+
+    end = None
+    if effective_until is not None:
+        end = parse_day(effective_until)
+        if end is None or end < start:
+            return "invalid_period"
+
+    if published > today:
+        return "future_publication"
+
+    if start > today:
+        return "not_effective_yet"
+
+    if end is not None and today > end:
+        return "expired"
+
+    if end is None:
+        return "supersession_check_required"
+
+    return "within_declared_period"
