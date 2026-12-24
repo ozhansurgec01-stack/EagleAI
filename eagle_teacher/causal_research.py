@@ -106,6 +106,27 @@ def _compound_operations(request, passage):
     if not a or not b:
         return []
 
+    # Conservative extraction policy for compound
+    # energy-output claims. A generic movement or
+    # transport operation is not sufficient context.
+    operations = (a[1], b[1])
+
+    energy_output = re.compile(
+        r"generat(?:e|es) (?:electricity|power|"
+        r"electrical energy|energy)(?: |$)"
+    )
+
+    energy_conversion = re.compile(
+        r"convert(?:s)? (?:[a-z]+ )*energy(?: |$)"
+    )
+
+    if any(energy_output.match(x) for x in operations):
+        if not any(
+            energy_conversion.match(x)
+            for x in operations
+        ):
+            return []
+
     return [
         ("operation", a[1], True),
         ("operation", b[1], True)

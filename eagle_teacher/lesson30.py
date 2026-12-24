@@ -39,7 +39,12 @@ def answer_fusion(message):
         return {'answer':FUSION,'writes':False,'web_search':False}
     return None
 
+from .quantity_reasoning import answer_quantity
+
 def answer_reasoning(message,history=None):
+    quantity = answer_quantity(message)
+    if quantity is not None:
+        return quantity
     conditional=answer_conditional(message,history)
     if conditional:return conditional
     association=answer_causal(message)
