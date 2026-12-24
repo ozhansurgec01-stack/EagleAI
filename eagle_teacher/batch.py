@@ -15,6 +15,7 @@ from .followup import classify_followup
 from .lesson30 import local_response
 from .session_math import symbolic_base, Chain, display, step, math_style
 from .local_arithmetic import answer_arithmetic
+from .quantity_reasoning import answer_quantity
 from .context_arithmetic import answer_context_arithmetic
 from .category_language import answer_category
 from .verify_language import answer_verify
@@ -35,7 +36,7 @@ def _whole_question(q):
     # Preserve complete recognized public questions with source/style suffixes,
     # formal comparisons and hypothetical financial exercises.
     return bool(research.slots(q) or research.claim_question(q) or comparison.parse(q)
-                or composition.parse(q) or qualitative.parse(q) or open_research.parse(q) or answer_arithmetic(q))
+                or composition.parse(q) or qualitative.parse(q) or open_research.parse(q) or answer_quantity(q) or answer_arithmetic(q))
 
 def _fragments(message):
     # Do not split punctuation inside equations or decimal amounts. Question
@@ -130,7 +131,7 @@ def _resolve(q,history,*,mode,web_enabled,public_answer,math_answer):
         if re.fullmatch(r'[0-9a-zA-Z+*/().,^=≤≥<>!×÷−²³\s-]+',t) and re.search(r'\d',t):
             answer=math_answer(q)
             if answer:return _local(dict(answer=answer,web_search=False))
-    raw=answer_arithmetic(q) or answer_context_arithmetic(q,history) or answer_category(q) or answer_verify(q)
+    raw=answer_quantity(q) or answer_arithmetic(q) or answer_context_arithmetic(q,history) or answer_category(q) or answer_verify(q)
     if raw:return _local(raw)
     # Corroborated public count questions and their followups are delegated
     # only to the existing public teacher, never a general action router.
