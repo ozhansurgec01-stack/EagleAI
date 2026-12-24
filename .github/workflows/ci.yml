@@ -63,7 +63,7 @@ jobs:
       - name: Lesson 71 research regression
         run: |
           python -m pip install pytest
-          python -m pytest -q test_lesson7[1-8]_*.py
+          python -m pytest -q test_lesson7[1-8]_*.py test_research_repair_*.py
 
       - name: Verify teacher Flask route and deterministic priority
         run: python -m unittest -v test_eagle_teacher_api test_lesson61_provider

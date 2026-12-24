@@ -1,0 +1,59 @@
+"""Conservative detection of current public information."""
+import re
+from .research_domains import normalize
+
+PUBLIC_TOPICS = re.compile(
+    r"\b(?:asgari ucret\w*|emekli maas\w*|"
+    r"emekli aylig\w*|enflasyon\w*|"
+    r"nufus\w*|issizlik\w*|faiz oran\w*|"
+    r"akaryakit fiyat\w*|benzin fiyat\w*|"
+    r"motorin fiyat\w*|doviz kur\w*|"
+    r"memur maas\w*|vergi oran\w*|"
+    r"elektrik tarif\w*|dogalgaz tarif\w*)\b"
+)
+
+QUESTION = re.compile(
+    r"\b(?:ne kadar|kac|hangi|ne oldu|"
+    r"ne zaman|ne durumda|son durum)\b"
+)
+
+PERSONAL = re.compile(
+    r"\b(?:benim|maasim|maasimi|borcum|"
+    r"faturam|hesabim|emekli ayligim)\b"
+)
+
+HYPOTHETICAL = re.compile(
+    r"\b(?:olsaydi|olursa|varsayalim|"
+    r"farz edelim|olacagini varsay|"
+    r"hesapla|tahmin et|kod yaz|"
+    r"siir yaz|hikaye yaz)\b"
+)
+
+DEFINITION = re.compile(
+    r"\b(?:nedir|ne demek|nasil hesaplanir|"
+    r"nasil belirlenir|ne anlama gelir)\b"
+)
+
+def needs_current_research(message):
+    if not isinstance(message, str):
+        return False
+
+    if len(message) > 500:
+        return False
+
+    text = normalize(message)
+
+    if not text:
+        return False
+
+    if (
+        PERSONAL.search(text)
+        or HYPOTHETICAL.search(text)
+        or DEFINITION.search(text)
+    ):
+        return False
+
+    return bool(
+        PUBLIC_TOPICS.search(text)
+        and QUESTION.search(text)
+    )

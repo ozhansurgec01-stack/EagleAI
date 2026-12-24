@@ -401,10 +401,37 @@ def reconcile(rows):
     if len({r['group'] for r in selected})<2:return 'insufficient',None,[]
     return 'corroborated',value,selected
 
-def reserve_host(request,used,preferred_hosts=()):
+from .research_publishers import inventory as specialist_inventory
+
+# Preserve existing publisher identities.
+for _host, _publisher in specialist_inventory().items():
+    PUBLISHERS.setdefault(_host, _publisher)
+
+
+def reserve_host(request,used,preferred_hosts=(),*,specialist_mode=True):
     """Choose an untried publisher group, not an answer or specific URL."""
     category=request.kind if request.kind in RESERVE_HOSTS else 'year'
-    return next((h for h in (*preferred_hosts,*RESERVE_HOSTS[category]) if h in PUBLISHERS and PUBLISHERS[h] not in used),None)
+    from .research_domains import classify_domains
+    from .publisher_performance import rank_specialists
+
+    topic = request.alternate_label or request.label or request.subject
+
+    specialists = (
+        rank_specialists(topic, existing=PUBLISHERS)
+        if specialist_mode and classify_domains(topic)
+        else []
+    )
+
+    hosts = tuple(dict.fromkeys((
+        *preferred_hosts,
+        *specialists,
+        *RESERVE_HOSTS[category]
+    )))
+
+    return next((
+        h for h in hosts
+        if h in PUBLISHERS and PUBLISHERS[h] not in used
+    ), None)
 
 class TopicLinks(HTMLParser):
     """Discover same-host article links; their labels are never evidence."""
@@ -587,7 +614,7 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
                         if candidate in PUBLISHERS:
                             host=candidate;break
             failed=research_strategy.failed_groups(report)
-            host=host or reserve_host(request,exhausted|supported|reserves|failed,preferred_hosts) or reserve_host(request,exhausted|supported|reserves,preferred_hosts)
+            host=host or reserve_host(request,exhausted|supported|reserves|failed,preferred_hosts,specialist_mode=live_fetch) or reserve_host(request,exhausted|supported|reserves,preferred_hosts,specialist_mode=live_fetch)
             if not host:break
             reserve_group=PUBLISHERS[host];reserves.add(reserve_group)
             # Use an introductory query for an acronym when a publisher's

@@ -144,6 +144,17 @@ def _extract_one(request, passage):
         return []
     lead = r'(?:an? |the )?' + re.escape(request.subject)
     positive = True
+    if request.kind == 'mechanism':
+        from .parallel_operations import extract_parallel
+        parallel = extract_parallel(s, request.subject)
+        if parallel:
+            return parallel
+        from .component_operations import extract_components
+        from .semantic_clause import NON_OBSERVED
+        if not NON_OBSERVED.search(s) and not r.UNCERTAIN.search(s):
+            components = extract_components(s, lead)
+            if components:
+                return components
     compound = _compound_operations(request, passage)
     if compound:
         return compound
@@ -175,8 +186,8 @@ def _extract_one(request, passage):
             positive = False
         # Explicitly scoped mechanisms: an optional effect must be linked
         # by the publisher itself, never by adjacency of unrelated passages.
-        m = re.fullmatch(lead+r' (?:works|work|operates|operate|functions|function) (?:by|using|through) ('+PHRASE+r'?)(?:,? which (causes|leads to|does not cause|does not lead to) ('+PHRASE+r'))?', s)
-        if m and not any(r.UNCERTAIN.search(x) or QUALIFIER.search(x) or re.search(r'\b(?:which|because|because of|instead|without|enable|execute|command|run|delete|click|remove|download|install)\b',x) for x in (m[1],m[3] or '')):
+        m = re.fullmatch(lead+r' (?:works|work|operates|operate|functions|function) (?:by|using|through|on the principle of) ('+PHRASE+r'?)(?:,? which (causes|leads to|does not cause|does not lead to) ('+PHRASE+r'))?', s)
+        if m and not any(r.UNCERTAIN.search(x) or QUALIFIER.search(x) or re.search(r'\b(?:which|because|because of|instead|without|enable|execut(?:e|es|ed|ing|ion|ions)|command(?:s|ed|ing)?|run(?:s|ning)?|delet(?:e|es|ed|ing|ion)|click(?:s|ed|ing)?|remov(?:e|es|ed|ing)|download(?:s|ed|ing)?|install(?:s|ed|ing|ation)?)\b',x) for x in (m[1],m[3] or '')):
             action, link, effect = m.groups()
             if not positive and effect:
                 return []

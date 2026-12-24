@@ -58,7 +58,7 @@ def priority(group,url,report,groups,metadata,linked):
     # Do not mistake discovery signals for source truth. A publisher with an
     # unreadable or irrelevant page is deprioritized, not permanently banned.
     return (group in failed_groups(report), -(url in linked),
-            -bool(metadata.get(url,0)),groups.get(group,0),-metadata.get(url,0))
+            -metadata.get(url,0),groups.get(group,0))
 
 def audit(report):
     # Fixed enums and aggregate counts only; no source text or credentials.

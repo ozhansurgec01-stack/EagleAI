@@ -38,7 +38,20 @@ def loose_link_anchor(request,text):
 
 def score(request,url,title=''):
     path=unquote(urlsplit(url).path)
-    return 2*int(anchor(request,title) or loose_link_anchor(request,title))+int(anchor(request,path) or loose_link_anchor(request,path))
+    topic_score = (
+        2 * int(anchor(request, title) or loose_link_anchor(request, title))
+        + int(anchor(request, path) or loose_link_anchor(request, path))
+    )
+
+    if not topic_score:
+        return 0
+
+    from .discovery_semantics import semantic_score
+
+    relevance = semantic_score(request, title + " " + path)
+
+    # Discovery priority only; never establishes factual support.
+    return max(0, topic_score + relevance)
 
 def link_score(request,url):
     from .research_recovery import retry_phrase

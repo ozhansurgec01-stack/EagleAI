@@ -27,13 +27,34 @@ def retry_phrase(request, previous_query, reason, *, last=False):
             'founder':'founder','material':'construction material'}
         return subject+' '+alternatives.get(request.focus,TERMS[request.focus][1])
     if request.kind=='mechanism':
+        if reason in (
+            'no_policy_candidates',
+            'pages_unavailable',
+            'direct_evidence_missing',
+        ):
+            return subject+(
+                ' operating principles components university'
+                if last else ' working process scientific explanation'
+            )
         return subject+(' operating principle' if last else ' working process')
     if request.kind=='why':
         return subject+' '+(request.related_label or request.related)+' causes explanation'
     if request.kind=='possibility':
         terms={'disappear':'disappearance loss','change':'change evolution','freeze':'freezing',
                'melt':'melting','grow':'growth','shrink':'shrinking'}
-        return subject+' '+terms[request.related]
+        alternatives = {
+            'disappear': 'long term loss lifetime scientific estimates',
+            'change': 'long term transformation scientific observations',
+            'freeze': 'solidification conditions scientific observations',
+            'melt': 'melting process scientific observations',
+            'grow': 'growth process scientific observations',
+            'shrink': 'long term decline scientific observations',
+        }
+
+        return subject+' '+(
+            alternatives[request.related]
+            if last else terms[request.related]
+        )
     if request.kind=='conditional':
         from .hypothetical_research import CONDITIONS
         return 'if '+subject+' '+CONDITIONS[request.related][1]+' effect'

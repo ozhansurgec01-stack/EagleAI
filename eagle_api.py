@@ -3489,7 +3489,13 @@ def eagle_karar_motoru(mesaj, gecmis=None):
                 for terim in yemek_terimleri
             )
 
-    if yemek_bilgi_onceligi:
+    from eagle_teacher.current_intent import needs_current_research
+
+    _yeni_mesaj = metin.split(
+        "Kullanıcının devam mesajı:", 1
+    )[-1].strip()
+
+    if yemek_bilgi_onceligi and not needs_current_research(_yeni_mesaj):
         karar.update({
             "intent": "bilgi",
             "guven": "yüksek",
@@ -4290,7 +4296,12 @@ def eagle_karar_motoru(mesaj, gecmis=None):
         })
         return karar
 
-    if any(x in guncel_k for x in guncel_kelimeleri):
+    from eagle_teacher.current_intent import needs_current_research
+
+    if (
+        needs_current_research(guncel_metin)
+        or any(x in guncel_k for x in guncel_kelimeleri)
+    ):
         karar.update({
             "intent": "guncel_bilgi",
             "guven": "yüksek",
