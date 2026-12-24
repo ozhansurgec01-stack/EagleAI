@@ -12,7 +12,7 @@ IN = r"(?:giriyor|ekleniyor|uretiliyor|geliyor)"
 OUT = r"(?:cikiyor|azaliyor|tuketiliyor|harcaniyor)"
 
 
-def answer_quantity(message):
+def _answer_quantity_v1(message):
     if not isinstance(message, str) or len(message) > 500:
         return None
 
@@ -129,3 +129,34 @@ def answer_quantity(message):
         reasoning_version="quantity_v1",
         reasoning_status="resolved"
     )
+
+
+def answer_quantity(message):
+    try:
+        result = _answer_quantity_v1(message)
+    except ValueError:
+        from .quantity_semantics import clarify
+        return clarify(
+            "Hesaplama güvenli sayı sınırını aşıyor."
+        )
+
+    if result is not None:
+        return result
+
+    if not isinstance(message, str) or len(message) > 500:
+        return None
+
+    from .quantity_semantics import answer_semantic_quantity
+
+    q = re.sub(r"\\s+", " ", norm(message).lower().strip())
+    result = answer_semantic_quantity(q)
+    if result is not None:
+        return result
+
+    from .quantity_semantics import answer_incomplete_quantity
+    result = answer_incomplete_quantity(q)
+    if result is not None:
+        return result
+
+    from .quantity_planning import answer_quantity_plan
+    return answer_quantity_plan(q)
