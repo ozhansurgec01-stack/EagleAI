@@ -281,6 +281,19 @@ def extract(request, passage):
                 or matches_nominal(s, lead, request.related)
             )
         )
+
+        # Bounded locative adjuncts preserve the subject
+        # and the asserted action.
+        locative = re.fullmatch(
+            lead + r' (?:' + en + '|' + finite + r')'
+            + r' (?:at|in) (?:the )?'
+            + r'(?:lower|higher|low|high|different|various) '
+            + r'(?:elevations|altitudes|latitudes|regions|areas)',
+            s
+        )
+        if locative:
+            pos = True
+
         pos=pos or forecast or occurrence or observed or completed or ongoing or equivalent or embedded
         neg=re.fullmatch(lead+r' (?:zamanla )?(?:'+'|'.join(negative)+')',s)
         neg=neg or re.fullmatch(lead+r' (?:cannot|can not) '+en,s)

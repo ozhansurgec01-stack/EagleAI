@@ -2,16 +2,23 @@
 import re
 from .current_values import parse_value, NUMBER
 
-AMOUNT = (
+MONEY_OR_PERSON = (
     rf"(?:{NUMBER}|bin)"
     rf"(?:\s+(?:milyar|milyon|bin|{NUMBER}))*"
     rf"\s+(?:TL|TRY|lira|kişi)"
 )
 
+PERCENT = (
+    rf"(?:(?:yüzde\s+|%\s*){NUMBER}"
+    rf"|{NUMBER}\s*(?:yüzde|%))"
+)
+
+AMOUNT = rf"(?:{MONEY_OR_PERSON}|{PERCENT})"
+
 YEAR_VALUE = re.compile(
     rf"\b(?P<year>(?:19|20)\d{{2}})"
     rf"\s+yılında\s+"
-    rf"(?P<amount>{AMOUNT})(?!\w)",
+    rf"(?P<amount>{AMOUNT})(?![\w%]|[.,][0-9])",
     re.IGNORECASE
 )
 
@@ -24,6 +31,21 @@ BLOCKED = re.compile(
     re.IGNORECASE
 )
 
+
+NON_FACTUAL = re.compile(
+    r"\b(?:"
+    r"[a-zçğıöşü]+(?:abilir|ebilir|abilirdi|ebilirdi)"
+    r"(?:ler|di|miş|se)?"
+    r"|beklenti|senaryo|varsayım|projeksiyon"
+    r"|öngörülmekte|beklenmekte"
+    r"|planlanıyor|hedeflenmekte"
+    r"|muhtemelen|muhtemel|ihtimal"
+    r"|kesinleşmedi|doğrulanmadı"
+    r")\b",
+    re.IGNORECASE
+)
+
+
 def extract_year_values(passage):
     if not isinstance(passage, str):
         return []
@@ -31,7 +53,7 @@ def extract_year_values(passage):
     if not 10 <= len(passage) <= 600:
         return []
 
-    if BLOCKED.search(passage):
+    if BLOCKED.search(passage) or NON_FACTUAL.search(passage):
         return []
 
     results = []

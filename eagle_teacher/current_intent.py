@@ -4,7 +4,8 @@ from .research_domains import normalize
 
 PUBLIC_TOPICS = re.compile(
     r"\b(?:asgari ucret\w*|emekli maas\w*|"
-    r"emekli aylig\w*|enflasyon\w*|"
+    r"emekli ayli[kg]\w*|emeklilik sart\w*|"
+    r"emeklilik kosul\w*|enflasyon\w*|"
     r"nufus\w*|issizlik\w*|faiz oran\w*|"
     r"akaryakit fiyat\w*|benzin fiyat\w*|"
     r"motorin fiyat\w*|doviz kur\w*|"
@@ -14,7 +15,10 @@ PUBLIC_TOPICS = re.compile(
 
 QUESTION = re.compile(
     r"\b(?:ne kadar|kac|hangi|ne oldu|"
-    r"ne zaman|ne durumda|son durum)\b"
+    r"ne zaman|ne durumda|son durum|"
+    r"degisti mi|artti mi|azaldi mi|"
+    r"yukseldi mi|dustu mu|"
+    r"guncellendi mi|belirlendi mi)\b"
 )
 
 PERSONAL = re.compile(

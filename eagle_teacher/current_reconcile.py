@@ -5,9 +5,15 @@ from .current_values import parse_value
 from .value_scope import detect_scope, scope_matches
 from .value_validity import validity_status
 from .research_domains import normalize
+from .current_publishers import (
+    verified_publisher,
+    candidate_groups,
+)
+
 
 def reconcile_current(
-    records, *, topic, scope, unit, region, as_of
+    records, *, topic, scope, unit, region, as_of,
+    require_verified_sources=False
 ):
     requested = detect_scope(scope)
 
@@ -25,12 +31,26 @@ def reconcile_current(
 
     groups = defaultdict(set)
     accepted = []
+    evidence_owners = defaultdict(set)
 
     for row in records:
         if not isinstance(row, dict):
             continue
 
-        publisher = row.get("publisher")
+        if require_verified_sources:
+            identity = verified_publisher(row.get("url"))
+            if identity is None:
+                continue
+            if identity not in candidate_groups(topic):
+                continue
+            declared = row.get("publisher")
+            if not isinstance(declared, str):
+                continue
+            if declared.strip().casefold() != identity.casefold():
+                continue
+            publisher = identity
+        else:
+            publisher = row.get("publisher")
 
         if not isinstance(publisher, str):
             continue
@@ -82,6 +102,13 @@ def reconcile_current(
         groups[publisher].add(key)
         accepted.append(row)
 
+        if require_verified_sources:
+            passage = row.get("passage")
+            if isinstance(passage, str):
+                fingerprint = normalize(passage)
+                if len(fingerprint) >= 30:
+                    evidence_owners[fingerprint].add(publisher)
+
     if not groups:
         return {"status": "insufficient"}
 
@@ -97,6 +124,16 @@ def reconcile_current(
         return {
             "status": "independent_confirmation_missing"
         }
+
+    if require_verified_sources:
+        unique_groups = {
+            next(iter(owners))
+            for owners in evidence_owners.values()
+            if len(owners) == 1
+        }
+
+        if len(unique_groups) < 2:
+            return {"status": "independent_evidence_missing"}
 
     value, verified_unit, start, end = next(iter(distinct))
 

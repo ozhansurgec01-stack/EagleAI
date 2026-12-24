@@ -4296,7 +4296,34 @@ def eagle_karar_motoru(mesaj, gecmis=None):
         })
         return karar
 
-    from eagle_teacher.current_intent import needs_current_research
+    from eagle_teacher.current_intent import (
+        needs_current_research,
+        DEFINITION,
+        PERSONAL,
+        HYPOTHETICAL,
+    )
+    from eagle_teacher.research_domains import normalize
+
+    _semantic_text = normalize(guncel_metin)
+
+    if (
+        DEFINITION.search(_semantic_text)
+        and not PERSONAL.search(_semantic_text)
+        and not HYPOTHETICAL.search(_semantic_text)
+        and not re.search(
+            r"\\b(?:guncel|bugun|su an|en son|son durum)\\b",
+            _semantic_text
+        )
+    ):
+        karar.update({
+            "intent": "guncel_bilgi",
+            "guven": "yüksek",
+            "neden": "Kavram veya yöntem açıklaması isteği.",
+            "arac": "web_arastirma",
+            "research_purpose": "explanation",
+            "ogrenme_adayi": True,
+        })
+        return karar
 
     if (
         needs_current_research(guncel_metin)
