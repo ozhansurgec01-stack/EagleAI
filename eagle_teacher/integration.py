@@ -174,6 +174,14 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
     # override the existing verified count/claim or local solver.
     if mode=='serve' and not engine.slots(message) and not engine.claim_question(message):
         public=open_research.parse(message)
+        if public is None:
+            auto_web = (
+                os.getenv('EAGLE_TEACHER_WEB','0')=='1'
+                if web_enabled is None
+                else web_enabled is True
+            )
+            if auto_web:
+                public=open_research.parse_natural_research(message)
         if public is not None:
             day=current_day() if as_of is None else as_of
             enabled=os.getenv('EAGLE_TEACHER_WEB','0')=='1' if web_enabled is None else web_enabled is True

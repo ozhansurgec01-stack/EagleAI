@@ -5,3 +5,4 @@ gunicorn
 sympy
 langdetect==1.0.9
 edge-tts==7.4.2
+pypdf==7.4.2

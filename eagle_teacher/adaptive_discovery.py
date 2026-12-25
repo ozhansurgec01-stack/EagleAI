@@ -67,7 +67,8 @@ def reference_links(request, *, get=None):
     No encyclopedia statements, snippets, client URLs or new trust rules.
     One bounded request; no redirect or continuation.
     """
-    from .open_research import group_for,_subject,_clean
+    from .open_research import _subject,_clean
+    from .document_provider import document_group as group_for
     if get is None:
         import requests
         get=requests.get
@@ -89,26 +90,61 @@ def reference_links(request, *, get=None):
             if page.get('missing') or 'disambiguation' in page.get('pageprops',{}) or _clean(page.get('title','')) not in allowed:continue
             for row in page.get('extlinks',[])[:100]:
                 url=row.get('url') or row.get('*')
-                if group_for(url) and link_score(request,url)[0] and url not in links:links.append(url)
-        return sorted(links,key=lambda u:link_score(request,u),reverse=True)[:6]
+                if isinstance(url, str) and url.startswith('http://'):
+                    secure = 'https://' + url[7:]
+                    if group_for(secure):
+                        url = secure
+                if group_for(url) and url not in links:
+                    links.append(url)
+        ranked = sorted(
+            links,
+            key=lambda u: link_score(request, u),
+            reverse=True
+        )
+        selected = []
+        groups = {}
+        for url in ranked:
+            group = group_for(url)
+            if not group or groups.get(group, 0) >= 2:
+                continue
+            selected.append(url)
+            groups[group] = groups.get(group, 0) + 1
+            if len(selected) >= 6:
+                break
+        return selected
     except Exception:return []
 
 
 def combined_reference_links(
-    request, *, reference=None, academic=None
+    request, *, reference=None, academic=None, timeout=10
 ):
     """Combine discovery methods without treating metadata as evidence."""
-    from .open_research import group_for
+    from .document_provider import document_group as group_for
     from .academic_discovery import discover
 
     reference = reference or reference_links
     academic = academic or discover
 
-    sources = []
+    from concurrent.futures import ThreadPoolExecutor, wait
 
-    for method in (reference, academic):
+    sources = []
+    pool = ThreadPoolExecutor(max_workers=2)
+
+    futures = [
+        pool.submit(method, request)
+        for method in (reference, academic)
+    ]
+
+    done, pending = wait(futures, timeout=max(0, min(10, timeout)))
+
+    for future in pending:
+        future.cancel()
+
+    pool.shutdown(wait=False, cancel_futures=True)
+
+    for future in futures:
         try:
-            rows = method(request)
+            rows = future.result() if future in done else []
         except Exception:
             rows = []
 
