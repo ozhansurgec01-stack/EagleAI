@@ -88,7 +88,11 @@ def resolve_pair(request, first, second):
         re.I
     )
 
-    if not antecedent:
+    from .context_antecedent import descriptive_number
+
+    described = descriptive_number(subject, first)
+
+    if not antecedent and described is None:
         return None
 
     match = re.fullmatch(
@@ -103,6 +107,9 @@ def resolve_pair(request, first, second):
         r"(?: exist| are present| are visible| are here)\.$",
         first, re.I
     ))
+
+    if described is not None:
+        plural = described
 
     if plural != (match[1].lower() == "they"):
         return None
