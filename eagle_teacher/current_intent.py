@@ -50,12 +50,26 @@ def needs_current_research(message):
     if not text:
         return False
 
-    if (
-        PERSONAL.search(text)
-        or HYPOTHETICAL.search(text)
-        or DEFINITION.search(text)
-    ):
+    if PERSONAL.search(text) or HYPOTHETICAL.search(text):
         return False
+
+    if DEFINITION.search(text):
+        numeric_question = bool(
+            PUBLIC_TOPICS.search(text)
+            and re.search(r"\bnedir\b", text)
+            and re.search(
+                r"\b(?:zam oran\w*|artis oran\w*|"
+                r"guncel|en dusuk|en yuksek|"
+                r"aylik enflasyon|yillik enflasyon|"
+                r"net asgari ucret|brut asgari ucret)\b",
+                text
+            )
+            and not re.search(
+                r"\b(?:ne demek|nasil|ne anlama gelir)\b",
+                text
+            )
+        )
+        return numeric_question
 
     return bool(
         PUBLIC_TOPICS.search(text)

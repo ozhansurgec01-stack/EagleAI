@@ -27,6 +27,30 @@ VERBS=(
 )
 FORMS={norm(word):(norm(pair[0]),i==0) for pair in VERBS for i,word in enumerate(pair)}
 DISPLAY={(norm(pair[0]),i==0):word for pair in VERBS for i,word in enumerate(pair)}
+
+# Display forms for nominal state predicates.
+STATE_DISPLAY = {
+    "nemli": "nemli",
+    "sicak": "sıcak",
+    "soguk": "soğuk",
+    "islak": "ıslak",
+    "kuru": "kuru",
+    "kapali": "kapalı",
+    "acik": "açık",
+    "dolu": "dolu",
+    "bos": "boş",
+    "temiz": "temiz",
+    "kirli": "kirli",
+    "sert": "sert",
+    "yumusak": "yumuşak",
+    "agir": "ağır",
+    "hafif": "hafif",
+}
+
+for state, label in STATE_DISPLAY.items():
+    DISPLAY[(state, True)] = label
+    DISPLAY[(state, False)] = label + " değil"
+
 # Common surface forms, interpreted only within the user-provided rules.
 # They add no real-world facts. No arbitrary stemming or inference from a verb.
 VARIANTS={
@@ -93,12 +117,36 @@ def _event(text,conditional=False):
     if conditional:
         # The conditional suffix is on the finite verb, not any noun.
         if text.endswith(' ise'):text=text[:-4]
+        elif text.endswith(('ysa','yse')):text=text[:-3]
         elif text.endswith(('sa','se')):text=text[:-2]
         else:return None
     m=re.fullmatch(rf'({SUBJECT}) ({VERB_PATTERN})',text)
-    if not m or set(m[1].split()) & FORBIDDEN:return None
+    if not m:
+        return _state_event(text)
+    if set(m[1].split()) & FORBIDDEN:
+        return None
     verb,positive=FORMS[m[2]]
     return Event(m[1],verb,positive)
+
+
+
+def _state_event(text):
+    states = (
+        "nemli", "sicak", "soguk", "islak",
+        "kuru", "kapali", "acik", "dolu",
+        "bos", "temiz", "kirli", "sert",
+        "yumusak", "agir", "hafif"
+    )
+    pattern = "|".join(states)
+    m = re.fullmatch(
+        rf"({SUBJECT}) ({pattern})(?:(?:dir|dur|tir|tur)| (degil(?:dir)?))?",
+        text
+    )
+    if not m:
+        return None
+    if set(m[1].split()) & FORBIDDEN:
+        return None
+    return Event(m[1], m[2], not bool(m[3]))
 
 
 def _conditionals(text):
@@ -515,3 +563,159 @@ def answer_conditional(message,history=None):
         if not _clean(earlier) or not (presentation_intent(earlier) or re.match(FOLLOW_PREFIX,_clean(earlier))):return None
         pending.append(earlier)
     return None
+
+
+# LESSON32_EVENT_GRAMMAR
+
+_LESSON32_VERBS = [
+    ("kesilir","kesilmez","kesilir","kesilmez"),
+    ("gider","gitmez","gider","gitmez"),
+    ("yumus ar".replace(" ",""),"yumusamaz","yumuşar","yumuşamaz"),
+    ("calar","calmaz","çalar","çalmaz"),
+    ("gelir","gelmez","gelir","gelmez"),
+    ("var","yok","var","yok"),
+    ("bozulur","bozulmaz","bozulur","bozulmaz"),
+    ("kir ilir".replace(" ",""),"kirilmaz","kırılır","kırılmaz"),
+    ("patlar","patlamaz","patlar","patlamaz"),
+    ("genisler","genislemez","genişler","genişlemez"),
+    ("daralir","daralmaz","daralır","daralmaz"),
+    ("hizlanir","hizlanmaz","hızlanır","hızlanmaz"),
+    ("yavaslar","yavaslamaz","yavaşlar","yavaşlamaz"),
+    ("tukenir","tukenmez","tükenir","tükenmez"),
+    ("birlesir","birlesmez","birleşir","birleşmez"),
+    ("ayrilir","ayrilmaz","ayrılır","ayrılmaz"),
+    ("cozulur","cozulmez","çözülür","çözülmez"),
+    ("sertlesir","sertlesmez","sertleşir","sertleşmez"),
+    ("siser","sismez","şişer","şişmez"),
+    ("buzlasir","buzlasmaz","buzlaşır","buzlaşmaz")
+]
+
+for pos,neg,trpos,trneg in _LESSON32_VERBS:
+    FORMS[pos]=(pos,True)
+    FORMS[neg]=(pos,False)
+    DISPLAY[(pos,True)]=trpos
+    DISPLAY[(pos,False)]=trneg
+
+FORMS["vardir"]=("var",True)
+FORMS["yoktur"]=("var",False)
+
+VERB_PATTERN="(?:"+"|".join(
+    re.escape(x) for x in
+    sorted(FORMS,key=len,reverse=True)
+)+")"
+
+_event_previous32=_event
+
+def _event(text,conditional=False):
+    text=text.strip()
+
+    if conditional:
+        aliases={
+            "kesildiginde":"kesilirse",
+            "durdugunda":"durursa",
+            "acildiginda":"acilirsa",
+            "calistiginda":"calisirsa",
+            "yagdiginda":"yagarsa",
+            "islandiginda":"islanirsa"
+        }
+
+        for old,new in aliases.items():
+            if text.endswith(" "+old):
+                text=text[:-len(old)]+new
+                break
+
+    if text.startswith("alarm "):
+        m=re.fullmatch(
+            r"alarm (calar|calmaz)"
+            + (r"(?:sa|se)" if conditional else ""),
+            text
+        )
+        if m:
+            return Event(
+                "alarm","calar",m[1]=="calar"
+            )
+
+    return _event_previous32(text,conditional)
+
+_conditionals_previous32=_conditionals
+
+def _conditionals(text):
+    result=_conditionals_previous32(text)
+
+    if result:
+        return result
+
+    m=re.fullmatch(
+        r"([a-z]+(?: ve [a-z]+){1,2}) (varsa|yoksa)",
+        text
+    )
+
+    if m and m[2]=="varsa":
+        items=tuple(
+            _event(x+" varsa",conditional=True)
+            for x in m[1].split(" ve ")
+        )
+
+        if all(items):
+            return tuple(dict.fromkeys(items))
+
+    return None
+
+_split_condition_previous32=_split_condition
+
+def _split_condition(text):
+    aliases={
+        "kesildiginde":"kesilirse",
+        "durdugunda":"durursa",
+        "acildiginda":"acilirsa",
+        "calistiginda":"calisirsa",
+        "yagdiginda":"yagarsa",
+        "islandiginda":"islanirsa"
+    }
+
+    for old,new in aliases.items():
+        text=re.sub(r"\b"+old+r"\b",new,text)
+
+    return _split_condition_previous32(text)
+
+
+# LESSON33_IMPLICIT_SUBJECT
+
+FORMS["genlesir"]=("genlesir",True)
+FORMS["genlesmez"]=("genlesir",False)
+
+DISPLAY[("genlesir",True)]="genleşir"
+DISPLAY[("genlesir",False)]="genleşmez"
+
+VERB_PATTERN="(?:"+"|".join(
+    re.escape(x) for x in
+    sorted(FORMS,key=len,reverse=True)
+)+")"
+
+_parse_rule_previous33=parse_rule
+
+def parse_rule(text):
+    previous=_parse_rule_previous33(text)
+
+    if previous is not None:
+        return previous
+
+    choices=[]
+
+    for conds,tail in _split_condition(text):
+        if len(conds)!=1:
+            continue
+
+        if tail not in FORMS:
+            continue
+
+        subject=conds[0].subject
+
+        event=_event(subject+" "+tail)
+
+        if event is not None:
+            choices.append(Rule(conds,event))
+
+    choices=list(dict.fromkeys(choices))
+
+    return choices[0] if len(choices)==1 else None

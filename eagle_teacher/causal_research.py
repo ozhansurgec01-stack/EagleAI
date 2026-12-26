@@ -24,7 +24,29 @@ def plural_subject(subject):
 
 
 def extract(request, passage):
-    return list(dict.fromkeys(row for req in r.lookup_requests(request) for row in _extract_one(req,passage)))
+    from .method_semantics import extract_method
+    from .sequential_operations import extract_sequence
+
+    rows = []
+
+    for req in r.lookup_requests(request):
+        found = _extract_one(req, passage)
+
+        if req.kind == "mechanism":
+            if not found:
+                found = extract_method(req, passage)
+
+            sequence = extract_sequence(req, passage)
+
+            if sequence:
+                found = list(found) + [
+                    row for row in sequence
+                    if row[0] == "operation"
+                ]
+
+        rows.extend(found)
+
+    return list(dict.fromkeys(rows))
 
 
 def _compound_operations(request, passage):
@@ -245,6 +267,8 @@ def render_line(request, relation, value, status, row, source_ids):
             line=prefix+(request.label or request.subject)+', '+parts[0]+connector+' çalışır.'
         else:
             line=prefix+'çalışma biçimi kaynak dilinde “'+parts[0]+'” olarak açıklanıyor.'
+    elif relation=='explicit_sequence':
+        line=prefix+'önce “'+parts[0]+'”, ardından “'+parts[1]+'” işlemi gerçekleşiyor (kaynak dilindeki ifadeler).'
     elif relation=='explicit_effect':
         if re.search(r' (?:bu da|bunun sonucunda) '+re.escape(value.split(' -> ')[1])+r' yol acar$',passage):
             line=prefix+'“'+parts[0]+'” biçimindeki çalışma “'+parts[1]+'” yol açıyor.'

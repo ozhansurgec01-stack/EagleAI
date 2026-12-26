@@ -94,7 +94,7 @@ def reference_links(request, *, get=None):
                     secure = 'https://' + url[7:]
                     if group_for(secure):
                         url = secure
-                if group_for(url) and url not in links:
+                if group_for(url) and link_score(request,url)[0] and url not in links:
                     links.append(url)
         ranked = sorted(
             links,

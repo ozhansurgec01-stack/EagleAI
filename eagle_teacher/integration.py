@@ -142,6 +142,51 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
     mode=os.getenv('EAGLE_TEACHER_MODE','off') if mode is None else mode
     if mode not in ('shadow','serve'):return None
     if not isinstance(message,str) or len(message)>240:return None
+    # Preserve arithmetic specialist routing.
+    if re.fullmatch(r"[0-9\s.,()+*/%−×÷-]+", message.strip()) and re.search(r"[0-9]", message):
+        return None
+
+    # Clarify ambiguous public numeric requests.
+    if mode == 'serve':
+        from .current_research import resolve_request, clarify_request
+        numeric_day = current_day() if as_of is None else as_of
+        numeric_plan = resolve_request(message, as_of=numeric_day)
+
+        if numeric_plan is None:
+            from .research_context import resolve_numeric_followup
+            numeric_plan = resolve_numeric_followup(
+                message, history, as_of=numeric_day
+            )
+
+
+        if numeric_plan is not None:
+            clarification = clarify_request(numeric_plan)
+            if clarification:
+                return dict(
+                    ok=True,
+                    answer=clarification,
+                    eagle_direct=True,
+                    web_search=False,
+                    teacher_mode='serve',
+                    research_status='clarification_required',
+                    research_sources=[],
+                    verification_status='not_applicable',
+                    event_verified=False,
+                    place_gallery=False,
+                    media_images={'images': []}
+                )
+
+        if numeric_plan is not None:
+            from .current_research import answer_request
+            enabled = (
+                os.getenv("EAGLE_TEACHER_WEB", "0") == "1"
+                if web_enabled is None
+                else web_enabled is True
+            )
+            return answer_request(
+                numeric_plan, web_enabled=enabled
+            )
+
     mechanism=qualitative.resolve(message,history)
     if mechanism is not None:
         if mode!='serve':return None
@@ -169,7 +214,7 @@ def maybe_answer(message,*,history=None,mode=None,web_enabled=None,as_of=None,db
         local=answer_geometry(message) or answer_fact(message)
     if local is not None:
         if mode!='serve':return None
-        return dict(ok=True,answer=local['answer'],eagle_direct=True,web_search=False,teacher_mode='serve',research_status='local_answer',research_sources=[],verification_status=local.get('evidence_status','local_knowledge'),event_verified=False,place_gallery=False,media_images={'images':[]}, **({k:local[k] for k in ('reasoning_version','reasoning_status','conversation_presentation_version','presentation_version','presentation_style','calculation_version','calculation_status','calculation_value') if k in local}))
+        return dict(ok=True,answer=local['answer'],eagle_direct=True,web_search=False,teacher_mode='serve',research_status='local_answer',research_sources=[],verification_status=local.get('evidence_status','local_knowledge'),event_verified=False,place_gallery=False,media_images={'images':[]}, **({k:local[k] for k in ('reasoning_version','reasoning_status','conversation_presentation_version','presentation_version','presentation_style','calculation_version','calculation_status','calculation_value','missing_information','calculation_approximate','calculation_steps','calculation_verification') if k in local}))
     # Open-topic research is a separate, explicit-consent route. Never
     # override the existing verified count/claim or local solver.
     if mode=='serve' and not engine.slots(message) and not engine.claim_question(message):

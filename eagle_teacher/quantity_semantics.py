@@ -35,37 +35,73 @@ def answer_semantic_quantity(q):
     parts = re.split(r"[.!?]\s*", q)
     parts = [x.strip() for x in parts if x.strip()]
 
-    if len(parts) != 3:
-        return None
+    if parts and parts[-1] == "neden":
+        parts.pop()
 
-    initial_text, rates, question = parts
+    if len(parts) == 2:
+        short = re.fullmatch(
+            rf"(?P<n>{NUM}) (?P<unit>{UNIT})lik "
+            rf"(?P<place>[a-z]+?)(?:dan|den|tan|ten) "
+            rf"(?P<rates>.+)",
+            parts[0]
+        )
+        if not short:
+            return None
+
+        initial_text = (
+            f"bir {short['place']}da "
+            f"{short['n']} {short['unit']} var"
+        )
+        rates = short["rates"]
+        question = parts[1]
+
+    elif len(parts) == 3:
+        initial_text, rates, question = parts
+    else:
+        return None
 
     start = re.fullmatch(
         rf"bir (?P<place>[a-z]+) "
         rf"(?P<n>{NUM}) (?P<unit>{UNIT}) "
-        rf"(?P<item>[a-z]+) "
+        rf"(?:(?P<item>[a-z]+) )?"
         rf"(?:var|bulunuyor|mevcut)",
         initial_text
     )
+
     if not start:
         return None
 
     end = re.fullmatch(
         rf"(?P<n>{NUM}) (?P<time>{TIME}) sonra "
-        rf"(?P<place>[a-z]+) "
-        rf"(?:ne kadar|kac(?: (?:{UNIT}))?) "
-        rf"(?P<item>[a-z]+) "
+        rf"(?:(?P<place>[a-z]+) )?"
+        rf"(?:ne kadar|kac(?: (?P<target_unit>{UNIT}))?) "
+        rf"(?:(?P<item>[a-z]+) )?"
         rf"(?:kalir|olur|bulunur)",
         question
     )
+
     if not end:
         return None
 
-    if (
-        start["place"] != end["place"]
-        or start["item"] != end["item"]
-    ):
+    if end["place"] and start["place"] != end["place"]:
         return None
+
+    if end["item"] and start["item"] != end["item"]:
+        return None
+
+    target_unit = end["target_unit"] or start["unit"]
+    water_conversion = (
+        start["unit"] == "litre"
+        and target_unit in ("kg", "kilogram")
+        and start["item"] == "su"
+    )
+
+    if target_unit != start["unit"] and not water_conversion:
+        return clarify(
+            "Ölçü birimleri farklı. Hacim ile kütle "
+            "arasında dönüşüm için maddenin yoğunluğu "
+            "gerekir."
+        )
 
     rate = re.fullmatch(
         rf"(?:her (?P<t1>{TIME})|"
@@ -151,11 +187,33 @@ def answer_semantic_quantity(q):
         return clarify("Hesaplama güvenli sayı sınırını aşıyor.")
 
     if result < 0:
+        empty_time = initial / (-net)
         return clarify(
-            "Miktar belirtilen süre dolmadan tükenir."
+            f"Net azalış her {time} {-net} {start['unit']}. "
+            f"Miktar {empty_time:.6g} {time} sonra tükenir. "
+            "Bundan sonra belirtilen sabit çıkış hızı "
+            "sürdürülemez. Miktar negatif olamaz."
         )
 
     unit = start["unit"]
+
+    if water_conversion:
+        return dict(
+            answer=(
+                f"Net değişim: {incoming} - {outgoing} "
+                f"= {net} litre/{time}. "
+                f"Son hacim: {result} litre. "
+                "Suyun yoğunluğunu yaklaşık 1 kg/litre "
+                f"kabul edersek kütlesi yaklaşık {result} kg olur. "
+                "Kesin değer sıcaklığa ve yoğunluğa bağlıdır."
+            ),
+            writes=False,
+            web_search=False,
+            calculation_version="quantity_v2",
+            calculation_status="resolved",
+            calculation_value=int(result),
+            calculation_approximate=True
+        )
 
     return dict(
         answer=(

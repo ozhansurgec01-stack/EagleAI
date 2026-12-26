@@ -187,3 +187,146 @@ def answer_premises(message,history=None):
         if not old:return None
         pending.append(old)
     return None
+
+
+# LESSON31_OPEN_INFERENCE
+_answer_premises_previous = answer_premises
+
+def answer_premises(message, history=None):
+    old = _answer_premises_previous(message,history)
+
+    if old is not None:
+        return old
+
+    if not isinstance(message,str) or len(message)>500:
+        return None
+
+    parts = re.split(r'[.;]\s+',clean(message))
+
+    if not 3 <= len(parts) <= 10:
+        return None
+
+    question = parts[-1].strip(" ?.!")
+
+    if not re.fullmatch(
+        r'(?:(?:buradan|bu bilgilerden|bu onculerden|'
+        r'bu durumda|o halde) )?'
+        r'(?:hangi sonuc(?:u)?|ne sonuc(?:u)?) '
+        r'(?:cikarabiliriz|cikar|cikarilabilir|'
+        r'elde edilir|cikaririz)',question
+    ):
+        return None
+
+    facts = []
+    rules = []
+
+    for part in parts[:-1]:
+        parsed = parse_statement(part)
+
+        if parsed is None:
+            return None
+
+        kind,*row = parsed
+        (facts if kind=="fact" else rules).append(tuple(row))
+
+    if not facts or not rules:
+        return None
+
+    subjects = sorted({f[0] for f in facts})
+    categories = sorted(
+        {r[0] for r in rules} |
+        {r[1] for r in rules}
+    )
+
+    conclusions = []
+
+    for subject in subjects:
+        known = {
+            (cat,positive)
+            for name,cat,positive in facts
+            if name==subject
+        }
+
+        original = known.copy()
+
+        for _ in range(len(categories)+1):
+            before = known.copy()
+
+            for a,b,positive in rules:
+                if (a,True) in known:
+                    known.add((b,positive))
+
+            if known==before:
+                break
+
+        if any(
+            (cat,not positive) in known
+            for cat,positive in known
+        ):
+            return dict(
+                answer="Verilen öncüller birbiriyle çelişiyor. Kesin bir sonuç çıkarılamaz.",
+                reasoning_status="conflict",
+                reasoning_version="lesson31",
+                writes=False
+            )
+
+        for cat,positive in sorted(known-original):
+            conclusions.append(
+                subject.capitalize()+" "+cat+
+                (" sınıfındadır." if positive
+                 else " sınıfında değildir.")
+            )
+
+    if not conclusions:
+        return dict(
+            answer="Verilen öncüllerden yeni bir kesin sonuç çıkarılamıyor.",
+            reasoning_status="insufficient",
+            reasoning_version="lesson31",
+            writes=False
+        )
+
+    return dict(
+        answer="Verilen öncüllere göre: "+
+               " ".join(conclusions),
+        reasoning_status="resolved",
+        reasoning_version="lesson31",
+        writes=False,
+        web_search=False
+    )
+
+
+# LESSON31_SYMBOLIC_GRAMMAR
+_parse_statement_previous = parse_statement
+
+def parse_statement(part):
+    part = re.sub(
+        r"\b([a-z])['’](dir|dur|tir|tur)\b",
+        r"\1\2",part
+    )
+
+    result = _parse_statement_previous(part)
+
+    m = re.fullmatch(
+        r"(her|butun|tum|hicbir) ([a-z]) "
+        r"(?:bir )?([a-z])"
+        r"(?:dir|dur|tir|tur)?"
+        r"(?: (degil(?:dir)?))?",part
+    )
+
+    if m:
+        quant,a,b,neg = m.groups()
+        if (quant=="hicbir") != bool(neg):
+            return None
+        return ("rule",a,b,quant!="hicbir")
+
+    m = re.fullmatch(
+        r"([a-z]) (?:bir )?([a-z])"
+        r"(?:(dir|dur|tir|tur)| (degil(?:dir)?))",
+        part
+    )
+
+    if m:
+        name,cat,suffix,neg = m.groups()
+        return ("fact",name,cat,not bool(neg))
+
+    return result

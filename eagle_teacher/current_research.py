@@ -78,6 +78,7 @@ def collect(
             })
             continue
 
+        publication_date = extract_publication_date(html)
         numeric = []
 
         for passage in passages(html)[:300]:
@@ -99,7 +100,7 @@ def collect(
                     "scope": scope,
                     "region": region,
                     "retrieved_on": as_of,
-                    "published_at": None,
+                    "published_at": publication_date,
                     "effective_from": None,
                     "effective_until": None,
                     "verification_status": "candidate",
@@ -254,6 +255,18 @@ def resolve_request(message, *, as_of):
         return None
 
     topic, unit = topics[concept]
+
+    # Distinguish payment amounts from percentage changes.
+    import re
+    if concept in ("pension", "minimum_wage"):
+        rate_requested = bool(re.search(
+            r"\b(?:zam|artis|degisim) oran\w*\b"
+            r"|\byuzde kac\b",
+            text
+        ))
+        if rate_requested:
+            unit = "percent"
+            topic += " zam oranı"
     scope = detect_scope(message)
 
     if scope is None:
@@ -274,6 +287,11 @@ def clarify_request(request):
     """Identify missing numeric scope before research."""
     concept = request["concept"]
     scope = set(request["requested_scope"])
+
+    if request["unit"] == "percent" and concept in (
+        "pension", "minimum_wage"
+    ):
+        return None
 
     if concept == "pension":
         if not scope.intersection({
@@ -324,3 +342,138 @@ def scope_text(request):
     return " ".join(
         labels[scope] for scope in scopes
     ) or "belirtilmemiş"
+
+
+def extract_publication_date(html):
+    """Read explicit publication metadata without guessing."""
+    import re
+    from bs4 import BeautifulSoup
+    from .value_validity import parse_date
+
+    if not isinstance(html, str) or len(html) > 2_000_000:
+        return None
+
+    soup = BeautifulSoup(html, "html.parser")
+    dates = set()
+
+    for tag in soup.find_all("meta"):
+        keys = {
+            str(tag.get(key, "")).strip().lower()
+            for key in ("property", "name", "itemprop")
+        }
+
+        if not keys.intersection({
+            "article:published_time",
+            "datepublished"
+        }):
+            continue
+
+        value = str(tag.get("content", "")).strip()
+
+        match = re.fullmatch(
+            r"([0-9]{4}-[0-9]{2}-[0-9]{2})"
+            r"(?:T[0-9]{2}:[0-9]{2}:[0-9]{2}"
+            r"(?:[.][0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})?)?",
+            value
+        )
+
+        if not match or not parse_date(match[1]):
+            return None
+
+        dates.add(match[1])
+
+    return next(iter(dates)) if len(dates) == 1 else None
+
+
+def answer_request(plan, *, web_enabled=False):
+    """Collect and reconcile scoped public numeric evidence."""
+    from .current_reconcile import reconcile_current
+
+    scope = scope_text(plan)
+    region = "Türkiye"
+
+    result = collect(
+        topic=plan["topic"],
+        scope=scope,
+        region=region,
+        year=plan["year"],
+        unit=plan["unit"],
+        as_of=plan["as_of"],
+        web_enabled=web_enabled
+    )
+
+    verified = reconcile_current(
+        result["numeric_evidence"],
+        topic=plan["topic"],
+        scope=scope,
+        unit=plan["unit"],
+        region=region,
+        as_of=plan["as_of"],
+        require_verified_sources=True
+    )
+
+    status = verified["status"]
+    sources = []
+
+    if status == "corroborated":
+        unit = {
+            "TRY": "TL",
+            "percent": "%",
+            "person": "kişi"
+        }.get(plan["unit"], plan["unit"])
+
+        value = verified["value"]
+        amount = (
+            "%" + value if unit == "%"
+            else value + " " + unit
+        )
+
+        line = (
+            f"Türkiye için {scope} {plan['topic']}: {amount}. "
+            f"Geçerlilik dönemi: {verified['effective_from']} - "
+            f"{verified['effective_until']}."
+        )
+
+        for row in verified["evidence"]:
+            if not any(x["url"] == row["url"] for x in sources):
+                sources.append({
+                    "title": row["publisher"],
+                    "url": row["url"]
+                })
+
+        line += "\nKaynaklar:\n" + "\n".join(
+            x["title"] + ": " + x["url"] for x in sources
+        )
+
+    elif not web_enabled:
+        line = "Bu güncel bilgiyi doğrulamak için internet araştırması gerekiyor."
+        status = "web_disabled"
+
+    elif status == "conflict":
+        line = "Bulduğum kaynaklar birbiriyle çelişiyor. Kesin bir rakam vermeyeyim."
+
+    else:
+        line = (
+            f"{scope.capitalize()} {plan['topic']} bilgisini "
+            "güncel ve güvenilir kaynaklarla yeterince "
+            "doğrulayamadım. Yanlış bir rakam vermek istemiyorum."
+        )
+
+    return dict(
+        ok=status == "corroborated",
+        answer=line,
+        eagle_direct=True,
+        web_search=bool(result["attempts"]),
+        teacher_mode="serve",
+        research_status=status,
+        research_sources=sources,
+        verification_status=(
+            "corroborated" if status == "corroborated"
+            else "unverified"
+        ),
+        numeric_plan=plan,
+        research_attempts=result["attempts"],
+        event_verified=False,
+        place_gallery=False,
+        media_images={"images": []}
+    )

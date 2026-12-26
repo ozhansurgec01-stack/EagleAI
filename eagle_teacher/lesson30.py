@@ -45,6 +45,10 @@ def answer_reasoning(message,history=None):
     quantity = answer_quantity(message)
     if quantity is not None:
         return quantity
+    from .quantity_dialogue import answer_quantity_dialogue
+    continued = answer_quantity_dialogue(message, history)
+    if continued is not None:
+        return continued
     conditional=answer_conditional(message,history)
     if conditional:return conditional
     association=answer_causal(message)

@@ -189,3 +189,351 @@ def answer_session_math(message,history):
     # must never hijack other topics or real action commands.
     if not current or current[0] in ('replace','replace_first','choice'):return None
     return _answer(CLARIFY,'clarify',style=style)
+
+
+# EAGLE_LESSON18_SYMBOLIC
+
+_previous_answer_session_math = answer_session_math
+
+def _symbolic_expression(message):
+    import re
+
+    if not isinstance(message,str):
+        return None
+
+    if len(message)>300:
+        return None
+
+    q = message.strip().lower()
+    q = q.replace("×","*").replace("−","-")
+
+    q = re.sub(
+        r"\s*(?:kaç eder|kaçtır|sonucu nedir|ne eder|hesapla)\s*[?!.]*$",
+        "",q
+    ).strip()
+
+    q = q.rstrip("?=").strip()
+
+    if not re.fullmatch(
+        r"\d+(?:\s*[+*\-]\s*\d+){1,16}",
+        q
+    ):
+        return None
+
+    parts = re.findall(r"\d+|[+*\-]",q)
+
+    try:
+        terms = [int(parts[0])]
+        signs = []
+
+        for i in range(1,len(parts),2):
+            op = parts[i]
+            n = int(parts[i+1])
+
+            if op=="*":
+                value,_ = calculate(
+                    terms[-1],[("multiply",n)]
+                )
+                terms[-1] = int(value)
+            else:
+                signs.append(op)
+                terms.append(n)
+
+        operations = [
+            ("add" if op=="+" else "subtract",n)
+            for op,n in zip(signs,terms[1:])
+        ]
+
+        result,trace = calculate(
+            terms[0],operations
+        )
+
+    except (ValueError,ArithmeticError):
+        return None
+
+    return {
+        "answer":f"{q} = {result}.",
+        "writes":False,
+        "web_search":False,
+        "calculation_version":"lesson18_symbolic",
+        "calculation_status":"resolved",
+        "calculation_value":int(result)
+    }
+
+def answer_session_math(message,history):
+    result = _symbolic_expression(message)
+
+    if result is not None:
+        return result
+
+    return _previous_answer_session_math(
+        message,history
+    )
+
+
+# EAGLE_LESSON19_STORY
+
+_before_story_math = answer_session_math
+
+def _story_math(message):
+    import re
+
+    if not isinstance(message,str) or len(message)>500:
+        return None
+
+    q = message.lower().strip()
+    q = q.replace("’","'")
+
+    parts = [
+        x.strip() for x in
+        re.split(r"[.!?]+",q)
+        if x.strip()
+    ]
+
+    if not 3<=len(parts)<=10:
+        return None
+
+    first = re.fullmatch(
+        r"(?P<owner>[\w']+) "
+        r"(?P<n>\d{1,9}) "
+        r"(?P<item>[a-zçğıöşü]+) "
+        r"(?:aldı|vardı)",
+        parts[0]
+    )
+
+    if not first:
+        return None
+
+    item = first["item"]
+
+    question = re.fullmatch(
+        r"(?:toplam )?kaç "
+        r"(?P<item>[a-zçğıöşü]+) "
+        r"(?:oldu|kaldı|var)",
+        parts[-1]
+    )
+
+    if not question:
+        return None
+
+    if question["item"] not in ("tane",item):
+        return None
+
+    steps = []
+
+    for part in parts[1:-1]:
+        part = re.sub(
+            r"^(?:sonra|ardından) ","",part
+        )
+
+        add = re.fullmatch(
+            r"(\d{1,9}) ([a-zçğıöşü]+) "
+            r"daha aldı",part
+        )
+
+        sub = re.fullmatch(
+            r"(\d{1,9}) tanesini verdi",part
+        )
+
+        if add and add[2] in ("tane",item):
+            steps.append(("add",int(add[1])))
+        elif sub:
+            steps.append(("subtract",int(sub[1])))
+        else:
+            return None
+
+    try:
+        value,trace = calculate(
+            int(first["n"]),steps
+        )
+    except (ValueError,ArithmeticError):
+        return None
+
+    if any(n<0 for n in trace):
+        return None
+
+    return {
+        "answer":f"Sonuç: {value} tane.",
+        "writes":False,
+        "web_search":False,
+        "calculation_version":"lesson19_story",
+        "calculation_status":"resolved",
+        "calculation_value":int(value),
+        "calculation_steps":[
+            int(n) for n in trace
+        ]
+    }
+
+def answer_session_math(message,history):
+    result = _story_math(message)
+
+    if result is not None:
+        return result
+
+    return _before_story_math(message,history)
+
+
+# LESSON30_MONEY_REASONING
+_story_math_previous = _story_math
+
+def _story_math(message):
+    import re
+    from decimal import Decimal
+
+    previous = _story_math_previous(message)
+    if previous is not None:
+        return previous
+
+    if not isinstance(message, str) or len(message)>500:
+        return None
+
+    q = message.lower().strip().replace("’", "'")
+    q = re.sub(r"\s+", " ", q)
+
+    num = r"\d{1,9}(?:[.,]\d{1,2})?"
+
+    def number(s):
+        return Decimal(s.replace(",", "."))
+
+    parts = [
+        x.strip() for x in
+        re.split(r"(?<!\d)[.,]|[.,](?!\d)|[!?]", q)
+        if x.strip()
+    ]
+
+    if not 2 <= len(parts) <= 12:
+        return None
+
+    first = re.fullmatch(
+        rf"(?:(?:benim|ben) )?({num}) "
+        r"(?:liram|tl param|tl'm|lira param) vardı",
+        parts[0]
+    )
+
+    if not first:
+        return None
+
+    initial = number(first[1])
+    steps = []
+
+    for i, part in enumerate(parts[1:]):
+        part = re.sub(
+            r"^(?:(?:sonra|ardından|daha sonra|daha da) )+",
+            "", part
+        )
+
+        last = i == len(parts)-2
+
+        question = (
+            r"(?:geriye )?(?:kaç liram|ne kadar param|"
+            r"kaç tl|kaç lira|ne kadar) (?:kalır|kaldı|olur|var)"
+        )
+
+        if last:
+            if re.fullmatch(question, part):
+                break
+
+            ending = re.search(
+                r" (?:geriye )?(?:kaç liram|ne kadar param|"
+                r"kaç tl|kaç lira|ne kadar) "
+                r"(?:kalır|kaldı|olur|var)$", part
+            )
+
+            if not ending:
+                return None
+
+            part = part[:ending.start()].strip()
+
+        m = re.fullmatch(
+            rf"({num}) (?:lira|tl) "
+            r"(harcadım|harcarsam|kazandım|kazanırsam|"
+            r"aldım|verdim|ödedim|biriktirdim)", part
+        )
+
+        if m:
+            negative = m[2] in (
+                "harcadım","harcarsam","verdim","ödedim"
+            )
+            steps.append((
+                "subtract" if negative else "add",
+                number(m[1])
+            ))
+            continue
+
+        m = re.fullmatch(
+            r"paramın (yarısını|üçte birini|dörtte birini) "
+            r"(harcadım|harcarsam|verdim|verirsem)", part
+        )
+
+        if m:
+            denominator = {
+                "yarısını":2,
+                "üçte birini":3,
+                "dörtte birini":4
+            }[m[1]]
+
+            steps.append((
+                "multiply",
+                Decimal(denominator-1)/Decimal(denominator)
+            ))
+            continue
+
+        m = re.fullmatch(
+            rf"paramın yüzde ({num})"
+            r"(?:[ '\u2019]?(?:sını|sini|sunu|sünü|ını|ini|unu|ünü|nı|ni|nu|nü))? "
+            r"(?:harcadım|harcarsam)", part
+        )
+
+        if m:
+            rate = number(m[1])
+
+            if not 0 <= rate <= 100:
+                return None
+
+            steps.append((
+                "multiply", 1-rate/Decimal(100)
+            ))
+            continue
+
+        return None
+
+    if not steps:
+        return None
+
+    try:
+        result, trace = calculate(initial, steps)
+    except (ValueError, ArithmeticError, TypeError):
+        return None
+
+    if any(n < 0 for n in trace):
+        return None
+
+    def fmt(n):
+        n = Decimal(str(n)).quantize(Decimal("0.01"))
+        return format(n, "f").replace(".", ",")
+
+    explanation = [f"Başlangıç: {fmt(initial)} TL."]
+
+    for i, (op, amount) in enumerate(steps):
+        if op == "add":
+            text = f"{fmt(amount)} TL eklenir"
+        elif op == "subtract":
+            text = f"{fmt(amount)} TL çıkarılır"
+        else:
+            text = "Kalan paranın belirtilen oranı hesaplanır"
+
+        explanation.append(
+            f"{text}: {fmt(trace[i+1])} TL."
+        )
+
+    explanation.append(f"Sonuç: {fmt(result)} TL.")
+
+    return dict(
+        answer="\n".join(explanation),
+        writes=False,
+        web_search=False,
+        calculation_version="lesson30_money",
+        calculation_status="resolved",
+        calculation_value=float(result),
+        calculation_steps=[float(n) for n in trace]
+    )
