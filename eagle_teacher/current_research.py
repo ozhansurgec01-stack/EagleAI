@@ -1,11 +1,15 @@
 """Collect public numeric evidence without inventing facts."""
 
 from time import monotonic
-from .institutional_discovery import discover
+def discover(*args, **kwargs):
+    from .institutional_discovery import discover as impl
+    return impl(*args, **kwargs)
 from .current_publishers import institutional_url
 from .provider import fetch_html, passages
 from .scoped_numeric_evidence import select_scoped_value
-from .dated_table_evidence import dated_table_values
+def dated_table_values(*args, **kwargs):
+    from .dated_table_evidence import dated_table_values as impl
+    return impl(*args, **kwargs)
 
 
 def collect(
