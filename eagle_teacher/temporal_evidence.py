@@ -37,7 +37,7 @@ ENGLISH=(
     (r"will not "+BASE,
      "future_negative"),
 
-    (r"(?:is|are) not (?:expected|projected|predicted) to "+BASE,
+    (r"(?:is|are) not (?:expected|projected|predicted|estimated) to "+BASE,
      "forecast_negative"),
 
     (r"(?:has|have) not been "+PROG,
@@ -52,13 +52,15 @@ ENGLISH=(
     (r"(?:cannot|can not) "+BASE,
      "negative_possibility"),
 
-    (r"(?:is|are) (?:expected|projected|predicted) to "+MODAL_ACTION,
+    (r"(?:is|are) (?:expected|projected|predicted|estimated) to "+MODAL_ACTION,
      "forecast"),
 
     (r"(?:may|might|could|can) "+MODAL_ACTION,
      "possibility"),
 
-    (r"will "+BASE,
+    (r"will not "+MODAL_ACTION,
+     "future_negative"),
+    (r"will "+MODAL_ACTION,
      "future_assertion"),
 
     (r"(?:has|have|had) not "+PAST,

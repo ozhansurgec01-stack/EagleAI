@@ -192,6 +192,66 @@ def plan(request):
         return [(f'{s} nasıl çalışır','tr-TR'),(f'{english_subject} how it works','en-US')]
     return [(f'{s} nedir','tr-TR'),(f'{english_subject} overview history','en-US')]
 
+# Academic and institutional publisher identities.
+PUBLISHERS.update({
+    "web.mit.edu": "MIT",
+    "www.mit.edu": "MIT",
+    "mit.edu": "MIT",
+    "dspace.mit.edu": "MIT",
+    "www.ece.ualberta.ca": "University of Alberta",
+    "www.ualberta.ca": "University of Alberta",
+    "chem.libretexts.org": "LibreTexts",
+    "math.libretexts.org": "LibreTexts",
+    "geo.libretexts.org": "LibreTexts",
+    "pmc.ncbi.nlm.nih.gov": "NIH",
+    "pubmed.ncbi.nlm.nih.gov": "NIH",
+    "www.fda.gov": "FDA",
+    "www.usbr.gov": "US Bureau of Reclamation",
+    "www.osti.gov": "US Department of Energy",
+    "www.nrel.gov": "NREL",
+    "www.fi.edu": "Franklin Institute",
+})
+
+
+
+# Expanded scholarly publisher identities
+# Publisher identity does not establish factual truth.
+PUBLISHERS.update({
+    "link.springer.com": "Springer Nature",
+    "www.springer.com": "Springer Nature",
+    "www.nature.com": "Springer Nature",
+    "www.springerreference.com": "Springer Nature",
+    "pubs.acs.org": "American Chemical Society",
+    "pubs.aip.org": "AIP Publishing",
+    "opg.optica.org": "Optica Publishing Group",
+    "www.osapublishing.org": "Optica Publishing Group",
+    "www.spiedigitallibrary.org": "SPIE",
+    "ebooks.spiedigitallibrary.org": "SPIE",
+    "onlinelibrary.wiley.com": "Wiley",
+    "ieeexplore.ieee.org": "IEEE",
+    "www.mdpi.com": "MDPI",
+    "www.degruyter.com": "De Gruyter Brill",
+    "www.degruyterbrill.com": "De Gruyter Brill",
+    "www.intechopen.com": "IntechOpen",
+    "digital-library.theiet.org": "IET",
+    "www.taylorfrancis.com": "Taylor and Francis",
+    "www.astm.org": "ASTM International",
+    "researchdiscovery.drexel.edu": "Drexel University",
+    "libra.unine.ch": "University of Neuchatel",
+    "www.dtic.mil": "DTIC",
+})
+
+# Approved educational publisher identities.
+PUBLISHERS.update({'pressbooks.bccampus.ca': 'BCcampus', 'open.oregonstate.education': 'Oregon State University', 'openoregon.pressbooks.pub': 'Open Oregon', 'uta.pressbooks.pub': 'University of Texas at Arlington'})
+
+# Educational library publisher identities.
+PUBLISHERS.update({
+    "pressbooks.bccampus.ca": "BCcampus",
+    "uta.pressbooks.pub": "University of Texas at Arlington",
+    "open.oregonstate.education": "Oregon State University",
+    "openoregon.pressbooks.pub": "Open Oregon",
+})
+
 def group_for(url):
     if not isinstance(url,str) or len(url)>300:return None
     try:
@@ -381,13 +441,46 @@ def _mentions(text,topic):
 def relevant(request,text):
     return any(_mentions(text,req.subject) for req in lookup_requests(request)) and (not request.related or _mentions(text,request.related))
 
-def definition_excerpt(request,passage):
-    """A short subject-led declarative definition, not a mere mention."""
-    s=_sentence(passage)
-    if not passage.endswith('.') or UNCERTAIN.search(s) or BAD.search(s):return False
-    lead=r'(?:the )?'+re.escape(request.subject)
-    return bool(re.fullmatch(lead+r' (?:is|are) (?:an? |the )?[a-z][a-z ,\-]{8,160}',s)
-                or re.fullmatch(lead+r' [a-z][a-z ,\-]{8,155}(?:dir|dur|tir|tur)',s))
+def definition_excerpt(request, passage):
+    """Recognize explicit definitions across known aliases."""
+    if not isinstance(passage, str):
+        return False
+
+    passage = passage.strip()
+
+    if not 12 <= len(passage) <= 400:
+        return False
+
+    s = _sentence(passage)
+
+    if not passage.endswith("."):
+        return False
+
+    if UNCERTAIN.search(s) or BAD.search(s):
+        return False
+
+    if re.search(
+        r"\b(?:not|never|allegedly|fictional|imaginary)\b",
+        s
+    ):
+        return False
+
+    for req in lookup_requests(request):
+        lead = r"(?:the )?" + re.escape(req.subject)
+
+        forms = (
+            lead + r" (?:is|are) (?:defined as )?.{8,300}",
+            lead + r" refers to .{8,300}",
+            lead + r" describes .{8,300}",
+            lead + r" means .{8,300}",
+            lead + r" [a-z][a-z ,\-]{8,155}(?:dir|dur|tir|tur)"
+        )
+
+        if any(re.fullmatch(form, s) for form in forms):
+            return True
+
+    return False
+
 
 def reconcile(rows):
     positives=[r for r in rows if r.get('positive',True)]
@@ -401,10 +494,37 @@ def reconcile(rows):
     if len({r['group'] for r in selected})<2:return 'insufficient',None,[]
     return 'corroborated',value,selected
 
-def reserve_host(request,used,preferred_hosts=()):
+from .research_publishers import inventory as specialist_inventory
+
+# Preserve existing publisher identities.
+for _host, _publisher in specialist_inventory().items():
+    PUBLISHERS.setdefault(_host, _publisher)
+
+
+def reserve_host(request,used,preferred_hosts=(),*,specialist_mode=True):
     """Choose an untried publisher group, not an answer or specific URL."""
     category=request.kind if request.kind in RESERVE_HOSTS else 'year'
-    return next((h for h in (*preferred_hosts,*RESERVE_HOSTS[category]) if h in PUBLISHERS and PUBLISHERS[h] not in used),None)
+    from .research_domains import classify_domains
+    from .publisher_performance import rank_specialists
+
+    topic = request.alternate_label or request.label or request.subject
+
+    specialists = (
+        rank_specialists(topic, existing=PUBLISHERS)
+        if specialist_mode and classify_domains(topic)
+        else []
+    )
+
+    hosts = tuple(dict.fromkeys((
+        *preferred_hosts,
+        *specialists,
+        *RESERVE_HOSTS[category]
+    )))
+
+    return next((
+        h for h in hosts
+        if h in PUBLISHERS and PUBLISHERS[h] not in used
+    ), None)
 
 class TopicLinks(HTMLParser):
     """Discover same-host article links; their labels are never evidence."""
@@ -473,6 +593,8 @@ def topic_path_score(request,url):
     return 2 if slug==request.subject else 1 if _mentions(slug,request.subject) else 0
 
 
+from .document_provider import document_group, read_document
+
 def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages=MAX_PAGES,max_searches=MAX_SEARCHES,allow_partial=False,preferred_hosts=(),observe_page=None,resolve_alias=None,focus_state=None,focus_groups=None,discover_references=None):
     pair=request.kind.split('_',1)
     if len(pair)==2 and pair[0] in ('earlier','later','gap') and pair[1] in YEAR_FIELDS:
@@ -496,6 +618,11 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
     if request.kind in ('why','mechanism','possibility','conditional'):
         from .causal_research import Collector
         causal=Collector(request,as_of)
+    # Research discovery provenance
+    from .discovery_history import DiscoveryHistory
+    history=DiscoveryHistory()
+    from .source_quality import assess, publisher_penalty
+    from .source_intent import score as intent_score
     queries=plan(request)
     report=dict(searches=0,pages=0,attempts=[],candidates=[],discovery=[],recovery_attempts=[],queries=[q for q,_ in queries],subject=request.subject,property=request.kind)
     result=dict(ok=False,eagle_direct=True,web_search=False,teacher_mode='serve',
@@ -510,21 +637,230 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
         return research_recovery.annotate(result)
     try:date.fromisoformat(as_of)
     except (TypeError,ValueError):return finish('invalid_date','Araştırma tarihini doğrulayamadım; işlem başlatmadım.')
-    if not web_enabled:
+    offline = not web_enabled
+    if offline:
         return finish('disabled','Canlı araştırma etkin değil. Araştırma planım: '+'; '.join(report['queries'])+'.')
     # Exact-title encyclopedia links are a discovery-only alternative
     # when the live causal search engines return no usable article.
-    if resolve_alias is None and searcher is None and fetch is None and request.kind=='mechanism':
+    if not offline and resolve_alias is None and searcher is None and fetch is None and request.kind=='mechanism':
         from .research_presentation import exact_encyclopedia, public_discovery_hint
         original_topic=request.label or request.subject
         resolve_alias=lambda:public_discovery_hint(original_topic,exact_encyclopedia(original_topic))
-    if discover_references is None and fetch is None and (causal is not None or request.focus or request.kind in FIELDS):
-        discover_references=adaptive_discovery.reference_links
+    if not offline and discover_references is None and fetch is None and (causal is not None or request.focus or request.kind in FIELDS):
+        discover_references=lambda req: adaptive_discovery.combined_reference_links(
+            req,
+            timeout=max(0, min(10, deadline-time.monotonic()-6)),
+        ) if deadline-time.monotonic()>6 else []
     searcher=searcher or existing_search
     live_fetch=fetch is None
+    active_document_group = document_group if live_fetch else group_for
     deadline=time.monotonic()+budget;seen=set();groups=defaultdict(int);rows=[];queue=[]
     def capacity():return report['pages']<max_pages and time.monotonic()<deadline
     reserves=set();alias_attempted=False;linked_priority=set();metadata_scores={};reference_attempted=False
+
+
+
+    # Resolve curated concepts without network access.
+    if not request.alternate_label:
+        try:
+            from .concept_memory import resolve
+            alias = resolve(request.label or request.subject)
+            report["concept_memory_hit"] = bool(alias)
+
+            if alias and _subject(_clean(alias)):
+                request = replace(
+                    request, alternate_label=alias
+                )
+                if causal is not None:
+                    causal.request = request
+
+                queries = plan(request)
+                report["queries"] = [q for q, _ in queries]
+                report["alternate_topic"] = alias
+
+        except Exception as exc:
+            report["concept_memory_error"] = type(exc).__name__
+
+    # Resolve bilingual concepts before library retrieval.
+    if not offline and live_fetch and resolve_alias and request.kind in (
+        "mechanism", "why", "definition", "overview"
+    ):
+        if not request.alternate_label:
+            try:
+                from .concept_memory import resolve
+
+                alias = resolve(
+                    request.label or request.subject
+                )
+
+                if alias:
+                    report["concept_memory_hit"] = True
+                else:
+                    alias = resolve_alias()
+                    report["concept_memory_hit"] = False
+                alias_attempted = True
+
+                if isinstance(alias, dict):
+                    alias = alias.get("label", "")
+
+                if (
+                    isinstance(alias, str)
+                    and _subject(_clean(alias))
+                    and _clean(alias) != request.subject
+                ):
+                    request = replace(
+                        request, alternate_label=alias
+                    )
+
+                    if causal is not None:
+                        causal.request = request
+
+                    queries = plan(request)
+                    report["queries"] = [
+                        q for q, _ in queries
+                    ]
+                    report["alternate_topic"] = alias
+
+            except Exception as exc:
+                report["education_alias_error"] = (
+                    type(exc).__name__
+                )
+
+    # Persistent educational documents
+    educational_cached = {}
+
+    if live_fetch and request.kind in (
+        "mechanism", "why", "definition", "overview"
+    ):
+        try:
+            from .education_memory import recall
+            from .education_reader import allowed
+            from html import escape
+            import sqlite3
+            from pathlib import Path
+
+            labels = [
+                getattr(request, "alternate_label", ""),
+                getattr(request, "label", ""),
+                getattr(request, "subject", "")
+            ]
+
+            urls = set()
+            for label in dict.fromkeys(labels):
+                if isinstance(label, str) and label.strip():
+                    for row in recall(label, limit=30):
+                        if allowed(row["url"]):
+                            urls.add(row["url"])
+
+            dbpath = (
+                Path.home()
+                / ".eagle_education_memory.sqlite3"
+            )
+
+            if urls and dbpath.exists():
+                with sqlite3.connect(str(dbpath)) as db:
+                    for url in sorted(urls)[:6]:
+                        memory_rows = db.execute(
+                            "SELECT passage FROM passages "
+                            "WHERE url=? AND publisher<>'' "
+                            "AND license<>''",
+                            (url,)
+                        ).fetchall()
+
+                        if memory_rows:
+                            educational_cached[url] = (
+                                "<article>"
+                                + "".join(
+                                    "<p>" + escape(row[0]) + "</p>"
+                                    for row in memory_rows
+                                )
+                                + "</article>"
+                            )
+
+            report["education_memory_hits"] = len(
+                educational_cached
+            )
+
+        except Exception as exc:
+            report["education_memory_error"] = (
+                type(exc).__name__
+            )
+
+    # Existing educational library: discovery before
+    # general search, with the same evidence validation.
+    if not offline and live_fetch and request.kind in (
+        "mechanism", "why", "definition", "overview"
+    ):
+        try:
+            from .education_bridge import discover as education_discover
+            from .education_reader import allowed as education_allowed
+            from .education_reader import fetch as education_fetch
+
+            topic = (
+                getattr(request, "alternate_label", "")
+                or getattr(request, "label", "")
+                or getattr(request, "subject", "")
+            )
+
+            if topic:
+                education = education_discover(
+                    topic, budget=6, max_books=3
+                )
+
+                report["education_discovery"] = education.get(
+                    "attempts", []
+                )
+
+                original_group = active_document_group
+
+                def educational_group(url):
+                    group = original_group(url)
+                    if group:
+                        return group
+                    if education_allowed(url):
+                        return group_for(url)
+                    return None
+
+                active_document_group = educational_group
+
+                for candidate in education.get("candidates", []):
+                    url = candidate.get("url")
+
+                    if url and active_document_group(url):
+                        if url not in queue:
+                            queue.append(url)
+
+                        metadata_scores[url] = 100
+                        linked_priority.add(url)
+                        history.record(url, "educational")
+
+                report["education_candidates"] = len(queue)
+
+        except Exception as exc:
+            report["education_error"] = type(exc).__name__
+
+
+    for url in educational_cached:
+        if active_document_group(url):
+            if url not in queue:
+                queue.insert(0, url)
+            metadata_scores[url] = 200
+            linked_priority.add(url)
+
+    if offline:
+        if request.kind == "definition":
+            allow_partial = True
+        resolve_alias = None
+        discover_references = None
+        searcher = lambda *args, **kwargs: []
+        fetch = lambda url: educational_cached.get(url, "")
+        live_fetch = False
+        queue = [u for u in queue if u in educational_cached]
+        if not queue:
+            return finish(
+                'insufficient',
+                'Yerel egitim hafizamda yeterli kaynak bulamadim.'
+            )
     for qi in range(max_searches):
         if not capacity():break
         reserve_group=None;linked_discovery=False;reference_round=False
@@ -538,9 +874,10 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
                 links=alias.get('links',[])
                 if isinstance(links,list):
                     for url in links[:6]:
-                        if group_for(url) and url not in seen and url not in queue:
+                        if active_document_group(url) and url not in seen and url not in queue:
+                            history.record(url,'publisher_links')
                             queue.append(url);linked_discovery=True
-                    if linked_discovery:report['exact_title_link_candidates']=sum(1 for url in links[:6] if group_for(url))
+                    if linked_discovery:report['exact_title_link_candidates']=sum(1 for url in links[:6] if active_document_group(url))
                 alias=alias.get('label','')
             if isinstance(alias,str) and _subject(_clean(alias)) and _clean(alias)!=request.subject:
                 request=replace(request,alternate_label=alias)
@@ -587,7 +924,7 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
                         if candidate in PUBLISHERS:
                             host=candidate;break
             failed=research_strategy.failed_groups(report)
-            host=host or reserve_host(request,exhausted|supported|reserves|failed,preferred_hosts) or reserve_host(request,exhausted|supported|reserves,preferred_hosts)
+            host=host or reserve_host(request,exhausted|supported|reserves|failed,preferred_hosts,specialist_mode=live_fetch) or reserve_host(request,exhausted|supported|reserves,preferred_hosts,specialist_mode=live_fetch)
             if not host:break
             reserve_group=PUBLISHERS[host];reserves.add(reserve_group)
             # Use an introductory query for an acronym when a publisher's
@@ -637,9 +974,16 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
         if isinstance(found,list):
             for item in found[:24]:
                 url=item.get('url') if isinstance(item,dict) else None
-                if group_for(url) and (reserve_group is None or group_for(url)==reserve_group):
+                if active_document_group(url) and (reserve_group is None or active_document_group(url)==reserve_group):
                     valid+=1
+                    method='publisher_links' if reference_round else 'general'
+                    history.record(url,method)
                     metadata_scores[url]=max(metadata_scores.get(url,0),adaptive_discovery.score(request,url,item.get('title','') if isinstance(item.get('title',''),str) else ''))
+                    if live_fetch:
+                        metadata_scores[url] += intent_score(
+                            request, url,
+                            item.get('title', '')
+                        )
                     if reference_round:linked_priority.add(url)
                     if url not in seen and url not in queue:new_urls.add(url)
                     if url not in queue and url not in seen:queue.append(url)
@@ -651,34 +995,68 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
         # publisher groups. Search excerpts are NEVER read as evidence.
         limit=research_strategy.page_limit(max_pages,qi,max_searches)
         while capacity() and report['pages']<limit:
-            available=[u for u in queue if u not in seen and groups.get(group_for(u),0)<MAX_PER_PUBLISHER and (reserve_group is None or group_for(u)==reserve_group)]
+            available=[u for u in queue if u not in seen and groups.get(active_document_group(u),0)<MAX_PER_PUBLISHER and (reserve_group is None or active_document_group(u)==reserve_group)]
             if (causal is not None or request.focus) and qi<2:
                 # Preserve one read per unsupported publisher for a more
                 # specific retry; a discovered topical article may use it now.
                 supporting=causal.supported_groups() if causal is not None else (focus_groups() if focus_groups else set())
-                available=[u for u in available if groups.get(group_for(u),0)==0 or group_for(u) in supporting or u in linked_priority]
+                available=[u for u in available if groups.get(active_document_group(u),0)==0 or active_document_group(u) in supporting or u in linked_priority]
             if not available and qi==max_searches-1 and reserve_group is not None:
                 # Previously admitted candidates from broad or valid scoped
                 # rounds can use leftover capacity. Never admit mismatched
                 # URLs returned by the current site-restricted search.
-                available=[u for u in queue if u not in seen and groups.get(group_for(u),0)<MAX_PER_PUBLISHER]
+                available=[u for u in queue if u not in seen and groups.get(active_document_group(u),0)<MAX_PER_PUBLISHER]
                 if available:round_report['used_queued_fallback']=True
             available=[
                 u for u in available
-                if group_for(u) not in research_strategy.blocked_groups(report)
+                if active_document_group(u) not in research_strategy.blocked_groups(report)
             ]
             if not available:break
-            url=min(available,key=lambda u:research_strategy.priority(group_for(u),u,report,groups,metadata_scores,linked_priority)) if (causal is not None or request.focus) else min(available,key=lambda u:(group_for(u) in research_strategy.failed_groups(report),groups.get(group_for(u),0),-int(u in linked_priority),-metadata_scores.get(u,0)))
-            group=group_for(url);seen.add(url);groups[group]+=1;report['pages']+=1
+            if live_fetch and causal is not None:
+                best_penalty=min(
+                    publisher_penalty(active_document_group(u),report['attempts'])
+                    for u in available
+                )
+                available=[
+                    u for u in available
+                    if publisher_penalty(
+                        active_document_group(u),report['attempts']
+                    )==best_penalty
+                ]
+            url=min(available,key=lambda u:research_strategy.priority(active_document_group(u),u,report,groups,metadata_scores,linked_priority)) if (causal is not None or request.focus) else min(available,key=lambda u:(active_document_group(u) in research_strategy.failed_groups(report),groups.get(active_document_group(u),0),-int(u in linked_priority),-metadata_scores.get(u,0)))
+            group=active_document_group(url);seen.add(url);groups[group]+=1;report['pages']+=1
             item=dict(url=url,publisher=group,status='unavailable')
+            history.annotate(item)
             report['attempts'].append(item)
             try:
-                html=fetch_html(url,group_for=group_for,diagnostic=item) if live_fetch else fetch(url)
+                if not live_fetch:
+                    html=fetch(url)
+                elif url in educational_cached:
+                    html = educational_cached[url]
+                    item["document_type"] = "education_memory"
+                elif (
+                    'education_allowed' in locals()
+                    and education_allowed(url)
+                ):
+                    html=education_fetch(url)
+                elif group_for(url):
+                    html=fetch_html(
+                        url,
+                        group_for=group_for,
+                        diagnostic=item
+                    )
+                else:
+                    html=read_document(
+                        url,
+                        timeout=max(0, deadline-time.monotonic()),
+                        diagnostic=item
+                    )
                 excerpts=passages(html)
             except Exception:
                 item.setdefault('fetch_reason','read_error')
                 continue
             if not isinstance(html,str) or not html.strip():continue
+            item['source_quality']=assess(request,excerpts)
             item['status']='no_relevant_passage'
             item['topic_anchor']=any(adaptive_discovery.anchor(request,p) for p in excerpts)
             causal_evidence=0
@@ -718,7 +1096,7 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
             for passage in excerpts:
                 if relevant(request,passage):
                     is_relevant=True
-                    if (request.kind not in FIELDS or (allow_partial and request.kind=='definition' and definition_excerpt(request,passage))) and quote is None and 5<=len(passage.split())<=18 and not BAD.search(_clean(passage)) and not UNCERTAIN.search(_clean(passage)) and re.fullmatch(r'[^<>@{}]+',passage):
+                    if (request.kind not in FIELDS or (allow_partial and request.kind=='definition' and definition_excerpt(request,passage))) and quote is None and 5<=len(passage.split())<=(45 if offline and request.kind=='definition' else 18) and not BAD.search(_clean(passage)) and not UNCERTAIN.search(_clean(passage)) and re.fullmatch(r'[^<>@{}]+',passage):
                         quote=passage
                 fact=extract(request,passage,as_of)
                 positive=fact is not None
@@ -743,6 +1121,7 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
                 for link in reversed(links):
                     if link not in seen:
                         if link in queue:queue.remove(link)
+                        history.inherit(url,link)
                         queue.insert(0,link);linked_priority.add(link)
             if is_relevant or found_values or causal_evidence:
                 candidate=dict(url=url,publisher=group)
@@ -760,7 +1139,7 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
         for r in selected:
             if r['url'] in seen_urls:continue
             seen_urls.add(r['url'])
-            result['research_sources'].append(dict(id=len(seen_urls),title=r['group'],url=r['url'],domain=urlsplit(r['url']).hostname,retrieved_at=as_of,source_type='live_publisher_policy',independently_verified=False))
+            result['research_sources'].append(dict(id=len(seen_urls),title=r['group'],url=r['url'],domain=urlsplit(r['url']).hostname,retrieved_at=as_of,source_type='education_memory' if offline else 'live_publisher_policy',independently_verified=False))
         label=FIELDS[request.kind][1]
         rendered=selected[0]['display'] if request.kind in ('location','acronym','definition') else str(value)
         line=f'{request.label or request.subject} — {label}: {rendered}. İki ayrı yayıncının bu olguyu belirten farklı metinlerini karşılaştırdım. Kaynaklar: '+', '.join(sorted({r['group'] for r in selected}))+'.'
@@ -782,7 +1161,7 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
             line+=f' Kaynak: {group}. Bağımsız doğrulama tamamlanmadı; bu yalnızca kaynakta bildirilen kısmi bilgidir.'
             result.update(ok=True,verification_status='source_reported_unverified',research_status='single_source_extract',
                           research_sources=[dict(id=1,title=group,url=r['url'],domain=urlsplit(r['url']).hostname,
-                                                 retrieved_at=as_of,source_type='live_publisher_policy',independently_verified=False)])
+                                                 retrieved_at=as_of,source_type='education_memory' if offline else 'live_publisher_policy',independently_verified=False)])
             return finish('partial',line)
     if candidates:
         line='Konuyla ilgili olabilecek sayfalar buldum; bunları doğrulanmış sonuç olarak sunmuyorum.\nİnceleme adayları:\n'+'\n'.join(f"• {r['publisher']}: {r['url']}"+(f" — Kaynaktan kısa alıntı (doğrulanmadı): “{r['quote']}”" if r.get('quote') else '') for r in candidates[:4])
@@ -851,3 +1230,62 @@ def run_pair(request,operation,field,*,as_of,web_enabled,searcher,fetch,budget):
     result.update(ok=True,answer=line,verification_status='two_publisher_comparison',
                   research_status='teacher_open_typed_comparison',research_sources=sources)
     return annotate(result)
+
+
+def parse_natural_research(message):
+    """Recognize natural public mechanism questions."""
+    if not isinstance(message, str):
+        return None
+    if not 4 <= len(message) <= 180:
+        return None
+    if "\n" in message or "\r" in message:
+        return None
+
+    t = _clean(message)
+
+    if BAD.search(t):
+        return None
+
+    definition = re.fullmatch(
+        r"(.+?) (?:nedir|ne demek|ne anlama gelir)[?.! ]*",
+        t
+    )
+
+    if definition and re.search(r"\b(adedi|sayisi)\s*$", definition[1]):
+        return None
+
+    if definition and _subject(definition[1]):
+        label = _original_phrase(message, definition[1])
+        return Request(
+            kind="definition",
+            subject=definition[1],
+            label=label or definition[1]
+        )
+
+    match = re.fullmatch(
+        r"(.+?) nasil (?:calisir|isler|gerceklesir|"
+        r"meydana gelir|olusur|islev gorur|"
+        r"faaliyet gosterir)[?.! ]*",
+        t
+    )
+
+    if not match:
+        match = re.fullmatch(
+            r"(.+?)(?:nin|nun|in|un|nın|ın)? "
+            r"calisma prensibi nedir[?.! ]*",
+            t
+        )
+
+    if not match or not _subject(match[1]):
+        return None
+
+    original = parse(
+        message.rstrip(" ?.!") + "? Arastir."
+    )
+
+    if original is not None:
+        return original
+
+    return parse(
+        match[1] + " nasil calisir? Arastir."
+    )

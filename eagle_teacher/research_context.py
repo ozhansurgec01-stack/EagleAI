@@ -133,3 +133,54 @@ def answer(message,history,*,as_of,web_enabled=True,searcher=None,fetch=None,enc
     z=p.answer(plan,as_of=as_of,web_enabled=web_enabled,searcher=searcher,fetch=fetch,encyclopedia=encyclopedia)
     z.update(research_context=True,research_context_kind=edit(message)[0],reasoning_version='lesson67' if plan.request.kind in ('possibility','conditional') else 'lesson65')
     return z
+
+
+def resolve_numeric_followup(message, history, *, as_of):
+    """Resolve bounded numeric clarification replies."""
+    from .current_research import resolve_request, clarify_request
+    from .value_scope import detect_scope
+
+    if not isinstance(message, str) or len(message) > 60:
+        return None
+
+    text = norm(message).strip().rstrip("?.! ")
+    text = re.sub(r"^(?:peki|sadece) +", "", text)
+
+    match = re.fullmatch(
+        r"(en dusuk|en yuksek|ortalama|medyan|net|brut|aylik|yillik)"
+        r"(?: olani| olan| olsun| lutfen)?",
+        text
+    )
+    if not match:
+        return None
+
+    selected = detect_scope(match[1])
+    if not selected or len(selected) != 1:
+        return None
+
+    for question in previous_questions(message, history, limit=1):
+        plan = resolve_request(question, as_of=as_of)
+        if plan is None or not clarify_request(plan):
+            return None
+
+        allowed = {
+            "pension": {"minimum", "maximum", "average", "median"},
+            "minimum_wage": {"net", "gross"},
+            "inflation": {"monthly", "annual"},
+        }
+
+        if not selected.issubset(allowed.get(plan["concept"], set())):
+            return None
+
+        plan = dict(plan)
+        plan["requested_scope"] = sorted(
+            set(plan["requested_scope"]) | set(selected)
+        )
+        plan["contextual"] = True
+
+        if clarify_request(plan):
+            return None
+
+        return plan
+
+    return None

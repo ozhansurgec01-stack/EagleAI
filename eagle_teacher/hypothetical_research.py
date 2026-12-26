@@ -40,6 +40,32 @@ def _original(message, subject):
 
 def parse(message):
     if not isinstance(message,str) or not 5<=len(message)<=160 or '\n' in message or '\r' in message:return None
+    # Normalize only recognized possessive property phrases.
+    if "'" in message or "’" in message:
+        from .astronomy_images import public_alias
+        normalized = message.replace("’", "'")
+        possessive = re.fullmatch(
+            r"([^\W\d_]+)'([^\W\d_]+) (.+)",
+            normalized
+        )
+        if not possessive:
+            return None
+        base, suffix, remainder = possessive.groups()
+        if not public_alias(base):
+            return None
+        prop = norm(remainder).split(" ", 1)[0]
+        suffix = norm(suffix)
+        if suffix == "s":
+            if prop not in PROPERTIES.values():
+                return None
+        elif suffix in (
+            "in", "un", "nin", "nun"
+        ):
+            if prop not in PROPERTIES:
+                return None
+        else:
+            return None
+        message = base + " " + remainder
     if not re.fullmatch(r"[^\W\d_]+(?:[ ,?!.\-]+[^\W\d_]+)*[?.! ]*",message.strip()):return None
     s=norm(message).strip().rstrip('?! .')
     if r.BAD.search(s):return None
@@ -93,6 +119,28 @@ def _lead(subject):
     return r'(?:the |an? )?(?:'+'|'.join(forms)+')'
 
 def extract(request, passage):
+    if request.kind == "possibility":
+        from .nominal_process import (
+            nominal_main_clause, matches_nominal
+        )
+        from .semantic_clause import NON_OBSERVED
+
+        main = nominal_main_clause(passage)
+
+        if main and not NON_OBSERVED.search(
+            r._sentence(passage)
+        ):
+            normalized = r._sentence(main)
+
+            if not r.BAD.search(normalized) and matches_nominal(
+                normalized,
+                _lead(request.subject),
+                request.related
+            ):
+                return [
+                    ("possible_outcome", request.related, True)
+                ]
+
     from .semantic_clause import explanatory_core
     if request.kind == "possibility":
         core = explanatory_core(passage)
@@ -120,7 +168,35 @@ def extract(request, passage):
 
             rows = extract(request, claim)
 
-            return [row for row in rows if row[2]]
+            if rows:
+                return [row for row in rows if row[2]]
+
+            if mode == "forecast":
+                normalized = r._sentence(claim)
+
+                if classify(claim) == "future_assertion":
+                    positive, negative, en = POSSIBILITY[request.related]
+                    action = en
+
+                    if request.related == "disappear":
+                        action = r"(?:disappear|vanish|cease to exist|be gone)"
+
+                    from .temporal_evidence import HORIZON
+
+                    pattern = (
+                        _lead(request.subject)
+                        + r" will "
+                        + r"(?:(?:eventually|gradually|slowly|ultimately) )?"
+                        + action
+                        + r"(?: over time| eventually|" + HORIZON + r")?"
+                    )
+
+                    if re.fullmatch(pattern, normalized):
+                        return [
+                            ("possible_outcome", request.related, True)
+                        ]
+
+            return []
 
     if not isinstance(passage,str) or not 12<=len(passage)<=320 or not passage.endswith('.'):return []
     s=r._sentence(passage)
@@ -136,7 +212,7 @@ def extract(request, passage):
         # Explicit present occurrence or an attributed/qualified projection
         # supports possibility, never certainty or a time estimate. Keep the
         # full source sentence in the answer for these broader forms.
-        forecast=re.fullmatch(lead+r' (?:is|are) (?:expected|projected|predicted) to '+en+r'(?: over time| eventually|'+horizon+r')?',s)
+        forecast=re.fullmatch(lead+r' (?:is|are) (?:expected|projected|predicted|estimated) to '+en+r'(?: over time| eventually|'+horizon+r')?',s)
         finite={'disappear':'disappears','change':'changes','freeze':'freezes','melt':'melts','grow':'grows','shrink':'shrinks'}[request.related]
         occurrence=re.fullmatch(lead+r' (?:'+en+'|'+finite+r')(?: (?:in|during) (?:the )?(?:summer|winter|spring|autumn|fall)(?: months)?)?',s)
         # Lesson 72: observed occurrence supports possibility.
@@ -195,7 +271,30 @@ def extract(request, passage):
                 s
             )
 
-        pos=pos or forecast or occurrence or observed or completed or ongoing or equivalent
+        from .embedded_process import matches_process
+        from .nominal_process import matches_nominal
+        from .semantic_clause import NON_OBSERVED
+        embedded = (
+            not NON_OBSERVED.search(s)
+            and (
+                matches_process(s, lead, request.related)
+                or matches_nominal(s, lead, request.related)
+            )
+        )
+
+        # Bounded locative adjuncts preserve the subject
+        # and the asserted action.
+        locative = re.fullmatch(
+            lead + r' (?:' + en + '|' + finite + r')'
+            + r' (?:at|in) (?:the )?'
+            + r'(?:lower|higher|low|high|different|various) '
+            + r'(?:elevations|altitudes|latitudes|regions|areas)',
+            s
+        )
+        if locative:
+            pos = True
+
+        pos=pos or forecast or occurrence or observed or completed or ongoing or equivalent or embedded
         neg=re.fullmatch(lead+r' (?:zamanla )?(?:'+'|'.join(negative)+')',s)
         neg=neg or re.fullmatch(lead+r' (?:cannot|can not) '+en,s)
         # "may not" is uncertainty, not impossibility. Conditional or

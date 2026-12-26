@@ -88,10 +88,13 @@ def fetch_html(url,*,group_for=trusted_group,diagnostic=None):
                 if len(data)>MAX_BYTES:
                     return fail('size_limit')
 
-                html=data.decode(
-                    response.headers.get_content_charset() or 'utf-8',
-                    errors='replace'
+                from .html_encoding import decode_html
+                html=decode_html(
+                    data,
+                    response.headers.get_content_charset()
                 )
+                if not html and data:
+                    return fail('encoding_unresolved')
 
                 if not html.strip():
                     return fail('empty_content')
