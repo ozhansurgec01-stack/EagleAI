@@ -67,10 +67,17 @@ def parse(message):
             return None
         message = base + " " + remainder
     if not re.fullmatch(r"[^\W\d_]+(?:[ ,?!.\-]+[^\W\d_]+)*[?.! ]*",message.strip()):return None
-    s=norm(message).strip().rstrip('?! .')
+    # Strip only the already-approved, terminal public-research instruction.
+    # Check the whole input for restricted intent before removing the suffix.
+    s=norm(message).strip()
     if r.BAD.search(s):return None
+    suffix=r.SUFFIX.search(s)
+    if suffix:s=s[:suffix.start()]
+    s=s.strip().rstrip('?! .')
+    # Temporal modifiers describe when an outcome might occur, not its subject.
+    temporal=r'(?:zamanla|gelecekte|ileride|bir gun|ilerleyen yillarda)'
     for key,(positive,_,_) in POSSIBILITY.items():
-        m=re.fullmatch(r'(.+?) (?:zamanla )?(?:'+'|'.join(positive)+r') mi',s)
+        m=re.fullmatch(r'(?:'+temporal+r' )?(.+?) (?:'+temporal+r' )?(?:'+'|'.join(positive)+r') mi',s)
         if m and _topic(m[1]):
             subject=m[1]
             for prop in PROPERTIES:
