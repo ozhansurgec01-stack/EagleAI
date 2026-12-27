@@ -94,7 +94,7 @@ def discover(query, *, catalog=None, lookup=None,
 
     deadline = time.monotonic() + budget
 
-    books = catalog(query, limit=12)
+    books = catalog_candidates(query, catalog)
     results = []
     seen = set()
     attempts = []
@@ -176,3 +176,58 @@ def discover(query, *, catalog=None, lookup=None,
         "candidates": results[:6],
         "attempts": attempts
     }
+
+
+def catalog_candidates(query, catalog=search_ranked):
+    import re
+    from .research_domains import classify_domains
+
+    topic = normalize(query)
+    primary = list(catalog(query, limit=12))
+
+    subjects = {
+        "astronomy": "astronomy",
+        "climate": "physical geography",
+        "biology": "biology",
+        "physics": "physics",
+        "engineering": "engineering",
+        "economics": "economics",
+        "health": "health sciences",
+    }
+
+    if re.search(
+        r"\b(?:heat|thermal|thermodynamics|"
+        r"refrigerators?|refrigeration|"
+        r"compressors?|buzdolabi|isi)\b",
+        topic
+    ):
+        field = "engineering thermodynamics"
+    else:
+        domains = classify_domains(query)
+        field = subjects.get(domains[0]) if domains else None
+
+    broader = (
+        list(catalog(field, limit=6))
+        if field and normalize(field) != topic
+        else []
+    )
+
+    words = set(topic.split())
+
+    exact = [
+        row for row in primary
+        if words <= set(normalize(row[0]).split())
+    ]
+
+    results = []
+    seen = set()
+
+    for row in (
+        exact[:1] + broader[:2] + primary[:1]
+        + broader + primary
+    ):
+        if row[2] not in seen:
+            seen.add(row[2])
+            results.append(row)
+
+    return results[:12]
