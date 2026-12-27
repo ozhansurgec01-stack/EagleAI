@@ -19,6 +19,11 @@ def split_request(message):
 
     message = message.strip()
 
+    # Multiple questions belong to the existing engine.
+    if message.count("?") != 1:
+        return None
+
+
     explicit = re.fullmatch(
         r"Metin\s*:\s*(.+?)\s*Soru\s*:\s*(.+)",
         message, re.I | re.S

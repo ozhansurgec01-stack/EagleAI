@@ -37,3 +37,17 @@ def test_reader43_numeric_fallback():
     assert result["answer"] == "360"
     assert result["neural_backend"] == "lesson43"
     assert result["web_search"] is False
+
+
+def test_multiple_questions_fallthrough():
+    assert maybe_answer(
+        "Ali 20 kitap, Ayşe 15 defter aldı. "
+        "Ali kaç kitap aldı? Ayşe kaç defter aldı?"
+    ) is None
+
+
+def test_remaining_quantity_fallthrough():
+    assert maybe_answer(
+        "Ali 20 kitap aldı. 5 tanesini verdi. "
+        "Ali'nin kaç kitabı kaldı?"
+    ) is None
