@@ -14145,6 +14145,16 @@ def sohbet():
         data.get("file_mime", "image/jpeg")
     ).strip()
 
+    # Reader 45: bounded local neural reading.
+    if not file_base64 and mesaj:
+        try:
+            from neural_reader.integration import maybe_answer as neural_answer
+            neural_result = neural_answer(mesaj)
+            if neural_result is not None:
+                return jsonify(neural_result)
+        except Exception as neural_error:
+            print(f"[Reader45] {type(neural_error).__name__}", flush=True)
+
     # Recall is a local, read-only conversation operation, not web research.
     if not file_base64 and mesaj:
         from eagle_teacher import conversation_recall

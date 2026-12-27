@@ -42,6 +42,7 @@ PUBLISHER_DOMAINS = {
         "hyperphysics.phy-astr.gsu.edu": "Georgia State University",
     },
     "biology": {
+        "openstax.org": "OpenStax",
         "www.nih.gov": "NIH",
         "www.ncbi.nlm.nih.gov": "NIH",
         "www.embl.org": "EMBL",

@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 DB = Path.home() / ".eagle_education_catalog.sqlite3"
 BASE = "https://open.umn.edu/opentextbooks/textbooks"
 
-def connect(path=DB):
+def connect(path=DB, *, seed=None):
     db = sqlite3.connect(path)
 
     db.execute("""
@@ -25,6 +25,35 @@ def connect(path=DB):
             tokenize='unicode61 remove_diacritics 2'
         )
     """)
+
+    if seed is None:
+        seed = Path(path) == DB
+
+    snapshot = Path(__file__).with_name(
+        "education_catalog_seed.json.gz"
+    )
+
+    if seed and snapshot.is_file():
+        import gzip
+        import json
+
+        if not db.execute(
+            "SELECT 1 FROM books LIMIT 1"
+        ).fetchone():
+            rows = json.loads(
+                gzip.decompress(snapshot.read_bytes())
+            )
+
+            with db:
+                db.execute("BEGIN IMMEDIATE")
+
+                if not db.execute(
+                    "SELECT 1 FROM books LIMIT 1"
+                ).fetchone():
+                    db.executemany(
+                        "INSERT INTO books VALUES(?,?,?,?,?,?)",
+                        rows
+                    )
 
     return db
 

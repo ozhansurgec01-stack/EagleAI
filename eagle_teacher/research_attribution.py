@@ -3,6 +3,7 @@ import re
 
 PATTERN = re.compile(
     r"(?P<source>(?:the |new |recent )?"
+    r"(?:(?-i:[A-Z][A-Z0-9]{1,11}) )?"
     r"(?:research|study|analysis|researchers|scientists|observations)) "
     r"(?P<verb>confirms?|confirmed|shows?|showed|"
     r"finds?|found|projects?|projected|predicts?|predicted) "

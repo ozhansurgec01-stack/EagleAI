@@ -515,8 +515,21 @@ def reserve_host(request,used,preferred_hosts=(),*,specialist_mode=True):
         else []
     )
 
+    educational = ()
+    if specialist_mode and request.kind in (
+        "mechanism", "why", "definition", "overview",
+        "possibility", "conditional"
+    ):
+        educational = tuple(
+            host for host in specialists
+            if PUBLISHERS.get(host) in (
+                "OpenStax", "LibreTexts"
+            )
+        )
+
     hosts = tuple(dict.fromkeys((
         *preferred_hosts,
+        *educational,
         *specialists,
         *RESERVE_HOSTS[category]
     )))
@@ -729,8 +742,9 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
     # Persistent educational documents
     educational_cached = {}
 
-    if live_fetch and request.kind in (
-        "mechanism", "why", "definition", "overview"
+    if live_fetch and (offline or request.kind not in ("possibility", "conditional")) and request.kind in (
+        "mechanism", "why", "definition", "overview",
+        "possibility", "conditional"
     ):
         try:
             from .education_memory import recall
@@ -789,7 +803,8 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
     # Existing educational library: discovery before
     # general search, with the same evidence validation.
     if not offline and live_fetch and request.kind in (
-        "mechanism", "why", "definition", "overview"
+        "mechanism", "why", "definition", "overview",
+        "possibility", "conditional"
     ):
         try:
             from .education_bridge import discover as education_discover
@@ -888,7 +903,7 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
             if not capacity():break
         if qi<len(queries):
             query,locale=queries[qi]
-        elif discover_references and not reference_attempted and (causal is not None or request.focus) and not (causal and (causal.resolved() or causal.conflicted())) and (focus_state is None or focus_state()=='insufficient') and not (causal and causal.supported_groups()) and (not focus_groups or not focus_groups()) and (qi==max_searches-1 or not any(a.get('topic_anchor') for a in report['attempts'])):
+        elif discover_references and not (live_fetch and request.kind == 'possibility' and qi < max_searches-1) and not reference_attempted and (causal is not None or request.focus) and not (causal and (causal.resolved() or causal.conflicted())) and (focus_state is None or focus_state()=='insufficient') and not (causal and causal.supported_groups()) and (not focus_groups or not focus_groups()) and (qi==max_searches-1 or not any(a.get('topic_anchor') for a in report['attempts'])):
             # Change discovery channel rather than repeatedly requesting
             # the same search index. This consumes one of the four slots.
             reference_attempted=True;reference_round=True
@@ -1001,16 +1016,21 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
                 # specific retry; a discovered topical article may use it now.
                 supporting=causal.supported_groups() if causal is not None else (focus_groups() if focus_groups else set())
                 available=[u for u in available if groups.get(active_document_group(u),0)==0 or active_document_group(u) in supporting or u in linked_priority]
-            if not available and qi==max_searches-1 and reserve_group is not None:
-                # Previously admitted candidates from broad or valid scoped
-                # rounds can use leftover capacity. Never admit mismatched
-                # URLs returned by the current site-restricted search.
-                available=[u for u in queue if u not in seen and groups.get(active_document_group(u),0)<MAX_PER_PUBLISHER]
-                if available:round_report['used_queued_fallback']=True
-            available=[
+            blocked = research_strategy.blocked_groups(report)
+            available = [
                 u for u in available
-                if active_document_group(u) not in research_strategy.blocked_groups(report)
+                if active_document_group(u) not in blocked
             ]
+            if not available and qi==max_searches-1 and reserve_group is not None:
+                # Recover from previously admitted independent candidates.
+                available = [
+                    u for u in queue
+                    if u not in seen
+                    and groups.get(active_document_group(u),0)<MAX_PER_PUBLISHER
+                    and active_document_group(u) not in blocked
+                ]
+                if available:
+                    round_report['used_queued_fallback']=True
             if not available:break
             if live_fetch and causal is not None:
                 best_penalty=min(
@@ -1062,7 +1082,20 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
             causal_evidence=0
             if causal is not None:
                 before=len(causal.seen)
-                causal.page(url,group,excerpts)
+                contextual_passages = []
+
+                if request.kind == 'possibility':
+                    from .contextual_evidence import adjacent_pairs
+                    from .contextual_forecast import matches
+
+                    for first, second in adjacent_pairs(html):
+                        passage = first + " " + second
+                        if matches(request, passage):
+                            contextual_passages.append(passage)
+
+                causal.page(
+                    url, group, contextual_passages + excerpts
+                )
                 causal_evidence=len(causal.seen)-before
 
                 if request.kind == 'possibility':
