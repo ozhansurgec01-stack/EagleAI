@@ -5,7 +5,6 @@ import time
 import re
 from pathlib import Path
 from contextlib import closing
-from .education_reader import allowed
 
 DB = Path.home() / ".eagle_education_memory.sqlite3"
 
@@ -52,6 +51,8 @@ def connect(path=DB):
 
 def remember(url, title, texts, *,
              publisher, license, path=DB):
+
+    from .education_reader import allowed
 
     if not allowed(url):
         return 0
