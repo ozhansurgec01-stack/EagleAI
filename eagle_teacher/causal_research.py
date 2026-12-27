@@ -283,6 +283,9 @@ def temporal_scope(request, row):
     from .temporal_evidence import classify
     if request.kind != 'possibility':
         return 'general'
+    from .contextual_forecast import matches
+    if matches(request, row['passage']):
+        return 'forecast'
     return classify(row['passage'])
 
 

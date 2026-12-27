@@ -1082,7 +1082,20 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
             causal_evidence=0
             if causal is not None:
                 before=len(causal.seen)
-                causal.page(url,group,excerpts)
+                contextual_passages = []
+
+                if request.kind == 'possibility':
+                    from .contextual_evidence import adjacent_pairs
+                    from .contextual_forecast import matches
+
+                    for first, second in adjacent_pairs(html):
+                        passage = first + " " + second
+                        if matches(request, passage):
+                            contextual_passages.append(passage)
+
+                causal.page(
+                    url, group, contextual_passages + excerpts
+                )
                 causal_evidence=len(causal.seen)-before
 
                 if request.kind == 'possibility':

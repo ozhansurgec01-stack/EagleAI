@@ -127,6 +127,11 @@ def _lead(subject):
 def extract(request, passage):
     from dataclasses import replace
 
+    from .contextual_forecast import matches
+
+    if matches(request, passage):
+        return [("possible_outcome", request.related, True)]
+
     rows = _extract_scoped(request, passage)
 
     # Use the existing bilingual topic identity.
@@ -385,7 +390,13 @@ def render(request, relation, value, status, row, source_ids):
         from .temporal_evidence import classify
 
         from .contextual_process import classify_context
-        temporal = classify(row['passage'])
+        from .contextual_forecast import matches
+
+        contextual_forecast = matches(request, row['passage'])
+        temporal = (
+            "forecast" if contextual_forecast
+            else classify(row['passage'])
+        )
         if temporal == "unknown":
             temporal = classify_context(row['passage']) or temporal
 
@@ -438,7 +449,7 @@ def render(request, relation, value, status, row, source_ids):
 
         from .research_attribution import unwrap
 
-        if unwrap(row['passage']):
+        if contextual_forecast or unwrap(row['passage']):
             return (
                 prefix + ': ' + text
                 + ' Kaynak ifadesi: “'

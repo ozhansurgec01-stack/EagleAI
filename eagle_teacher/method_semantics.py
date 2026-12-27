@@ -40,6 +40,10 @@ def extract_method(request, passage):
     if NON_OBSERVED.search(passage):
         return []
 
+    relative = extract_relative(request, passage)
+    if relative:
+        return relative
+
     if BLOCKED.search(passage):
         return []
 
@@ -79,4 +83,46 @@ def extract_method(request, passage):
 
     return [
         ("operation", "uses " + method, True)
+    ]
+
+
+def extract_relative(request, passage):
+    from . import open_research as r
+
+    s = r._sentence(passage)
+
+    if r.BAD.search(s) or r.UNCERTAIN.search(s):
+        return []
+
+    verb = (
+        r"(?:absorb|reject|transfer|move|"
+        r"circulate|compress|expand|release|"
+        r"convert|filter|transport|remove)"
+        r"(?:s|es)?"
+    )
+
+    obj = r"[a-z]+(?:[ -][a-z]+){0,20}"
+
+    pattern = (
+        r"(?:an? |the )?"
+        + re.escape(request.subject)
+        + r" (?:is|are) (?:an? )?"
+        + r"(?:[a-z]+ ){0,3}"
+        + r"(?:device|machine|system|mechanism|"
+        + r"apparatus|component), which "
+        + "(" + verb + " " + obj + ")"
+        + r" and "
+        + "(" + verb + " " + obj + ")"
+    )
+
+    m = re.fullmatch(pattern, s)
+    if not m:
+        return []
+
+    if any(BLOCKED.search(x) for x in m.groups()):
+        return []
+
+    return [
+        ("operation", m[1], True),
+        ("operation", m[2], True)
     ]
