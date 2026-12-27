@@ -1,0 +1,225 @@
+{
+  "passed": true,
+  "validation": {
+    "correct": 1273,
+    "total": 1349,
+    "positive": 332,
+    "positive_total": 400,
+    "missing": 941,
+    "missing_total": 949
+  },
+  "regression_validation": {
+    "correct": 955,
+    "total": 1053,
+    "positive": 866,
+    "positive_total": 960,
+    "missing": 89,
+    "missing_total": 93
+  },
+  "threshold": 0.35,
+  "route_threshold": 0.1,
+  "results": {
+    "test": {
+      "before": {
+        "correct": 458,
+        "total": 1674,
+        "positive": 445,
+        "positive_total": 500,
+        "missing": 13,
+        "missing_total": 1174
+      },
+      "after": {
+        "correct": 1617,
+        "total": 1674,
+        "positive": 448,
+        "positive_total": 500,
+        "missing": 1169,
+        "missing_total": 1174
+      },
+      "routed": 1673
+    },
+    "hard": {
+      "before": {
+        "correct": 410,
+        "total": 1474,
+        "positive": 405,
+        "positive_total": 440,
+        "missing": 5,
+        "missing_total": 1034
+      },
+      "after": {
+        "correct": 1433,
+        "total": 1474,
+        "positive": 407,
+        "positive_total": 440,
+        "missing": 1026,
+        "missing_total": 1034
+      },
+      "routed": 1474
+    },
+    "reg43": {
+      "before": {
+        "correct": 814,
+        "total": 884,
+        "positive": 739,
+        "positive_total": 800,
+        "missing": 75,
+        "missing_total": 84
+      },
+      "after": {
+        "correct": 814,
+        "total": 884,
+        "positive": 739,
+        "positive_total": 800,
+        "missing": 75,
+        "missing_total": 84
+      },
+      "routed": 0
+    },
+    "reg42": {
+      "before": {
+        "correct": 810,
+        "total": 871,
+        "positive": 745,
+        "positive_total": 800,
+        "missing": 65,
+        "missing_total": 71
+      },
+      "after": {
+        "correct": 810,
+        "total": 871,
+        "positive": 745,
+        "positive_total": 800,
+        "missing": 65,
+        "missing_total": 71
+      },
+      "routed": 0
+    },
+    "count": {
+      "before": {
+        "correct": 1000,
+        "total": 1086,
+        "positive": 883,
+        "positive_total": 960,
+        "missing": 117,
+        "missing_total": 126
+      },
+      "after": {
+        "correct": 1000,
+        "total": 1086,
+        "positive": 883,
+        "positive_total": 960,
+        "missing": 117,
+        "missing_total": 126
+      },
+      "routed": 0
+    },
+    "manual": {
+      "before": {
+        "correct": 6,
+        "total": 11,
+        "positive": 6,
+        "positive_total": 6,
+        "missing": 0,
+        "missing_total": 5
+      },
+      "after": {
+        "correct": 11,
+        "total": 11,
+        "positive": 6,
+        "positive_total": 6,
+        "missing": 5,
+        "missing_total": 5
+      },
+      "routed": 9,
+      "rows": [
+        {
+          "context": "Ali 20 kitap, Ayşe 15 defter, Mehmet 8 kalem aldı.",
+          "question": "Zeynep kaç kitap aldı?",
+          "expected": null,
+          "before": "20",
+          "after": null
+        },
+        {
+          "context": "Ali 20 kitap, Ayşe 15 defter, Mehmet 8 kalem aldı.",
+          "question": "Ali kaç kitap aldı?",
+          "expected": "20",
+          "before": "20",
+          "after": "20"
+        },
+        {
+          "context": "Ali 20 kitap, Ayşe 15 defter, Mehmet 8 kalem aldı.",
+          "question": "Ayşe kaç defter aldı?",
+          "expected": "15",
+          "before": "15",
+          "after": "15"
+        },
+        {
+          "context": "Ali 20 kitap, Ayşe 15 defter, Mehmet 8 kalem aldı.",
+          "question": "Ayşe kaç kitap aldı?",
+          "expected": null,
+          "before": "20",
+          "after": null
+        },
+        {
+          "context": "Ali 20 kitap, Ayşe 15 defter, Mehmet 8 kalem aldı.",
+          "question": "Mehmet kaç kalem verdi?",
+          "expected": null,
+          "before": "8",
+          "after": null
+        },
+        {
+          "context": "Sepette 72 elma ve 480 armut bulunuyor.",
+          "question": "Kaç tane elma var?",
+          "expected": "72",
+          "before": "72",
+          "after": "72"
+        },
+        {
+          "context": "Depoda 125 litre su, 360 litre süt ve 48 litre yağ bulunuyor.",
+          "question": "Depoda kaç litre süt var?",
+          "expected": "360",
+          "before": "360",
+          "after": "360"
+        },
+        {
+          "context": "Zeynep kitap aldı. Ali 20 kitap aldı.",
+          "question": "Zeynep kaç kitap aldı?",
+          "expected": null,
+          "before": "aldı",
+          "after": null
+        },
+        {
+          "context": "Ömer 890 somun sattı. Selma 17 vida aldı.",
+          "question": "Ömer kaç somun sattı?",
+          "expected": "890",
+          "before": "890",
+          "after": "890"
+        },
+        {
+          "context": "Melek 32 kitap verdi, Suna 78 kitap aldı.",
+          "question": "Melek kaç kitap aldı?",
+          "expected": null,
+          "before": "32",
+          "after": null
+        },
+        {
+          "context": "Seda 37 kalem ve 8 defter aldı. Eren 19 kalem aldı.",
+          "question": "Seda kaç defter aldı?",
+          "expected": "8",
+          "before": "8",
+          "after": "8"
+        }
+      ]
+    }
+  },
+  "source_hashes": [
+    "22e7e1c87274921c69078317aa83f3c3e4827469ab3b8ec9100103a5cdd2a657",
+    "d75e787e7fbb5688dc6bd420b87b1cc9ab991829d8d4a21e3e221b6e21a88f10",
+    "5625eba279d506e375d238fce24452b7390f02e2bc71ee2a0e9032b5e24ead3e"
+  ],
+  "training_examples": 10105,
+  "candidate_count": null,
+  "params": 70631,
+  "seconds": 104.1
+}
