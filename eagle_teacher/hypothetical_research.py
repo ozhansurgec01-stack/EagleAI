@@ -78,7 +78,13 @@ def parse(message):
                     base=subject[:-(len(prop)+1)]
                     candidate=contextual(_original(message,base),prop,key)
                     if candidate:return candidate
-            return r.Request('possibility',subject,key,label=_original(message,subject))
+            from .concept_memory import resolve
+            label = _original(message, subject)
+            alias = resolve(label)
+            return r.Request(
+                'possibility', subject, key,
+                label=label, alternate_label=alias
+            )
     for key,(tr,_) in CONDITIONS.items():
         m=re.fullmatch(r'(?:eger )?(.+?) '+tr+r',? ne olur',s)
         if m and _topic(m[1]):
@@ -119,6 +125,29 @@ def _lead(subject):
     return r'(?:the |an? )?(?:'+'|'.join(forms)+')'
 
 def extract(request, passage):
+    from dataclasses import replace
+
+    rows = _extract_scoped(request, passage)
+
+    # Use the existing bilingual topic identity.
+    # Do not translate or invent evidence sentences.
+    alias = r._sentence(request.alternate_label or "")
+
+    if alias and alias != request.subject:
+        alternate = replace(
+            request,
+            subject=alias,
+            alternate_label=""
+        )
+
+        for row in _extract_scoped(alternate, passage):
+            if row not in rows:
+                rows.append(row)
+
+    return rows
+
+
+def _extract_scoped(request, passage):
     if request.kind == "possibility":
         from .nominal_process import (
             nominal_main_clause, matches_nominal
@@ -212,7 +241,21 @@ def extract(request, passage):
         # Explicit present occurrence or an attributed/qualified projection
         # supports possibility, never certainty or a time estimate. Keep the
         # full source sentence in the answer for these broader forms.
-        forecast=re.fullmatch(lead+r' (?:is|are) (?:expected|projected|predicted|estimated) to '+en+r'(?: over time| eventually|'+horizon+r')?',s)
+        forecast_action = en
+        if request.related == "disappear":
+            forecast_action = (
+                r"(?:disappear|vanish|cease to exist|be gone)"
+            )
+
+        forecast = re.fullmatch(
+            lead
+            + r' (?:is|are) '
+            + r'(?:expected|projected|predicted|estimated) to '
+            + r'(?:(?:eventually|gradually|slowly|ultimately) )?'
+            + forecast_action
+            + r'(?: over time| eventually|' + horizon + r')?',
+            s
+        )
         finite={'disappear':'disappears','change':'changes','freeze':'freezes','melt':'melts','grow':'grows','shrink':'shrinks'}[request.related]
         occurrence=re.fullmatch(lead+r' (?:'+en+'|'+finite+r')(?: (?:in|during) (?:the )?(?:summer|winter|spring|autumn|fall)(?: months)?)?',s)
         # Lesson 72: observed occurrence supports possibility.
@@ -294,6 +337,13 @@ def extract(request, passage):
         if locative:
             pos = True
 
+        from .contextual_process import classify_context
+
+        contextual = classify_context(
+            passage, lead, en, finite
+        )
+
+        pos = pos or contextual
         pos=pos or forecast or occurrence or observed or completed or ongoing or equivalent or embedded
         neg=re.fullmatch(lead+r' (?:zamanla )?(?:'+'|'.join(negative)+')',s)
         neg=neg or re.fullmatch(lead+r' (?:cannot|can not) '+en,s)
@@ -334,9 +384,21 @@ def render(request, relation, value, status, row, source_ids):
         # rather than upgrading a prediction or a seasonal occurrence.
         from .temporal_evidence import classify
 
-        temporal=classify(row['passage'])
+        from .contextual_process import classify_context
+        temporal = classify(row['passage'])
+        if temporal == "unknown":
+            temporal = classify_context(row['passage']) or temporal
 
         explanations={
+            'general_process':
+                'Kaynak genel bir bilimsel surec bildiriyor.',
+            'conditional_process':
+                'Kaynak belirli kosullara bagli bir surec bildiriyor.',
+            'conditional_possibility':
+                'Kaynak belirtilen kosullarda gerceklesebilecek bir olasilik bildiriyor.',
+            'contextual_possibility':
+                'Kaynak belirli bir ortamda gerceklesebilecek bir olasilik bildiriyor.',
+
             'past_observation':
                 'Kaynak geçmişte gerçekleşmiş bir olayı bildiriyor. '
                 'Bu gözlem tek başına güncel olasılığı doğrulamaz.',
@@ -360,6 +422,19 @@ def render(request, relation, value, status, row, source_ids):
 
         if row['positive'] and temporal in explanations:
             text=explanations[temporal]
+
+        if temporal in (
+            'general_process',
+            'conditional_process',
+            'conditional_possibility',
+            'contextual_possibility'
+        ):
+            return (
+                prefix + ': ' + text
+                + ' Kaynak ifadesi: “'
+                + row['passage'] + '” ['
+                + ', '.join(map(str, source_ids)) + ']'
+            )
 
         from .research_attribution import unwrap
 

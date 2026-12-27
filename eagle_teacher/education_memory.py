@@ -25,6 +25,29 @@ def connect(path=DB):
         )
     """)
 
+    db.execute(
+        '''CREATE TABLE IF NOT EXISTS concept_aliases (
+            term TEXT NOT NULL,
+            equivalent TEXT NOT NULL,
+            language TEXT NOT NULL,
+            provenance TEXT NOT NULL,
+            PRIMARY KEY(term, equivalent, language)
+        )'''
+    )
+
+    import json
+    seed = Path(__file__).with_name("concept_seed.json")
+
+    if seed.is_file():
+        rows = json.loads(seed.read_text(encoding="utf-8"))
+        with db:
+            db.executemany(
+                '''INSERT OR IGNORE INTO concept_aliases
+                (term, equivalent, language, provenance)
+                VALUES (?, ?, 'en', 'teacher_curated')''',
+                [(row["term"], row["equivalent"]) for row in rows]
+            )
+
     return db
 
 def remember(url, title, texts, *,
