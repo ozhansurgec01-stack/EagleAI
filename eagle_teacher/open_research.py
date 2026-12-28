@@ -182,9 +182,9 @@ def component_source_seeds(request):
     ):
         return ()
     return (
-        "https://www.epa.gov/sites/default/files/2017-12/documents/"
-        "refrigeratedcondenserschapter_7thedition_final.pdf#page=7",
-        "https://qrg.northwestern.edu/thermo/design-library/refrig/refrig.html",
+        "https://pressbooks.bccampus.ca/thermo1/chapter/6-2-refrigerator-and-heat-pump/",
+        "https://gyansanchay.csjmu.ac.in/wp-content/uploads/2022/02/"
+        "Unit-6-Refrigeration-Air-Conditioning.pdf#page=4",
     )
 
 
@@ -211,8 +211,8 @@ def plan(request):
             return [
                 ('klima buhar sıkıştırmalı soğutma çevrimi kompresör kondenser genleşme vanası evaporatör','tr-TR'),
                 ('vapor compression refrigeration cycle compressor condenser expansion valve evaporator','en-US'),
-                ('site:epa.gov refrigeration unit vapor compression cycle compressor condenser expansion valve evaporator','en-US'),
-                ('site:qrg.northwestern.edu/thermo/design-library/refrig vapor compression condenser throttling evaporator compressor','en-US'),
+                ('site:pressbooks.bccampus.ca/thermo1/chapter/6-2-refrigerator-and-heat-pump vapor compression compressor condenser expansion valve evaporator','en-US'),
+                ('site:gyansanchay.csjmu.ac.in Unit-6-Refrigeration-Air-Conditioning compressor condenser expansion valve evaporator','en-US'),
             ]
         return [(f'{s} nasıl çalışır','tr-TR'),(f'{english_subject} how it works','en-US')]
     return [(f'{s} nedir','tr-TR'),(f'{english_subject} overview history','en-US')]
@@ -298,8 +298,8 @@ def existing_search(query,locale):
     hvac_cycle = (
         "vapor compression refrigeration cycle" in normalized
         or "buhar sikistirmali sogutma cevrimi" in normalized
-        or "site:epa.gov" in normalized
-        or "site:qrg.northwestern.edu" in normalized
+        or "site:pressbooks.bccampus.ca" in normalized
+        or "site:gyansanchay.csjmu.ac.in" in normalized
     )
     # PDF discovery is enabled for this explicit HVAC component route only;
     # unrelated research retains its existing HTML candidate policy.
