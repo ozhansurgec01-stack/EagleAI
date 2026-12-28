@@ -268,28 +268,26 @@ def extract_cycle_sequence(request, passage):
 
     raw_text = r._clean(passage)
     selected = []
-    for item in re.split(r"(?<=[.!?])\\s+|\\n+", raw_text):
+    for item in re.split(r"(?<=[.!?])\s+|\n+", raw_text):
         candidate = re.sub(
-            r"\\bcan repeat (?:the )?cycle\\b", "repeat the cycle", item
+            r"\bcan repeat (?:the )?cycle\b", "repeat the cycle", item
         )
+        candidate = re.sub(r"\bis often called\b", "is called", candidate)
         candidate = re.sub(
-            r"\\bis often called\\b", "is called", candidate
-        )
-        candidate = re.sub(
-            r"\\bsurroundings which we intend to cool\\b",
+            r"\bsurroundings which we intend to cool\b",
             "surroundings to be cooled",
             candidate,
         )
         candidate = re.sub(
-            r"\\bcompressor that will achieve high pressure at its outlet\\b",
+            r"\bcompressor that will achieve high pressure at its outlet\b",
             "compressor achieves high pressure at its outlet",
             candidate,
         )
         if not re.search(
-            r"\\b(?:compressor|condenser|evaporator|expansion valve|"
-            r"expansion device|throttle|throttl\\w*|expansion|evaporat\\w*|"
-            r"condens\\w*|heat absorbed|absorbs? heat|compressed|compression|"
-            r"high pressure)\\b",
+            r"\b(?:compressor|condenser|evaporator|expansion valve|"
+            r"expansion device|throttle|throttl\w*|expansion|evaporat\w*|"
+            r"condens\w*|heat absorbed|absorbs? heat|compressed|compression|"
+            r"high pressure)\b",
             candidate,
         ):
             continue
@@ -307,38 +305,38 @@ def extract_cycle_sequence(request, passage):
         return []
 
     arrow = re.search(
-        r"\\bcompressor\\b\\s*(?:->|→)\\s*condenser\\b\\s*"
-        r"(?:->|→)\\s*(?:expansion valve|expansion device)\\b\\s*"
-        r"(?:->|→)\\s*evaporator\\b\\s*(?:->|→)\\s*compressor\\b",
+        r"\bcompressor\b\s*(?:->|→)\s*condenser\b\s*"
+        r"(?:->|→)\s*(?:expansion valve|expansion device)\b\s*"
+        r"(?:->|→)\s*evaporator\b\s*(?:->|→)\s*compressor\b",
         text,
     )
     narrative = re.search(
-        r"\\bcompressor\\b.{0,240}\\bcondenser\\b.{0,260}\\b"
-        r"(?:expansion valve|expansion device|throttle valve|capillary tube)\\b"
-        r".{0,260}\\bevaporator\\b.{0,220}\\b"
+        r"\bcompressor\b.{0,240}\bcondenser\b.{0,260}\b"
+        r"(?:expansion valve|expansion device|throttle valve|capillary tube)\b"
+        r".{0,260}\bevaporator\b.{0,220}\b"
         r"(?:returns? to (?:the )?compressor|flows? back to (?:the )?compressor|"
         r"cycle then repeats|cycle is repeated|complet(?:e|ing) the cycle|"
         r"is again withdrawn by (?:the )?compressor|"
-        r"again withdrawn by (?:the )?compressor)\\b",
+        r"again withdrawn by (?:the )?compressor)\b",
         text,
     )
     evaporator_start = re.search(
-        r"\\babsorbs? heat\\b.{0,120}\\bevaporator\\b"
-        r".{0,240}\\bcompressor\\b.{0,240}\\bcondenser\\b"
-        r".{0,260}\\b(?:expansion valve|expansion device|valve|expands?|expansion)\\b"
-        r".{0,220}\\b(?:repeat(?:s)? (?:the )?cycle|cycle again|complete the cycle)\\b",
+        r"\babsorbs? heat\b.{0,120}\bevaporator\b"
+        r".{0,240}\bcompressor\b.{0,240}\bcondenser\b"
+        r".{0,260}\b(?:expansion valve|expansion device|valve|expands?|expansion)\b"
+        r".{0,220}\b(?:repeat(?:s)? (?:the )?cycle|cycle again|complete the cycle)\b",
         text,
     )
     evaporation_start = re.search(
-        r"\\bheat absorbed\\b.{0,180}\\bevaporates?\\b"
-        r".{0,240}\\bcompressor\\b.{0,240}\\bcondenser\\b"
-        r".{0,260}\\bexpansion valve\\b.{0,220}\\bcomplet(?:e|ing) the cycle\\b",
+        r"\bheat absorbed\b.{0,180}\bevaporates?\b"
+        r".{0,240}\bcompressor\b.{0,240}\bcondenser\b"
+        r".{0,260}\bexpansion valve\b.{0,220}\bcomplet(?:e|ing) the cycle\b",
         text,
     )
     condenser_start = re.search(
-        r"\\bcondenser\\b.{0,260}\\bthrottled down to a lower pressure\\b"
-        r".{0,300}\\babsorbs? heat\\b.{0,160}\\bevaporator\\b"
-        r".{0,320}\\bcompressor\\b.{0,220}\\bhigh pressure at its outlet\\b",
+        r"\bcondenser\b.{0,260}\bthrottled down to a lower pressure\b"
+        r".{0,300}\babsorbs? heat\b.{0,160}\bevaporator\b"
+        r".{0,320}\bcompressor\b.{0,220}\bhigh pressure at its outlet\b",
         text,
     )
     numbered = re.search(
