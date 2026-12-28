@@ -28,11 +28,22 @@ def extract(request, passage):
         from .component_operations import (
             extract_component_operations,
             extract_cycle_sequence,
+            extract_page_component_evidence,
         )
-        return (
+        page_passages = (
+            [
+                part.strip()
+                for part in re.split(r"(?<=[.!?])\s+|\n+", passage)
+                if part.strip()
+            ]
+            if isinstance(passage, str)
+            else []
+        )
+        return list(dict.fromkeys(
             extract_component_operations(request, passage)
+            + extract_page_component_evidence(request, page_passages)
             + extract_cycle_sequence(request, passage)
-        )
+        ))
 
     from .method_semantics import extract_method
     from .sequential_operations import extract_sequence
