@@ -171,10 +171,10 @@ def extract_component_operations(request, passage):
                 sentence,
             )
             nominal = re.search(
-                r"\bthrottling\b.{0,100}\b(?:in|through|by) (?:the )?" + alias + r"\b",
+                r"\bthrottling\b.{0,100}\b(?:in|through|by) (?:the |a |an )?" + alias + r"\b",
                 sentence,
             ) or re.search(
-                r"\bpressure reducing\b.{0,100}\b(?:metering )?capillary tube\b",
+                r"\bpressure[- ]reducing\b.{0,100}\b(?:metering )?capillary tube\b",
                 sentence,
             )
             if active or passive or throttled or nominal:
@@ -197,7 +197,7 @@ def extract_component_operations(request, passage):
                 sentence,
             )
             nominal = re.search(
-                r"\bheat absorption\b.{0,100}\b(?:in|by) (?:the )?evaporator\b",
+                r"\bheat absorption\b.{0,100}\b(?:in|by) (?:the |a |an )?evaporator\b",
                 sentence,
             )
             if active or passive or nominal:
