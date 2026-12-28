@@ -91,6 +91,26 @@ class HvacComponentEvidenceTests(unittest.TestCase):
             [],
         )
 
+    def test_cycle_sequence_can_be_read_across_source_sentences(self):
+        from eagle_teacher.causal_research import Collector
+
+        passages = [
+            "The low-pressure refrigerant vapor is compressed by the compressor.",
+            "The vapor is condensed and rejects heat in the condenser.",
+            "The liquid then passes through the expansion valve.",
+            "The refrigerant enters the evaporator, absorbs heat, and vaporizes.",
+            "The cycle then repeats.",
+        ]
+        collector = Collector(self.request, DAY)
+        collector.page(EPA, "US EPA", passages)
+        self.assertIn(
+            (
+                "component_sequence",
+                "compressor>condenser>expansion valve>evaporator>compressor",
+            ),
+            collector.rows,
+        )
+
     def test_approved_pdf_sources_pass_the_same_document_policy(self):
         self.assertEqual(pdf_group(EPA), "US EPA")
         self.assertEqual(document_group(EPA), "US EPA")
