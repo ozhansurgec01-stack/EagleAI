@@ -22,12 +22,14 @@ PURDUE = (
 )
 
 PAGE_A = [
-    "The evaporator coil contains liquid refrigerant that boils off at low "
-    "temperature under low pressure as it absorbs heat from the refrigerated space.",
-    "The compressor increases the pressure and temperature of the refrigerant gas.",
-    "The condenser coil liquefies the refrigerant by rejecting heat from the hot, "
-    "high-pressure refrigerant gas to a cooling medium.",
-    "The expansion valve reduces the pressure of the liquid refrigerant.",
+    "The compressor receives low-pressure refrigerant vapor and compresses it "
+    "adiabatically and reversibly.",
+    "The high-pressure, superheated vapor enters the condenser and condenses at "
+    "constant pressure to a liquid. A heat-transfer fluid flows through the "
+    "condenser, to which heat is rejected.",
+    "Irreversible and adiabatic expansion takes place in the expansion device.",
+    "The resulting low-pressure refrigerant absorbs heat in the evaporator at "
+    "constant pressure to complete the cycle.",
 ]
 
 PAGE_B = [
@@ -35,17 +37,6 @@ PAGE_B = [
     "2-3: Constant-pressure heat rejection in a condenser.",
     "3-4: Throttling in an expansion device.",
     "4-1: Constant-pressure heat absorption in evaporator.",
-]
-
-PAGE_C = [
-    "The refrigerant vapor is moved by the compressor to the condenser where it "
-    "is de-superheated and condensed by heat transfer to a circulating coolant.",
-    "The liquefied refrigerant then moves through an expansion device where the "
-    "pressure is reduced and the liquid partially flashes into vapor.",
-    "The two-phase mixture then flows through the evaporator, where it is fully "
-    "evaporated while absorbing heat from the fluid to be cooled.",
-    "The low-pressure refrigerant vapor leaving the evaporator is drawn to the "
-    "compressor and the cycle is repeated.",
 ]
 
 
@@ -57,13 +48,13 @@ class HvacComponentEvidenceTests(unittest.TestCase):
 
     def test_active_and_passive_component_statements_are_extracted(self):
         cases = (
-            (PAGE_A[1], "compressor|compression"),
+            (PAGE_A[0], "compressor|compression"),
             (PAGE_B[0], "compressor|compression"),
-            (PAGE_A[2], "condenser|heat_rejection"),
+            (PAGE_A[1], "condenser|heat_rejection"),
             (PAGE_B[1], "condenser|heat_rejection"),
-            (PAGE_A[3], "expansion valve|pressure_reduction"),
+            (PAGE_A[2], "expansion valve|pressure_reduction"),
             (PAGE_B[2], "expansion valve|pressure_reduction"),
-            (PAGE_A[0], "evaporator|heat_absorption"),
+            (PAGE_A[3], "evaporator|heat_absorption"),
             (PAGE_B[3], "evaporator|heat_absorption"),
         )
         for passage, expected in cases:
@@ -90,7 +81,7 @@ class HvacComponentEvidenceTests(unittest.TestCase):
                 "compressor>condenser>expansion valve>evaporator>compressor",
                 True,
             ),
-            extract(self.request, " ".join(PAGE_C)),
+            extract(self.request, " ".join(PAGE_A)),
         )
         self.assertIn(
             (
@@ -187,10 +178,10 @@ class HvacComponentEvidenceTests(unittest.TestCase):
         )
 
     def test_two_publishers_must_support_all_four_roles_and_cycle_order(self):
-        pages = {NEPIS: PAGE_A, PURDUE: PAGE_B, EPA_SEQUENCE: PAGE_C}
+        pages = {EPA_SEQUENCE: PAGE_A, PURDUE: PAGE_B}
 
         def search(_query, _locale):
-            return [{"url": NEPIS}, {"url": PURDUE}, {"url": EPA_SEQUENCE}]
+            return [{"url": EPA_SEQUENCE}, {"url": PURDUE}]
 
         def fetch(url):
             return "".join("<p>" + item + "</p>" for item in pages[url])
