@@ -30,6 +30,12 @@ PUBLISHER_DOMAINS = {
         "www.nist.gov": "NIST",
         "www.iea.org": "International Energy Agency",
         "www.imeche.org": "IMechE",
+        "www.ashrae.org": "ASHRAE",
+        "www.energystar.gov": "ENERGY STAR",
+        "www.epa.gov": "US EPA",
+        "www.nrel.gov": "NREL",
+        "megep.meb.gov.tr": "MEB",
+        "meslek.meb.gov.tr": "MEB",
     },
     "physics": {
         "home.cern": "CERN",

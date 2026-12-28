@@ -18,13 +18,11 @@ def assess_passage(subject, passage):
     if not topic or not text:
         return "insufficient"
 
-    if not re.search(
-        r"\b" + re.escape(topic) + r"\b", text
-    ):
+    subject_pattern = r"\b" + re.escape(topic) + r"(?:s|lar|ler)?\b"
+    if not re.search(subject_pattern, text):
         return "off_topic"
 
-    # The requested object must be the subject of
-    # an explanatory relation, not merely a tool.
+    # English explanatory relations.
     pattern = (
         r"\b" + re.escape(topic)
         + r"(?:s)?\s+"
@@ -37,8 +35,21 @@ def assess_passage(subject, passage):
         + r"is a system that|"
         + r"is based on)\b"
     )
-
     if re.search(pattern, text):
+        return "direct_explanation_candidate"
+
+    # Turkish mechanism statements: a named operating cycle/principle,
+    # or an explicit -arak/-erek action followed by çalışır/işler.
+    turkish_patterns = (
+        subject_pattern + r"[, ]+"
+        + r"(?:[a-z]+\s+){0,12}"
+        + r"(?:prensibi|cevrimi|yontemi|mekanizmasi)"
+        + r"(?:yle|yla|ile)\s+(?:calisir|isler|gerceklesir)\b",
+        subject_pattern + r"[, ]+"
+        + r"(?:[a-z]+\s+){0,12}[a-z]+(?:arak|erek)"
+        + r"\s+(?:calisir|isler)\b",
+    )
+    if any(re.search(candidate, text) for candidate in turkish_patterns):
         return "direct_explanation_candidate"
 
     return "topic_mention_only"

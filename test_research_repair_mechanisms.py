@@ -57,3 +57,15 @@ def test_instruction_variants(action):
         + action + "."
     )
     assert _extract_one(req, passage) == []
+
+
+
+def test_turkish_hvac_cycle_is_extracted_as_operation():
+    from eagle_teacher.causal_research import extract
+    from eagle_teacher.open_research import Request
+
+    request = Request("mechanism", "klima", label="Klima")
+    passage = "Klima, buhar sıkıştırmalı soğutma çevrimiyle çalışır."
+    assert extract(request, passage) == [
+        ("operation", "buhar sikistirmali sogutma cevrimiyle", True)
+    ]
