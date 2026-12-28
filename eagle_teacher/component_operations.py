@@ -125,6 +125,11 @@ def extract_page_component_evidence(request, passages):
             safe,
         )
         safe = re.sub(
+            r"\bfreezer compartment or a space to be refrigerated\b",
+            "refrigerated space",
+            safe,
+        )
+        safe = re.sub(
             r"\bcyclic device,? which\b", "cyclic device", safe
         )
         safe = re.sub(
@@ -207,6 +212,11 @@ def extract_component_operations(request, passage):
     certainty_text = re.sub(
         r"\btwo-phase mixture or a liquid\b",
         "two-phase mixture/liquid",
+        certainty_text,
+    )
+    certainty_text = re.sub(
+        r"\bfreezer compartment or a space to be refrigerated\b",
+        "refrigerated space",
         certainty_text,
     )
     certainty_text = re.sub(
@@ -424,6 +434,11 @@ def extract_cycle_sequence(request, passage):
         candidate = re.sub(
             r"\btwo-phase mixture or a liquid\b",
             "two-phase mixture/liquid",
+            candidate,
+        )
+        candidate = re.sub(
+            r"\bfreezer compartment or a space to be refrigerated\b",
+            "refrigerated space",
             candidate,
         )
         candidate = re.sub(
