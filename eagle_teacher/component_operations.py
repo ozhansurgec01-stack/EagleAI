@@ -87,10 +87,21 @@ def extract_component_operations(request, passage):
     certainty_text = re.sub(
         r"\bcan repeat (?:the )?cycle\b", "repeat the cycle", sentence
     )
+    certainty_text = re.sub(r"\bis often called\b", "is called", certainty_text)
     safe_sentence = re.sub(
         r"\bvalve that reduces (?:its )?pressure\b",
         "valve reduces pressure",
         certainty_text,
+    )
+    safe_sentence = re.sub(
+        r"\bsurroundings which we intend to cool\b",
+        "surroundings to be cooled",
+        safe_sentence,
+    )
+    safe_sentence = re.sub(
+        r"\bcompressor that will achieve high pressure at its outlet\b",
+        "compressor achieves high pressure at its outlet",
+        safe_sentence,
     )
     if (
         r.BAD.search(sentence)
@@ -118,6 +129,9 @@ def extract_component_operations(request, passage):
             nominal = re.search(
                 r"\bcompression\b.{0,100}\b(?:in|by) (?:the |a |an )?compressor\b",
                 sentence,
+            ) or re.search(
+                r"\bcompressor\b.{0,180}\b(?:achieves?|will achieve)\b.{0,80}\bhigh pressure\b",
+                sentence,
             )
             if active or passive or nominal:
                 role = "compression"
@@ -136,6 +150,9 @@ def extract_component_operations(request, passage):
             ) or re.search(
                 r"\b(?:the )?condenser\b.{0,180}\bheat\b.{0,60}\b"
                 r"(?:is|are)? ?(?:rejected|released|dissipated)\b",
+                sentence,
+            ) or re.search(
+                r"\breject(?:s|ing|ed)\b.{0,100}\bheat\b.{0,100}\b(?:in|by) (?:the )?condenser\b",
                 sentence,
             )
             passive = re.search(
@@ -183,6 +200,9 @@ def extract_component_operations(request, passage):
                 r"\b(?:liquid )?refrigerant\b.{0,120}\bthrottled\b"
                 r".{0,100}\b(?:through|by) (?:the )?" + alias + r"\b",
                 sentence,
+            ) or re.search(
+                r"\bthrottled down to a lower pressure\b",
+                sentence,
             )
             valve_reduction = None
             if getattr(request, "discovery_topic", "") == "vapor compression refrigeration cycle":
@@ -214,7 +234,7 @@ def extract_component_operations(request, passage):
                 r".{0,120}\b(?:in|by) (?:the )?evaporator\b",
                 sentence,
             ) or re.search(
-                r"\babsorbs? heat\b.{0,100}\b(?:in|by) (?:the |a |an )?evaporator\b",
+                r"\babsorbs? heat\b.{0,160}\bevaporator\b",
                 sentence,
             )
             vaporization = re.search(
