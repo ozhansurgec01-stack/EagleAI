@@ -372,6 +372,23 @@ def extract_cycle_sequence(request, passage):
             r"\bcan repeat (?:the )?cycle\b", "repeat the cycle", item
         )
         candidate = re.sub(r"\bis often called\b", "is called", candidate)
+        candidate = re.sub(r"\bthrough which\b", "where", candidate)
+        candidate = re.sub(
+            r"\bwhich is used to (increase|reduce)\b", r"\1", candidate
+        )
+        candidate = re.sub(
+            r"\beither to air or to surrounding water\b",
+            "to an external medium",
+            candidate,
+        )
+        candidate = re.sub(
+            r"\bcyclic device,? which\b", "cyclic device", candidate
+        )
+        candidate = re.sub(
+            r"\bthrottling valve, which causes\b",
+            "throttling valve causes",
+            candidate,
+        )
         candidate = re.sub(
             r"\bsurroundings which we intend to cool\b",
             "surroundings to be cooled",
@@ -386,7 +403,8 @@ def extract_cycle_sequence(request, passage):
             r"\b(?:compressor|condenser|evaporator|expansion valve|"
             r"expansion device|throttle|throttl\w*|expansion|evaporat\w*|"
             r"condens\w*|heat absorbed|absorbs? heat|compressed|compression|"
-            r"high pressure)\b",
+            r"high pressure|cyclic device|four pieces of equipment|"
+            r"four main devices)\b",
             candidate,
         ):
             continue
@@ -438,6 +456,21 @@ def extract_cycle_sequence(request, passage):
         r".{0,320}\bcompressor\b.{0,220}\bhigh pressure at its outlet\b",
         text,
     )
+    cyclic_list = re.search(
+        r"\bcyclic device\b.{0,420}\b(?:four pieces of equipment|four main devices)\b"
+        r".{0,320}\bevaporator\b.{0,240}\bcompressor\b"
+        r".{0,240}\bcondenser\b.{0,240}\bexpansion valve\b",
+        text,
+    )
+    part_sequence = re.search(
+        r"\bpart 1\b.{0,260}\bcompression\b.{0,240}\bcompressor\b"
+        r".{0,700}\bpart 2\b.{0,260}\bcondensation\b.{0,240}\bcondenser\b"
+        r".{0,700}\bpart 3\b.{0,260}\b(?:throttling|expansion valve)\b"
+        r".{0,260}\b(?:throttling valve|expansion valve)\b"
+        r".{0,700}\bpart 4\b.{0,260}\bevaporation\b.{0,240}\bevaporator\b"
+        r".{0,400}\bcompressor again\b",
+        text,
+    )
     numbered = re.search(
         r"\b1-2\b.{0,100}\bcompression\b.{0,80}\bcompressor\b"
         r".{0,160}\b2-3\b.{0,100}\bheat rejection\b.{0,80}\bcondenser\b"
@@ -445,7 +478,7 @@ def extract_cycle_sequence(request, passage):
         r".{0,160}\b4-1\b.{0,100}\bheat absorption\b.{0,80}\bevaporator\b",
         text,
     )
-    if arrow or narrative or evaporator_start or evaporation_start or condenser_start or numbered:
+    if arrow or narrative or evaporator_start or evaporation_start or condenser_start or cyclic_list or part_sequence or numbered:
         return [(
             "component_sequence",
             "compressor>condenser>expansion valve>evaporator>compressor",
