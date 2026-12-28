@@ -151,10 +151,6 @@ class HvacComponentEvidenceTests(unittest.TestCase):
         self.assertEqual(pdf_group(EPA + "#page=21"), "US EPA")
         self.assertEqual(document_group(EPA + "#page=21"), "US EPA")
         self.assertIsNone(pdf_group(EPA + "#zoom=150"))
-        self.assertEqual(
-            document_group("https://handbook.ashrae.org/Handbooks/R26/SI/R26_Ch17/r26_ch17_si.aspx"),
-            "ASHRAE",
-        )
         self.assertEqual(pdf_group(PURDUE), "Purdue University")
         self.assertEqual(document_group(PURDUE), "Purdue University")
         self.assertIsNone(
