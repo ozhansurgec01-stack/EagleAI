@@ -20,6 +20,27 @@ HVAC_QUESTIONS = (
 
 
 class HvacNaturalQuestionTests(unittest.TestCase):
+    def test_curated_source_seeds_are_narrowly_scoped_and_contain_only_urls(self):
+        request = open_research.parse_natural_research(HVAC_QUESTIONS[1])
+        self.assertEqual(
+            open_research.component_source_seeds(request),
+            (
+                "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P100V15I.TXT",
+                "https://engineering.purdue.edu/CFDLAB/class/me200/filesFall2010/"
+                "me200_notes_f10_week13.pdf#page=8",
+            ),
+        )
+        generic = type(
+            "GenericRequest",
+            (),
+            {
+                "kind": "mechanism",
+                "components": (),
+                "discovery_topic": "pump mechanism",
+            },
+        )()
+        self.assertEqual(open_research.component_source_seeds(generic), ())
+
     def test_singular_and_plural_component_questions_become_mechanism_requests(self):
         for question in HVAC_QUESTIONS:
             with self.subTest(question=question):
