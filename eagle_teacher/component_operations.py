@@ -115,6 +115,16 @@ def extract_page_component_evidence(request, passages):
             safe,
         )
         safe = re.sub(
+            r"\bsaturated or superheated vapou?r\b",
+            "saturated/superheated vapour",
+            safe,
+        )
+        safe = re.sub(
+            r"\btwo-phase mixture or a liquid\b",
+            "two-phase mixture/liquid",
+            safe,
+        )
+        safe = re.sub(
             r"\bcyclic device,? which\b", "cyclic device", safe
         )
         safe = re.sub(
@@ -187,6 +197,16 @@ def extract_component_operations(request, passage):
     certainty_text = re.sub(
         r"\beither to air or to surrounding water\b",
         "to an external medium",
+        certainty_text,
+    )
+    certainty_text = re.sub(
+        r"\bsaturated or superheated vapou?r\b",
+        "saturated/superheated vapour",
+        certainty_text,
+    )
+    certainty_text = re.sub(
+        r"\btwo-phase mixture or a liquid\b",
+        "two-phase mixture/liquid",
         certainty_text,
     )
     certainty_text = re.sub(
@@ -394,6 +414,16 @@ def extract_cycle_sequence(request, passage):
         candidate = re.sub(
             r"\beither to air or to surrounding water\b",
             "to an external medium",
+            candidate,
+        )
+        candidate = re.sub(
+            r"\bsaturated or superheated vapou?r\b",
+            "saturated/superheated vapour",
+            candidate,
+        )
+        candidate = re.sub(
+            r"\btwo-phase mixture or a liquid\b",
+            "two-phase mixture/liquid",
             candidate,
         )
         candidate = re.sub(
