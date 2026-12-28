@@ -29,10 +29,21 @@ class HvacNaturalQuestionTests(unittest.TestCase):
                 self.assertEqual(request.kind, "mechanism")
                 self.assertEqual(request.subject, "klima")
                 self.assertEqual(request.alternate_label, "air conditioner")
+                self.assertEqual(
+                    request.discovery_topic,
+                    "vapor compression refrigeration cycle",
+                )
+                self.assertEqual(
+                    {name for name, _ in request.components},
+                    {"compressor", "condenser", "expansion valve", "evaporator"},
+                )
 
                 queries = open_research.plan(request)
-                self.assertEqual(queries[0], ("klima nasıl çalışır", "tr-TR"))
-                self.assertEqual(queries[1], ("air conditioner how it works", "en-US"))
+                self.assertEqual(len(queries), 3)
+                self.assertEqual(queries[0][1], "tr-TR")
+                self.assertIn("genleşme vanası", queries[0][0])
+                self.assertIn("compressor condenser expansion valve evaporator", queries[1][0])
+                self.assertIn("expansion device", queries[2][0])
 
     def test_component_adapter_does_not_capture_unrelated_subjects(self):
         question = (
