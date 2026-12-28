@@ -1,6 +1,7 @@
 """Unified research document policy and reading."""
 
 from html import escape
+import re
 
 from .pdf_provider import pdf_group
 from .pdf_download import download_pdf
@@ -42,10 +43,16 @@ def read_document(url, *, timeout, diagnostic=None):
 
     # Preserve line boundaries and escape document markup.
     # PDF text is evidence data, never executable HTML.
-    paragraphs = [
-        "<p>" + escape(line.strip()) + "</p>"
-        for line in text.splitlines()
-        if line.strip()
-    ]
+    # pypdf often wraps one sentence across several visual lines.
+    # Rejoin lines within each page, while preserving the blank-line page
+    # separators inserted by pdf_reader.
+    paragraphs = []
+    for page_text in re.split(r"\\n\\s*\\n+", text):
+        paragraph = " ".join(
+            line.strip() for line in page_text.splitlines()
+            if line.strip()
+        )
+        if paragraph:
+            paragraphs.append("<p>" + escape(paragraph) + "</p>")
 
     return "<article>" + "".join(paragraphs) + "</article>"
