@@ -175,7 +175,7 @@ def _review(result,records,request,as_of,topic,causal,key):
         body=body[len(prefix):]
         parts=body.split('\n')
         expected_note=('Dört bileşenin görevleri ve çevrim sırası iki ayrı yayıncının metinlerinde destekleniyor.'
-                       if request.components and verified else
+                       if getattr(request, 'components', ()) and verified else
                        'Bu ifadeler ayrı ayrı iki yayıncıda uyuşuyor; tek veya kesin neden oldukları kanıtlanmış değildir.' if verified else
                        'Tek yayıncıya dayanan ifadeler bağımsız doğrulanmadı; bunlar kesin veya tek neden olarak sunulmuyor.')
         if request.kind in ('possibility','conditional'):
