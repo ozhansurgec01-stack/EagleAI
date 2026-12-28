@@ -174,6 +174,9 @@ def extract_component_operations(request, passage):
                 r"\bthrottling\b.{0,100}\b(?:in|through|by) (?:the |a |an )?" + alias + r"\b",
                 sentence,
             ) or re.search(
+                r"\bexpansion\b.{0,100}\b(?:in|through) (?:the |a |an )?" + alias + r"\b",
+                sentence,
+            ) or re.search(
                 r"\bpressure[- ]reducing\b.{0,100}\b(?:metering )?capillary tube\b",
                 sentence,
             )
@@ -189,6 +192,9 @@ def extract_component_operations(request, passage):
             passive = re.search(
                 r"\bheat\b.{0,90}\b(?:is|are) absorbed\b"
                 r".{0,120}\b(?:in|by) (?:the )?evaporator\b",
+                sentence,
+            ) or re.search(
+                r"\babsorbs? heat\b.{0,100}\b(?:in|by) (?:the |a |an )?evaporator\b",
                 sentence,
             )
             vaporization = re.search(
@@ -240,7 +246,7 @@ def extract_cycle_sequence(request, passage):
         r"(?:expansion valve|expansion device|throttle valve|capillary tube)\b"
         r".{0,260}\bevaporator\b.{0,220}\b"
         r"(?:returns? to (?:the )?compressor|flows? back to (?:the )?compressor|"
-        r"cycle then repeats|cycle is repeated|is again withdrawn by (?:the )?compressor|"
+        r"cycle then repeats|cycle is repeated|complete the cycle|is again withdrawn by (?:the )?compressor|"
         r"again withdrawn by (?:the )?compressor)\b",
         text,
     )
