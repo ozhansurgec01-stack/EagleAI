@@ -1,42 +1,24 @@
 """Unified research document policy and reading."""
 
 from html import escape
-import re
-from urllib.parse import urlsplit
 
 from .pdf_provider import pdf_group
 from .pdf_download import download_pdf
 
 
 def document_group(url):
-    from .open_research import group_for, PUBLISHERS
-
-    # EPA NEPIS serves public plain-text reports through one exact CGI
-    # endpoint. Permit only its single Dockey parameter; generic query URLs
-    # remain rejected by group_for.
-    try:
-        parsed = urlsplit(url)
-        if (
-            parsed.scheme == "https"
-            and parsed.netloc == parsed.hostname == "nepis.epa.gov"
-            and parsed.path == "/Exe/ZyPURL.cgi"
-            and not parsed.fragment
-            and re.fullmatch(r"Dockey=[A-Za-z0-9]+\.TXT", parsed.query, re.I)
-        ):
-            return PUBLISHERS.get("nepis.epa.gov")
-    except (TypeError, ValueError):
-        return None
-
+    from .open_research import group_for
     return group_for(url) or pdf_group(url)
 
 
 def read_document(url, *, timeout, diagnostic=None):
     from .provider import fetch_html
+    from .open_research import group_for
 
     if not pdf_group(url):
         return fetch_html(
             url,
-            group_for=document_group,
+            group_for=group_for,
             diagnostic=diagnostic
         )
 
