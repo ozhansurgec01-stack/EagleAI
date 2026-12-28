@@ -62,6 +62,16 @@ def extract_method(request, passage):
 
     subject = re.escape(request.subject)
 
+    turkish_method = re.fullmatch(
+        r"(?:an? |the )?" + subject + r"(?:lar|ler)?[, ]+"
+        + r"([a-z]+(?: [a-z]+){0,18}"
+        + r"(?:prensibi|cevrimi|yontemi|mekanizmasi)(?:yle|yla|ile)) "
+        + r"(?:calisir|isler)",
+        s
+    )
+    if turkish_method:
+        return [("operation", turkish_method[1], True)]
+
     match = re.fullmatch(
         r"(?:an? |the )?" + subject
         + r" (?:uses|use|employs|employ) "
