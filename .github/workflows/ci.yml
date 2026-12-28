@@ -484,7 +484,10 @@ jobs:
           python -u - <<'PY'
           import json
           from datetime import datetime, timezone
+          import re
           from eagle_teacher import open_research
+          from eagle_teacher.document_provider import read_document
+          from eagle_teacher.provider import passages
 
           question = (
               "Bir klima soğutma çevrimini nasıl gerçekleştirir? "
@@ -493,6 +496,31 @@ jobs:
           )
           request = open_research.parse_natural_research(question)
           assert request is not None and request.components, request
+
+          # Verify what the production reader actually extracts from each
+          # approved seed before relying on search snippets or candidate URLs.
+          for source_url in open_research.component_source_seeds(request):
+              diagnostic = {}
+              document = read_document(
+                  source_url, timeout=12, diagnostic=diagnostic
+              )
+              extracted = passages(document)
+              relevant = [
+                  passage for passage in extracted
+                  if re.search(
+                      r"compressor|condenser|expansion valve|evaporator|"
+                      r"cyclic device|part [1-4]|throttling",
+                      passage,
+                      re.I,
+                  )
+              ]
+              print("HVAC_SOURCE_READ=" + json.dumps({
+                  "url": source_url,
+                  "diagnostic": diagnostic,
+                  "document_chars": len(document),
+                  "passage_count": len(extracted),
+                  "relevant_passages": relevant[:40],
+              }, ensure_ascii=False))
 
           result = open_research.run(
               request,
