@@ -195,7 +195,8 @@ def plan(request):
             return [
                 ('klima buhar sıkıştırmalı soğutma çevrimi kompresör kondenser genleşme vanası evaporatör','tr-TR'),
                 ('vapor compression refrigeration cycle compressor condenser expansion valve evaporator','en-US'),
-                ('vapor compression refrigeration cycle compressor condenser expansion device evaporator engineering textbook','en-US'),
+                ('site:nepis.epa.gov refrigeration cycle compressor condenser expansion valve evaporator','en-US'),
+                ('site:engineering.purdue.edu vapor compression refrigeration cycle compressor condenser expansion device evaporator','en-US'),
             ]
         return [(f'{s} nasıl çalışır','tr-TR'),(f'{english_subject} how it works','en-US')]
     return [(f'{s} nedir','tr-TR'),(f'{english_subject} overview history','en-US')]
@@ -281,6 +282,8 @@ def existing_search(query,locale):
     hvac_cycle = (
         "vapor compression refrigeration cycle" in normalized
         or "buhar sikistirmali sogutma cevrimi" in normalized
+        or "site:nepis.epa.gov" in normalized
+        or "site:engineering.purdue.edu" in normalized
     )
     # PDF discovery is enabled for this explicit HVAC component route only;
     # unrelated research retains its existing HTML candidate policy.
