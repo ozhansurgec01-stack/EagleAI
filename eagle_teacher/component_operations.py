@@ -117,7 +117,7 @@ def extract_component_operations(request, passage):
         elif component == "condenser":
             active = re.search(
                 r"\b(?:the )?condenser\b.{0,140}\b"
-                r"(?:rejects?|releases?|dissipates?|removes?)\b.{0,70}\bheat\b",
+                r"(?:reject(?:s|ed|ing)?|releas(?:es|ed|ing)|dissipat(?:es|ed|ing)|removes?)\b.{0,70}\bheat\b",
                 sentence,
             ) or re.search(
                 r"\b(?:the )?condenser\b.{0,180}\bheat\b.{0,60}\b"
@@ -183,7 +183,7 @@ def extract_component_operations(request, passage):
         elif component == "evaporator":
             active = re.search(
                 r"\b(?:the )?evaporator\b.{0,140}\b"
-                r"(?:absorbs?|removes?|takes in)\b.{0,70}\bheat\b",
+                r"(?:absorbs?|absorbing|removes?|takes in)\b.{0,70}\bheat\b",
                 sentence,
             )
             passive = re.search(
@@ -240,11 +240,18 @@ def extract_cycle_sequence(request, passage):
         r"(?:expansion valve|expansion device|throttle valve|capillary tube)\b"
         r".{0,260}\bevaporator\b.{0,220}\b"
         r"(?:returns? to (?:the )?compressor|flows? back to (?:the )?compressor|"
-        r"cycle then repeats|is again withdrawn by (?:the )?compressor|"
+        r"cycle then repeats|cycle is repeated|is again withdrawn by (?:the )?compressor|"
         r"again withdrawn by (?:the )?compressor)\b",
         text,
     )
-    if arrow or narrative:
+    numbered = re.search(
+        r"\b1-2\b.{0,100}\bcompression\b.{0,80}\bcompressor\b"
+        r".{0,160}\b2-3\b.{0,100}\bheat rejection\b.{0,80}\bcondenser\b"
+        r".{0,160}\b3-4\b.{0,100}\bthrottling\b.{0,100}\bexpansion (?:valve|device)\b"
+        r".{0,160}\b4-1\b.{0,100}\bheat absorption\b.{0,80}\bevaporator\b",
+        text,
+    )
+    if arrow or narrative or numbered:
         return [(
             "component_sequence",
             "compressor>condenser>expansion valve>evaporator>compressor",
