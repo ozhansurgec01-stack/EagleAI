@@ -25,8 +25,8 @@ PAGE_A = [
     "The compressor receives low-pressure refrigerant vapor and compresses it "
     "adiabatically and reversibly.",
     "The high-pressure, superheated vapor enters the condenser and condenses at "
-    "constant pressure to a liquid. A heat-transfer fluid flows through the "
-    "condenser, to which heat is rejected.",
+    "constant pressure to a liquid. The condenser receives superheated vapor "
+    "from the compressor, removes the superheat, and then liquefies the refrigerant.",
     "Irreversible and adiabatic expansion takes place in the expansion device.",
     "The resulting low-pressure refrigerant absorbs heat in the evaporator at "
     "constant pressure to complete the cycle.",
