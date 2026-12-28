@@ -1342,7 +1342,7 @@ def parse_natural_research(message):
                 components=(
                     ("compressor", ("compressor",)),
                     ("condenser", ("condenser",)),
-                    ("expansion valve", ("expansion valve", "expansion device", "throttle valve")),
+                    ("expansion valve", ("expansion valve", "expansion device", "throttle valve", "metering capillary tube", "capillary tube")),
                     ("evaporator", ("evaporator",)),
                 ),
             )
