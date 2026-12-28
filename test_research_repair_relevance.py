@@ -68,3 +68,42 @@ def test_not_verified():
 
     assert len(result["direct"]) == 1
     assert result["verified"] is False
+
+
+
+@pytest.mark.parametrize("topic,text", [
+    ("klima", "Klima, buhar sıkıştırmalı soğutma çevrimiyle çalışır."),
+    ("klima", "Klima, ısıyı iç ortamdan dış ortama taşıyarak çalışır."),
+])
+def test_turkish_mechanism_is_direct_explanation(topic, text):
+    assert assess_passage(topic, text) == "direct_explanation_candidate"
+
+
+@pytest.mark.parametrize("topic,text", [
+    ("klima", "Simulation reveals that air-conditioner user demands exhibit distinct seasonal nonlinear fluctuations."),
+    ("klima", "Klima kullanıcı talepleri mevsimsel dalgalanma gösterir."),
+    ("klima", "Klimanın icadı ve tarihçesi bu yazıda anlatılıyor."),
+])
+def test_climate_usage_or_history_is_not_mechanism(topic, text):
+    assert assess_passage(topic, text) != "direct_explanation_candidate"
+
+
+def test_open_research_mechanism_rejects_topic_only_pages():
+    from eagle_teacher.open_research import Request, relevant
+
+    request = Request(
+        "mechanism", "klima",
+        label="Klima", alternate_label="air conditioner"
+    )
+    assert not relevant(
+        request,
+        "Simulation reveals that air-conditioner user demands exhibit distinct seasonal nonlinear fluctuations."
+    )
+    assert not relevant(
+        request,
+        "Klima kullanıcı talepleri mevsimsel dalgalanma gösterir."
+    )
+    assert relevant(
+        request,
+        "Klima, buhar sıkıştırmalı soğutma çevrimiyle çalışır."
+    )

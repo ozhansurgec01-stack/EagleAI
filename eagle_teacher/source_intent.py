@@ -17,7 +17,9 @@ PROFILES = {
         (
             "market share", "shipments", "sales",
             "market forecast", "price comparison",
-            "company history", "market size"
+            "company history", "market size",
+            "invention", "invention history",
+            "invented", "icadi", "icat tarihi"
         )
     ),
     "why": (

@@ -262,7 +262,7 @@ def render_line(request, relation, value, status, row, source_ids):
         # Only reconstruct a Turkish verb form that the source itself uses.
         # A noun ending in -arak alone is not enough to infer a gerund.
         method=re.search(r'(?<![a-z])'+re.escape(value)+r' (?:(sayesinde|yoluyla) )?(?:calisir|isler)(?=,| |$)',passage)
-        if method and (method[1] or value.endswith(('arak','erek'))):
+        if method and (method[1] or value.endswith(('arak','erek','yle','yla','ile'))):
             connector=' '+method[1] if method[1] else ''
             line=prefix+(request.label or request.subject)+', '+parts[0]+connector+' çalışır.'
         else:
