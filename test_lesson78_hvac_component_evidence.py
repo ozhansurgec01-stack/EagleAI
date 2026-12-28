@@ -57,13 +57,13 @@ class HvacComponentEvidenceTests(unittest.TestCase):
 
     def test_active_and_passive_component_statements_are_extracted(self):
         cases = (
-            (PAGE_A[0], "compressor|compression"),
+            (PAGE_A[1], "compressor|compression"),
             (PAGE_B[0], "compressor|compression"),
-            (PAGE_A[1], "condenser|heat_rejection"),
+            (PAGE_A[2], "condenser|heat_rejection"),
             (PAGE_B[1], "condenser|heat_rejection"),
-            (PAGE_A[2], "expansion valve|pressure_reduction"),
+            (PAGE_A[3], "expansion valve|pressure_reduction"),
             (PAGE_B[2], "expansion valve|pressure_reduction"),
-            (PAGE_A[3], "evaporator|heat_absorption"),
+            (PAGE_A[0], "evaporator|heat_absorption"),
             (PAGE_B[3], "evaporator|heat_absorption"),
         )
         for passage, expected in cases:
@@ -90,7 +90,7 @@ class HvacComponentEvidenceTests(unittest.TestCase):
                 "compressor>condenser>expansion valve>evaporator>compressor",
                 True,
             ),
-            extract(self.request, PAGE_A[-1]),
+            extract(self.request, " ".join(PAGE_C)),
         )
         self.assertEqual(
             extract(
