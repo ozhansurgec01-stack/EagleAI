@@ -17,7 +17,6 @@ PUBLISHER_DOMAINS = {
         "climate.copernicus.eu": "Copernicus",
         "www.climate.gov": "NOAA",
         "www.usgs.gov": "USGS",
-        "nepis.epa.gov": "US EPA",
         "www.epa.gov": "US EPA",
     },
     "engineering": {
@@ -41,6 +40,7 @@ PUBLISHER_DOMAINS = {
         "engineering.purdue.edu": "Purdue University",
         "www.purdue.edu": "Purdue University",
         "archive.nptel.ac.in": "NPTEL",
+        "energyeducation.ca": "Energy Education",
     },
     "physics": {
         "home.cern": "CERN",
