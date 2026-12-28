@@ -277,9 +277,15 @@ def group_for(url):
 
 def existing_search(query,locale):
     from eagle_derin_arastirma import search_web
-    # PDF is an approved document type too; apply the same publisher policy
-    # used by the reader instead of silently dropping every PDF result.
-    return search_web(query,[],limit=24,locale_override=locale,url_policy=document_group)
+    normalized = _clean(query)
+    hvac_cycle = (
+        "vapor compression refrigeration cycle" in normalized
+        or "buhar sikistirmali sogutma cevrimi" in normalized
+    )
+    # PDF discovery is enabled for this explicit HVAC component route only;
+    # unrelated research retains its existing HTML candidate policy.
+    policy = document_group if hvac_cycle else group_for
+    return search_web(query,[],limit=24,locale_override=locale,url_policy=policy)
 
 def _identity(s):
     # Compare Unicode-normalized evidence while preserving source URL.
