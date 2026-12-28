@@ -64,7 +64,7 @@ def extract_method(request, passage):
 
     turkish_method = re.fullmatch(
         r"(?:an? |the )?" + subject + r"(?:lar|ler)?[, ]+"
-        + r"([a-z]+(?: [a-z]+){0,18}"
+        + r"([a-z]+(?: [a-z]+){0,18} "
         + r"(?:prensibi|cevrimi|yontemi|mekanizmasi)(?:yle|yla|ile)) "
         + r"(?:calisir|isler)",
         s
