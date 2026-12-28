@@ -21,7 +21,7 @@ def document_group(url):
             and parsed.netloc == parsed.hostname == "nepis.epa.gov"
             and parsed.path == "/Exe/ZyPURL.cgi"
             and not parsed.fragment
-            and re.fullmatch(r"Dockey=[A-Za-z0-9]+\\.TXT", parsed.query, re.I)
+            and re.fullmatch(r"Dockey=[A-Za-z0-9]+\.TXT", parsed.query, re.I)
         ):
             return PUBLISHERS.get("nepis.epa.gov")
     except (TypeError, ValueError):
