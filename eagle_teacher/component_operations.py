@@ -70,11 +70,19 @@ def extract_page_component_evidence(request, passages):
     only when both appear in the same publisher document.
     """
     if (
-        getattr(request, "discovery_topic", "")
+        getattr(request, "kind", "") != "mechanism"
+        or not getattr(request, "components", ())
+        or getattr(request, "discovery_topic", "")
         != "vapor compression refrigeration cycle"
     ):
         return []
     items = [p for p in passages if isinstance(p, str)]
+    context = " ".join(items)
+    if not re.search(
+        r"\b(?:refrigerant|refrigeration|vapor compression|working fluid|coolant)\b",
+        context,
+    ):
+        return []
     safe_items = []
     for item in items:
         safe = re.sub(
