@@ -547,6 +547,7 @@ jobs:
                   for claim in result.get("research_causal_claims", [])
               ],
               "self_review": result.get("teacher_self_review"),
+              "attempt_report": result.get("teacher_open_research"),
               "answer": result.get("answer"),
           }
           print("LIVE_HVAC_EVIDENCE=" + json.dumps(summary, ensure_ascii=False))
