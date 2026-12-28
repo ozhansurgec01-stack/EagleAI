@@ -25,9 +25,10 @@ class HvacNaturalQuestionTests(unittest.TestCase):
         self.assertEqual(
             open_research.component_source_seeds(request),
             (
-                "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P100V15I.TXT",
-                "https://engineering.purdue.edu/CFDLAB/class/me200/filesFall2010/"
-                "me200_notes_f10_week13.pdf#page=8",
+                "https://archive.nptel.ac.in/content/storage2/courses/112106133/"
+                "Module_6/6_Simple_Vapor_Compression_RS.pdf#page=1",
+                "https://energyeducation.ca/encyclopedia/Air_conditioner",
+                "https://energyeducation.ca/encyclopedia/Heat_pump",
             ),
         )
         generic = type(
@@ -64,8 +65,8 @@ class HvacNaturalQuestionTests(unittest.TestCase):
                 self.assertEqual(queries[0][1], "tr-TR")
                 self.assertIn("genleşme vanası", queries[0][0])
                 self.assertIn("compressor condenser expansion valve evaporator", queries[1][0])
-                self.assertIn("site:nepis.epa.gov", queries[2][0])
-                self.assertIn("site:engineering.purdue.edu", queries[3][0])
+                self.assertIn("site:archive.nptel.ac.in", queries[2][0])
+                self.assertIn("site:energyeducation.ca", queries[3][0])
 
     def test_component_adapter_does_not_capture_unrelated_subjects(self):
         question = (
