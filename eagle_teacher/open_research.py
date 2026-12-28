@@ -105,6 +105,8 @@ class Request:
     related_label:str=''
     alternate_label:str=''
     focus:str=''
+    discovery_topic:str=''
+    components:tuple=()
 
 def lookup_requests(request):
     yield request
@@ -189,6 +191,12 @@ def plan(request):
     if request.kind=='why':
         return [(f'{s} {other} neden','tr-TR'),(f'{s} {other} açıklama','tr-TR')]
     if request.kind=='mechanism':
+        if request.components:
+            return [
+                ('klima buhar sıkıştırmalı soğutma çevrimi kompresör kondenser genleşme vanası evaporatör','tr-TR'),
+                ('vapor compression refrigeration cycle compressor condenser expansion valve evaporator','en-US'),
+                ('vapor compression refrigeration cycle compressor condenser expansion device evaporator engineering textbook','en-US'),
+            ]
         return [(f'{s} nasıl çalışır','tr-TR'),(f'{english_subject} how it works','en-US')]
     return [(f'{s} nedir','tr-TR'),(f'{english_subject} overview history','en-US')]
 
@@ -269,7 +277,9 @@ def group_for(url):
 
 def existing_search(query,locale):
     from eagle_derin_arastirma import search_web
-    return search_web(query,[],limit=24,locale_override=locale,url_policy=group_for)
+    # PDF is an approved document type too; apply the same publisher policy
+    # used by the reader instead of silently dropping every PDF result.
+    return search_web(query,[],limit=24,locale_override=locale,url_policy=document_group)
 
 def _identity(s):
     # Compare Unicode-normalized evidence while preserving source URL.
@@ -440,6 +450,14 @@ def _mentions(text,topic):
 
 def relevant(request,text):
     if request.kind == "mechanism":
+        if request.components:
+            if request.discovery_topic and _mentions(text,request.discovery_topic):
+                return True
+            return any(
+                _mentions(text,alias)
+                for _,aliases in request.components
+                for alias in aliases
+            )
         from .research_relevance import assess_passage
         return any(
             assess_passage(req.subject, text)
@@ -514,7 +532,7 @@ def reserve_host(request,used,preferred_hosts=(),*,specialist_mode=True):
     from .research_domains import classify_domains
     from .publisher_performance import rank_specialists
 
-    topic = request.alternate_label or request.label or request.subject
+    topic = request.discovery_topic or request.alternate_label or request.label or request.subject
 
     specialists = (
         rank_specialists(topic, existing=PUBLISHERS)
@@ -606,11 +624,12 @@ def linked_candidates(request,url,html):
     return sorted(ranked,key=ranked.get,reverse=True)[:2]
 
 def topic_path_score(request,url):
-    # Rank a subject's own entry ahead of tutorials about related material.
-    # A URL remains discovery metadata, never a fact.
+    # Rank the explicit technical discovery topic, not just the user's
+    # everyday label (e.g. "klima"). A URL remains metadata, never evidence.
+    topic=request.discovery_topic or request.subject
     last=urlsplit(url).path.rstrip('/').rsplit('/',1)[-1].split('.')[0]
     slug=' '.join(re.findall(r'[a-z0-9]+',_clean(last)))
-    return 2 if slug==request.subject else 1 if _mentions(slug,request.subject) else 0
+    return 2 if slug==topic else 1 if _mentions(slug,topic) else 0
 
 
 from .document_provider import document_group, read_document
@@ -673,7 +692,8 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
         ) if deadline-time.monotonic()>6 else []
     searcher=searcher or existing_search
     live_fetch=fetch is None
-    active_document_group = document_group if live_fetch else group_for
+    # Injected fetchers change transport only, never the approved document policy.
+    active_document_group = document_group
     deadline=time.monotonic()+budget;seen=set();groups=defaultdict(int);rows=[];queue=[]
     def capacity():return report['pages']<max_pages and time.monotonic()<deadline
     reserves=set();alias_attempted=False;linked_priority=set();metadata_scores={};reference_attempted=False
@@ -819,7 +839,8 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
             from .education_reader import fetch as education_fetch
 
             topic = (
-                getattr(request, "alternate_label", "")
+                getattr(request, "discovery_topic", "")
+                or getattr(request, "alternate_label", "")
                 or getattr(request, "label", "")
                 or getattr(request, "subject", "")
             )
@@ -1307,6 +1328,13 @@ def parse_natural_research(message):
                 subject="klima",
                 label="klima",
                 alternate_label="air conditioner",
+                discovery_topic="vapor compression refrigeration cycle",
+                components=(
+                    ("compressor", ("compressor",)),
+                    ("condenser", ("condenser",)),
+                    ("expansion valve", ("expansion valve", "expansion device", "throttle valve")),
+                    ("evaporator", ("evaporator",)),
+                ),
             )
 
     definition = re.fullmatch(
