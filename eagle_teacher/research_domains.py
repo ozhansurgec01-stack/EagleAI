@@ -72,6 +72,13 @@ DOMAINS["astronomy"] += (
     "gezegenler", "planetary rings"
 )
 
+DOMAINS["engineering"] += (
+    "klima", "klimalar", "air conditioner",
+    "air conditioning", "hvac", "refrigeration",
+    "sogutma", "heat pump", "evaporator",
+    "condenser", "refrigerant", "sogutucu akiskan"
+)
+
 def normalize(text):
     text = text.lower().replace("ı", "i")
     text = unicodedata.normalize("NFKD", text)
