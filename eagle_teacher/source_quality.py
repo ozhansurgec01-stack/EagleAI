@@ -17,7 +17,10 @@ def assess(request, passages):
         getattr(request, "subject", ""),
         getattr(request, "label", ""),
         getattr(request, "alternate_label", ""),
+        getattr(request, "discovery_topic", ""),
     ]
+    for _, aliases in getattr(request, "components", ()):
+        labels.extend(aliases)
 
     labels = {
         normalize(label) for label in labels if label
