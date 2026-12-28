@@ -541,7 +541,7 @@ jobs:
           assert result.get("verification_status") == "two_publisher_typed_agreement", summary
           assert result.get("teacher_self_review", {}).get("status") == "passed", summary
           assert claims == expected, summary
-          assert {"US EPA", "Northwestern University"} <= titles, summary
+          assert {"BCcampus", "Chhatrapati Shahu Ji Maharaj University"} <= titles, summary
           PY
 
   android-compile:
