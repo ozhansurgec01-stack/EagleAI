@@ -104,16 +104,24 @@ def extract_component_operations(request, passage):
                 sentence,
             )
             passive = re.search(
-                r"\bcompressed\b.{0,120}\bby (?:the )?(?:system )?compressor\b",
+                r"\bcompressed\b.{0,120}\bby (?:the |a |an )?(?:system )?compressor\b",
                 sentence,
             )
-            if active or passive:
+            nominal = re.search(
+                r"\bcompression\b.{0,100}\b(?:in|by) (?:the |a |an )?compressor\b",
+                sentence,
+            )
+            if active or passive or nominal:
                 role = "compression"
 
         elif component == "condenser":
             active = re.search(
                 r"\b(?:the )?condenser\b.{0,140}\b"
                 r"(?:rejects?|releases?|dissipates?|removes?)\b.{0,70}\bheat\b",
+                sentence,
+            ) or re.search(
+                r"\b(?:the )?condenser\b.{0,180}\bheat\b.{0,60}\b"
+                r"(?:is|are)? ?(?:rejected|released|dissipated)\b",
                 sentence,
             )
             passive = re.search(
@@ -130,7 +138,11 @@ def extract_component_operations(request, passage):
                 r"\b" + alias + r"\b.{0,120}\bcondenses?\b",
                 sentence,
             )
-            if active or passive:
+            nominal = re.search(
+                r"\bheat rejection\b.{0,100}\b(?:in|by) (?:the |a |an )?condenser\b",
+                sentence,
+            )
+            if active or passive or nominal:
                 role = "heat_rejection"
             elif condensation:
                 role = "condensation"
@@ -158,7 +170,14 @@ def extract_component_operations(request, passage):
                 r".{0,100}\b(?:through|by) (?:the )?" + alias + r"\b",
                 sentence,
             )
-            if active or passive or throttled:
+            nominal = re.search(
+                r"\bthrottling\b.{0,100}\b(?:in|through|by) (?:the )?" + alias + r"\b",
+                sentence,
+            ) or re.search(
+                r"\bpressure reducing\b.{0,100}\b(?:metering )?capillary tube\b",
+                sentence,
+            )
+            if active or passive or throttled or nominal:
                 role = "pressure_reduction"
 
         elif component == "evaporator":
@@ -177,7 +196,11 @@ def extract_component_operations(request, passage):
                 r"(?:evaporates?|vaporizes?|boils?)\b",
                 sentence,
             )
-            if active or passive:
+            nominal = re.search(
+                r"\bheat absorption\b.{0,100}\b(?:in|by) (?:the )?evaporator\b",
+                sentence,
+            )
+            if active or passive or nominal:
                 role = "heat_absorption"
             elif vaporization:
                 role = "heat_absorption"
@@ -214,10 +237,11 @@ def extract_cycle_sequence(request, passage):
     )
     narrative = re.search(
         r"\bcompressor\b.{0,240}\bcondenser\b.{0,260}\b"
-        r"(?:expansion valve|expansion device|throttle valve)\b"
+        r"(?:expansion valve|expansion device|throttle valve|capillary tube)\b"
         r".{0,260}\bevaporator\b.{0,220}\b"
         r"(?:returns? to (?:the )?compressor|flows? back to (?:the )?compressor|"
-        r"cycle then repeats)\b",
+        r"cycle then repeats|is again withdrawn by (?:the )?compressor|"
+        r"again withdrawn by (?:the )?compressor)\b",
         text,
     )
     if arrow or narrative:
