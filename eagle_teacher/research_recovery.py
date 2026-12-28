@@ -15,7 +15,7 @@ def gap(report, state, supported=()):
 
 def retry_phrase(request, previous_query, reason, *, last=False):
     """Use a different wording without dropping the requested property."""
-    subject=request.discovery_topic or request.alternate_label or request.label or request.subject
+    subject=getattr(request, 'discovery_topic', '') or request.alternate_label or request.label or request.subject
     if reason=='independent_confirmation_missing':return previous_query
     if request.focus:
         from .research_focus import TERMS
