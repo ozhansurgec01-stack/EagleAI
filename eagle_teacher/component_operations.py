@@ -87,7 +87,7 @@ def extract_page_component_evidence(request, passages):
         r"\bcompressor\b",
         r"\bcondenser\b",
         r"\bevaporator\b",
-        r"\b(?:expansion valve|throttl\\w*)\b",
+        r"\b(?:expansion valve|throttl\w*)\b",
     )):
         return []
     safe_items = []
