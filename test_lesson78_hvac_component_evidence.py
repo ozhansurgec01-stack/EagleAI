@@ -221,6 +221,29 @@ class HvacComponentEvidenceTests(unittest.TestCase):
             "BCcampus",
         )
 
+    def test_pdf_reader_rejoins_wrapped_lines_without_crossing_page_breaks(self):
+        from eagle_teacher.provider import passages
+
+        pdf_text = (
+            "EVAPORATOR: In the evaporator the refrigerant absorbs the heat\\n"
+            "from the object to be cooled.\\n\\n"
+            "COMPRESSOR: The vapour refrigerant is compressed at a very high pressure."
+        )
+        with patch(
+            "eagle_teacher.document_provider.download_pdf",
+            return_value={"status": "read", "text": pdf_text},
+        ):
+            document = read_document(CSJMU_PDF, timeout=2)
+        extracted = passages(document)
+        self.assertTrue(
+            any("absorbs the heat from the object to be cooled" in p for p in extracted),
+            extracted,
+        )
+        self.assertTrue(
+            any("refrigerant is compressed at a very high pressure" in p for p in extracted),
+            extracted,
+        )
+
     def test_search_discovery_uses_document_policy_including_pdfs(self):
         with patch("eagle_derin_arastirma.search_web", return_value=[]) as search:
             open_research.existing_search("vapor compression refrigeration cycle", "en-US")
