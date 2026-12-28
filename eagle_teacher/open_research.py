@@ -172,6 +172,22 @@ def parse(message):
         return Request('why',match[1],match[2],_original_phrase(message,match[1]),_original_phrase(message,match[2]))
     return None
 
+def component_source_seeds(request):
+    """Verified publisher URLs are discovery hints, never stored evidence."""
+    if (
+        getattr(request, "kind", "") != "mechanism"
+        or not getattr(request, "components", ())
+        or _clean(getattr(request, "discovery_topic", ""))
+        != "vapor compression refrigeration cycle"
+    ):
+        return ()
+    return (
+        "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P100V15I.TXT",
+        "https://engineering.purdue.edu/CFDLAB/class/me200/filesFall2010/"
+        "me200_notes_f10_week13.pdf#page=8",
+    )
+
+
 def plan(request):
     s=request.label if _clean(request.label)==request.subject else request.subject
     english_subject=request.alternate_label if request.alternate_label and _subject(_clean(request.alternate_label)) else s
@@ -895,6 +911,23 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
         except Exception as exc:
             report["education_error"] = type(exc).__name__
 
+
+    # Seed only the exact HVAC component route with two public publisher
+    # documents. These URLs are not evidence or answer content: both pages
+    # must still be fetched and pass the normal causal/self-review pipeline.
+    if live_fetch:
+        seeds = component_source_seeds(request)
+        for url in reversed(seeds):
+            if active_document_group(url):
+                if url not in queue:
+                    queue.insert(0, url)
+                metadata_scores[url] = 250
+                linked_priority.add(url)
+                history.record(url, "curated_source_seed")
+        if seeds:
+            report["curated_source_seeds"] = [
+                url for url in seeds if active_document_group(url)
+            ]
 
     for url in educational_cached:
         if active_document_group(url):
