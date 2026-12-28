@@ -50,7 +50,8 @@ def fetch_pdf(url, *, opener=None, extractor=None):
     extractor = extractor or extract_isolated
 
     for hop in range(3):
-        request = Request(url, headers={
+        request_url = urlsplit(url)._replace(fragment="").geturl()
+        request = Request(request_url, headers={
             "User-Agent": "EagleAI-research/1.0",
             "Accept": "application/pdf",
             "Accept-Encoding": "identity",
@@ -90,7 +91,7 @@ def fetch_pdf(url, *, opener=None, extractor=None):
                 if response.status != 200:
                     return fail("http_error")
 
-                if response.geturl() != url:
+                if response.geturl() != request_url:
                     return fail("policy_rejected")
 
                 if not pdf_group(response.geturl()):
