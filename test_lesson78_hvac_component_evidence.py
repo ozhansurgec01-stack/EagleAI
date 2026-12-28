@@ -79,6 +79,14 @@ class HvacComponentEvidenceTests(unittest.TestCase):
             extract_page_component_evidence(self.request, [PAGE_B[2]]),
             [],
         )
+        self.assertEqual(
+            extract_page_component_evidence(
+                self.request,
+                ["Heat absorbed from the room evaporates the liquid.",
+                 "The evaporator is one component of a machine."],
+            ),
+            [],
+        )
 
     def test_negated_or_uncertain_component_claims_are_rejected(self):
         for passage in (
