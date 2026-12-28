@@ -153,6 +153,23 @@ def extract_component_operations(request, passage):
         r"\bcan repeat (?:the )?cycle\b", "repeat the cycle", sentence
     )
     certainty_text = re.sub(r"\bis often called\b", "is called", certainty_text)
+    certainty_text = re.sub(r"\bthrough which\b", "where", certainty_text)
+    certainty_text = re.sub(
+        r"\bwhich is used to (increase|reduce)\b", r"\1", certainty_text
+    )
+    certainty_text = re.sub(
+        r"\beither to air or to surrounding water\b",
+        "to an external medium",
+        certainty_text,
+    )
+    certainty_text = re.sub(
+        r"\bcyclic device,? which\b", "cyclic device", certainty_text
+    )
+    certainty_text = re.sub(
+        r"\bthrottling valve, which causes\b",
+        "throttling valve causes",
+        certainty_text,
+    )
     safe_sentence = re.sub(
         r"\bvalve that reduces (?:its )?pressure\b",
         "valve reduces pressure",
