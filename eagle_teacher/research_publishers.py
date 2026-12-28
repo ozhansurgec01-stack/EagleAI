@@ -17,6 +17,7 @@ PUBLISHER_DOMAINS = {
         "climate.copernicus.eu": "Copernicus",
         "www.climate.gov": "NOAA",
         "www.usgs.gov": "USGS",
+        "nepis.epa.gov": "US EPA",
         "www.epa.gov": "US EPA",
     },
     "engineering": {
