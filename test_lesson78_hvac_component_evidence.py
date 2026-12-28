@@ -92,6 +92,14 @@ class HvacComponentEvidenceTests(unittest.TestCase):
             ),
             extract(self.request, " ".join(PAGE_C)),
         )
+        self.assertIn(
+            (
+                "component_sequence",
+                "compressor>condenser>expansion valve>evaporator>compressor",
+                True,
+            ),
+            extract(self.request, " ".join(PAGE_B)),
+        )
         self.assertEqual(
             extract(
                 self.request,
