@@ -25,9 +25,9 @@ class HvacNaturalQuestionTests(unittest.TestCase):
         self.assertEqual(
             open_research.component_source_seeds(request),
             (
-                "https://www.epa.gov/sites/default/files/2017-12/documents/"
-                "refrigeratedcondenserschapter_7thedition_final.pdf#page=7",
-                "https://qrg.northwestern.edu/thermo/design-library/refrig/refrig.html",
+                "https://pressbooks.bccampus.ca/thermo1/chapter/6-2-refrigerator-and-heat-pump/",
+                "https://gyansanchay.csjmu.ac.in/wp-content/uploads/2022/02/"
+                "Unit-6-Refrigeration-Air-Conditioning.pdf#page=4",
             ),
         )
         generic = type(
@@ -64,8 +64,8 @@ class HvacNaturalQuestionTests(unittest.TestCase):
                 self.assertEqual(queries[0][1], "tr-TR")
                 self.assertIn("genleşme vanası", queries[0][0])
                 self.assertIn("compressor condenser expansion valve evaporator", queries[1][0])
-                self.assertIn("site:epa.gov", queries[2][0])
-                self.assertIn("site:qrg.northwestern.edu", queries[3][0])
+                self.assertIn("site:pressbooks.bccampus.ca", queries[2][0])
+                self.assertIn("site:gyansanchay.csjmu.ac.in", queries[3][0])
 
     def test_component_adapter_does_not_capture_unrelated_subjects(self):
         question = (
