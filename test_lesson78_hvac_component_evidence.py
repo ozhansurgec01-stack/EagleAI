@@ -15,8 +15,8 @@ QUESTION = (
 
 EPA = "https://www.epa.gov/sites/default/files/documents/Refrigeration_101.pdf"
 PURDUE = (
-    "https://www.purdue.edu/freeform/me200/wp-content/uploads/sites/29/"
-    "2023/04/ME-200-Chapter-10.pdf"
+    "https://engineering.purdue.edu/CFDLAB/class/me300/filesSpring06/"
+    "me300_notes_week5.pdf#page=34"
 )
 
 PAGE_A = [
@@ -99,6 +99,22 @@ class HvacComponentEvidenceTests(unittest.TestCase):
         collector.page(PURDUE, "Purdue University", [PAGE_B[0]])
         self.assertFalse(collector.resolved())
 
+    def test_textbook_noun_phrases_and_passive_agents_are_supported(self):
+        cases = (
+            ("Isentropic compression in a compressor.", "compressor|compression"),
+            ("Constant-pressure heat rejection in a condenser.", "condenser|heat_rejection"),
+            ("Throttling in an expansion device.", "expansion valve|pressure_reduction"),
+            ("Constant-pressure heat absorption in an evaporator.", "evaporator|heat_absorption"),
+            ("Refrigerant vapor is compressed by a compressor.", "compressor|compression"),
+            ("Liquid refrigerant passes through a metering pressure-reducing capillary tube.", "expansion valve|pressure_reduction"),
+        )
+        for passage, expected in cases:
+            with self.subTest(passage=passage):
+                self.assertIn(
+                    ("component_operation", expected, True),
+                    extract(self.request, passage),
+                )
+
     def test_cycle_sequence_can_be_read_across_source_sentences(self):
         from eagle_teacher.causal_research import Collector
 
@@ -125,6 +141,10 @@ class HvacComponentEvidenceTests(unittest.TestCase):
         self.assertEqual(pdf_group(EPA + "#page=21"), "US EPA")
         self.assertEqual(document_group(EPA + "#page=21"), "US EPA")
         self.assertIsNone(pdf_group(EPA + "#zoom=150"))
+        self.assertEqual(
+            document_group("https://handbook.ashrae.org/Handbooks/R26/SI/R26_Ch17/r26_ch17_si.aspx"),
+            "ASHRAE",
+        )
         self.assertEqual(pdf_group(PURDUE), "Purdue University")
         self.assertEqual(document_group(PURDUE), "Purdue University")
         self.assertIsNone(
