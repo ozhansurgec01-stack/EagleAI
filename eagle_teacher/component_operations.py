@@ -100,6 +100,23 @@ def extract_page_component_evidence(request, passages):
             item,
         )
         safe = re.sub(r"\bis often called\b", "is called", safe)
+        safe = re.sub(r"\bthrough which\b", "where", safe)
+        safe = re.sub(
+            r"\bwhich is used to (increase|reduce)\b", r"\1", safe
+        )
+        safe = re.sub(
+            r"\beither to air or to surrounding water\b",
+            "to an external medium",
+            safe,
+        )
+        safe = re.sub(
+            r"\bcyclic device,? which\b", "cyclic device", safe
+        )
+        safe = re.sub(
+            r"\bthrottling valve, which causes\b",
+            "throttling valve causes",
+            safe,
+        )
         if (
             r.BAD.search(safe)
             or r.UNCERTAIN.search(safe)
