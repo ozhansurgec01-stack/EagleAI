@@ -154,6 +154,20 @@ class HvacComponentEvidenceTests(unittest.TestCase):
             [],
         )
 
+    def test_collector_splits_long_publisher_blocks_into_bounded_sentences(self):
+        long_block = PAGE_B[2] + " " + ("Additional unrelated technical detail. " * 12)
+        self.assertGreater(len(long_block), 320)
+        collector = Collector(self.request, DAY)
+        collector.page(
+            CSJMU_PDF,
+            "Chhatrapati Shahu Ji Maharaj University",
+            [long_block],
+        )
+        self.assertIn(
+            ("component_operation", "condenser|heat_rejection"),
+            collector.rows,
+        )
+
     def test_search_is_not_complete_after_only_one_component_is_verified(self):
         collector = Collector(self.request, DAY)
         collector.page(BCAMPUS, "BCcampus", [PAGE_A[3]])
