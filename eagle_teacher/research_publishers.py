@@ -33,6 +33,7 @@ PUBLISHER_DOMAINS = {
         "www.imeche.org": "IMechE",
         "www.ashrae.org": "ASHRAE",
         "www.energystar.gov": "ENERGY STAR",
+        "nepis.epa.gov": "US EPA",
         "www.epa.gov": "US EPA",
         "www.nrel.gov": "NREL",
         "megep.meb.gov.tr": "MEB",
