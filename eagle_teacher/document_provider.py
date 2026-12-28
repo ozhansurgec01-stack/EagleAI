@@ -47,7 +47,7 @@ def read_document(url, *, timeout, diagnostic=None):
     # Rejoin lines within each page, while preserving the blank-line page
     # separators inserted by pdf_reader.
     paragraphs = []
-    for page_text in re.split(r"\\n\\s*\\n+", text):
+    for page_text in re.split(r"\n\s*\n+", text):
         paragraph = " ".join(
             line.strip() for line in page_text.splitlines()
             if line.strip()
