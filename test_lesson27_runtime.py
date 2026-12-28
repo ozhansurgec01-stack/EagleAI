@@ -15,7 +15,7 @@ class RuntimeArithmeticTests(unittest.TestCase):
     def test_bones(self):
         self.assertIn('206',maybe_answer('Bir yetişkinin kaç kemiği var?',mode='serve')['answer'])
     def test_venus(self):
-        self.assertIn('0',maybe_answer("Peki Venüs'ün kaç uydusu var?",mode='serve')['answer'])
+        self.assertIn('0',maybe_answer("Peki Venüs'ün kaç uydusu var?",mode='serve',as_of="2026-12-20")['answer'])
 
     def test_bones_live_configuration_uses_local_knowledge(self):
         import tempfile
