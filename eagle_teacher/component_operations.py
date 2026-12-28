@@ -120,6 +120,9 @@ def extract_component_operations(request, passage):
                 r"(?:reject(?:s|ed|ing)?|releas(?:es|ed|ing)|dissipat(?:es|ed|ing)|removes?)\b.{0,70}\bheat\b",
                 sentence,
             ) or re.search(
+                r"\b(?:the )?condenser\b.{0,120}\bremoves? (?:the )?superheat\b",
+                sentence,
+            ) or re.search(
                 r"\b(?:the )?condenser\b.{0,180}\bheat\b.{0,60}\b"
                 r"(?:is|are)? ?(?:rejected|released|dissipated)\b",
                 sentence,
