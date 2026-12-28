@@ -100,6 +100,11 @@ def extract_page_component_evidence(request, passages):
             item,
         )
         safe = re.sub(r"\bis often called\b", "is called", safe)
+        safe = re.sub(
+            r"\bthrottling or expansion valve\b",
+            "throttling expansion valve",
+            safe,
+        )
         safe = re.sub(r"\bthrough which\b", "where", safe)
         safe = re.sub(
             r"\bwhich is used to (increase|reduce)\b", r"\1", safe
@@ -170,6 +175,11 @@ def extract_component_operations(request, passage):
         r"\bcan repeat (?:the )?cycle\b", "repeat the cycle", sentence
     )
     certainty_text = re.sub(r"\bis often called\b", "is called", certainty_text)
+    certainty_text = re.sub(
+        r"\bthrottling or expansion valve\b",
+        "throttling expansion valve",
+        certainty_text,
+    )
     certainty_text = re.sub(r"\bthrough which\b", "where", certainty_text)
     certainty_text = re.sub(
         r"\bwhich is used to (increase|reduce)\b", r"\1", certainty_text
@@ -372,6 +382,11 @@ def extract_cycle_sequence(request, passage):
             r"\bcan repeat (?:the )?cycle\b", "repeat the cycle", item
         )
         candidate = re.sub(r"\bis often called\b", "is called", candidate)
+        candidate = re.sub(
+            r"\bthrottling or expansion valve\b",
+            "throttling expansion valve",
+            candidate,
+        )
         candidate = re.sub(r"\bthrough which\b", "where", candidate)
         candidate = re.sub(
             r"\bwhich is used to (increase|reduce)\b", r"\1", candidate
