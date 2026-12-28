@@ -3,7 +3,10 @@ from unittest.mock import patch
 
 from eagle_teacher import open_research
 from eagle_teacher.causal_research import Collector, extract
-from eagle_teacher.component_operations import extract_page_component_evidence
+from eagle_teacher.component_operations import (
+    extract_cycle_sequence,
+    extract_page_component_evidence,
+)
 from eagle_teacher.document_provider import document_group, read_document
 from eagle_teacher.pdf_provider import pdf_group
 
@@ -14,33 +17,62 @@ QUESTION = (
     "görevlerini ve birbirleriyle ilişkisini açıkla."
 )
 
-EPA_PDF = (
-    "https://www.epa.gov/sites/default/files/2017-12/documents/"
-    "refrigeratedcondenserschapter_7thedition_final.pdf#page=7"
+BCAMPUS = (
+    "https://pressbooks.bccampus.ca/thermo1/chapter/"
+    "6-2-refrigerator-and-heat-pump/"
 )
-NORTHWESTERN = (
-    "https://qrg.northwestern.edu/thermo/design-library/refrig/refrig.html"
+CSJMU_PDF = (
+    "https://gyansanchay.csjmu.ac.in/wp-content/uploads/2022/02/"
+    "Unit-6-Refrigeration-Air-Conditioning.pdf#page=4"
 )
 
 PAGE_A = [
-    "Heat absorbed from the gas stream evaporates the liquid coolant (refrigerant).",
-    "Next, the refrigerant (now in vapor phase) is compressed to a higher "
-    "temperature and pressure by the system compressor.",
-    "Then, the superheated refrigerant vapor is condensed, rejecting its "
-    "sensible and latent heat in the condenser.",
-    "Subsequently, the liquid refrigerant flows from the condenser through "
-    "the expansion valve, where pressure and temperature are reduced to "
-    "those in the evaporator, thus completing the cycle.",
+    "A refrigerator is a cyclic device, which absorbs heat from a heat sink "
+    "and reject heat to a heat source by consuming work.",
+    "A typical vapour-compression refrigeration system consists of mainly "
+    "four pieces of equipment, as shown in Figure 6.2.1.",
+    "An evaporator, through which the low-pressure, low-temperature "
+    "refrigerant absorbs heat from a heat sink and changes from a two-phase "
+    "mixture to a saturated or superheated vapour.",
+    "A compressor, which is used to increase the pressure and temperature "
+    "of the refrigerant vapour by consuming work.",
+    "A condenser, through which heat is rejected to a heat source. At the "
+    "exit of the condenser, the refrigerant is typically a two-phase mixture "
+    "or a liquid.",
+    "An expansion valve, which is used to reduce the pressure and temperature "
+    "of the refrigerant in order to achieve a liquid-vapour mixture of "
+    "desirable quality at the exit of the expansion valve.",
 ]
 
 PAGE_B = [
-    "The cooler (also known as the condenser) rejects heat to the surroundings.",
-    "The high-pressure, saturated liquid is throttled down to a lower pressure "
-    "from state S2 to state S3.",
-    "The working fluid absorbs heat from the surroundings which we intend to cool.",
-    "Since this process involves a change of phase from liquid to vapor, this "
-    "device is often called the evaporator.",
-    "The same compressor that will achieve high pressure at its outlet.",
+    "EVAPORATOR: In the evaporator the refrigerant absorbs the heat from "
+    "the object to be cooled and itself gets heated up.",
+    "COMPRESSOR: The vapour refrigerant is compressed at a very high pressure "
+    "and temperature. It then passes through the condenser coil.",
+    "CONDENSER: While passing through the condenser the refrigerant rejects "
+    "heat either to air or to surrounding water which gets heated up. The "
+    "refrigerant condenses to cold liquid state but at high pressure. This "
+    "high pressure colder refrigerant then passes through the expansion valve.",
+    "EXPANSION VALVE: The expansion valve cools down the refrigerant to a low "
+    "temperature and also reduces the pressure.",
+    "Part 1: Compression: In this stage, the refrigerant enters the compressor "
+    "as a gas under low pressure and having a low temperature. Then, the "
+    "refrigerant is compressed, so the fluid leaves the compressor under high "
+    "pressure and with a high temperature.",
+    "Part 2: Condensation: The high pressure, high temperature gas releases "
+    "heat energy and condenses inside the condenser portion of the system. "
+    "The condenser is in contact with the hot reservoir of the refrigeration system.",
+    "Part 3: Throttling or Expansion Valve: The liquid refrigerant is pushed "
+    "through a throttling valve, which causes it to expand. As a result, the "
+    "refrigerant now has low pressure and lower temperature, while still being "
+    "in the liquid phase.",
+    "Part 4: Evaporation: The low pressure, low temperature refrigerant enters "
+    "the evaporator, which is in contact with the cold reservoir. Because a "
+    "low pressure is maintained, the refrigerant is able to boil at a low "
+    "temperature. So, the liquid absorbs heat from the cold reservoir and "
+    "evaporates. The refrigerant leaves the evaporator as a low temperature, "
+    "low pressure gas and is taken into the compressor again, back at the "
+    "beginning of the cycle.",
 ]
 
 
@@ -52,12 +84,14 @@ class HvacComponentEvidenceTests(unittest.TestCase):
 
     def test_explicit_component_statements_are_extracted(self):
         cases = (
-            (PAGE_A[1], "compressor|compression"),
-            (PAGE_B[4], "compressor|compression"),
-            (PAGE_A[2], "condenser|heat_rejection"),
-            (PAGE_B[0], "condenser|heat_rejection"),
-            (PAGE_A[3], "expansion valve|pressure_reduction"),
-            (PAGE_B[1], "expansion valve|pressure_reduction"),
+            (PAGE_A[2], "evaporator|heat_absorption"),
+            (PAGE_A[3], "compressor|compression"),
+            (PAGE_A[4], "condenser|heat_rejection"),
+            (PAGE_A[5], "expansion valve|pressure_reduction"),
+            (PAGE_B[0], "evaporator|heat_absorption"),
+            (PAGE_B[1], "compressor|compression"),
+            (PAGE_B[2], "condenser|heat_rejection"),
+            (PAGE_B[3], "expansion valve|pressure_reduction"),
         )
         for passage, expected in cases:
             with self.subTest(passage=passage):
@@ -66,7 +100,7 @@ class HvacComponentEvidenceTests(unittest.TestCase):
                     extract(self.request, passage),
                 )
 
-    def test_evaporator_requires_heat_absorption_and_named_device_in_same_page(self):
+    def test_evaporator_requires_full_same_publisher_cycle_context(self):
         self.assertEqual(
             extract_page_component_evidence(self.request, PAGE_A),
             [("component_operation", "evaporator|heat_absorption", True)],
@@ -76,7 +110,7 @@ class HvacComponentEvidenceTests(unittest.TestCase):
             [("component_operation", "evaporator|heat_absorption", True)],
         )
         self.assertEqual(
-            extract_page_component_evidence(self.request, [PAGE_B[2]]),
+            extract_page_component_evidence(self.request, [PAGE_B[0]]),
             [],
         )
         self.assertEqual(
@@ -105,13 +139,12 @@ class HvacComponentEvidenceTests(unittest.TestCase):
             with self.subTest(passage=passage):
                 self.assertEqual(extract(self.request, passage), [])
 
-    def test_cycle_sequence_requires_explicit_flow_and_return(self):
+    def test_cycle_sequence_requires_explicit_order_and_return(self):
         expected = (
             "component_sequence",
             "compressor>condenser>expansion valve>evaporator>compressor",
             True,
         )
-        from eagle_teacher.component_operations import extract_cycle_sequence
         self.assertIn(expected, extract_cycle_sequence(self.request, " ".join(PAGE_A)))
         self.assertIn(expected, extract_cycle_sequence(self.request, " ".join(PAGE_B)))
         self.assertEqual(
@@ -125,8 +158,8 @@ class HvacComponentEvidenceTests(unittest.TestCase):
 
     def test_search_is_not_complete_after_only_one_component_is_verified(self):
         collector = Collector(self.request, DAY)
-        collector.page(EPA_PDF, "US EPA", [PAGE_A[1]])
-        collector.page(NORTHWESTERN, "Northwestern University", [PAGE_B[4]])
+        collector.page(BCAMPUS, "BCcampus", [PAGE_A[3]])
+        collector.page(CSJMU_PDF, "Chhatrapati Shahu Ji Maharaj University", [PAGE_B[1]])
         self.assertFalse(collector.resolved())
 
     def test_textbook_noun_phrases_and_passive_agents_are_supported(self):
@@ -150,15 +183,8 @@ class HvacComponentEvidenceTests(unittest.TestCase):
                 )
 
     def test_cycle_sequence_can_be_read_across_source_sentences(self):
-        passages = [
-            "The low-pressure refrigerant vapor is compressed by the compressor.",
-            "The vapor is condensed, rejecting heat in the condenser.",
-            "The liquid then flows through the expansion valve.",
-            "Heat absorbed from the gas stream evaporates the liquid coolant.",
-            "The liquid flows to the evaporator, thus completing the cycle.",
-        ]
         collector = Collector(self.request, DAY)
-        collector.page(EPA_PDF, "US EPA", passages)
+        collector.page(CSJMU_PDF, "Chhatrapati Shahu Ji Maharaj University", PAGE_B[4:])
         self.assertIn(
             (
                 "component_sequence",
@@ -168,41 +194,41 @@ class HvacComponentEvidenceTests(unittest.TestCase):
         )
 
     def test_approved_pdf_and_html_sources_share_publisher_policy(self):
-        self.assertEqual(pdf_group(EPA_PDF), "US EPA")
-        self.assertEqual(document_group(EPA_PDF), "US EPA")
-        page_eight = EPA_PDF.replace("#page=7", "#page=8")
-        self.assertEqual(pdf_group(page_eight), "US EPA")
-        self.assertEqual(document_group(page_eight), "US EPA")
-        self.assertIsNone(pdf_group(EPA_PDF.replace("#page=7", "#zoom=150")))
-        self.assertEqual(document_group(NORTHWESTERN), "Northwestern University")
+        self.assertEqual(pdf_group(CSJMU_PDF), "Chhatrapati Shahu Ji Maharaj University")
+        self.assertEqual(document_group(CSJMU_PDF), "Chhatrapati Shahu Ji Maharaj University")
+        page_five = CSJMU_PDF.replace("#page=4", "#page=5")
+        self.assertEqual(pdf_group(page_five), "Chhatrapati Shahu Ji Maharaj University")
+        self.assertEqual(document_group(page_five), "Chhatrapati Shahu Ji Maharaj University")
+        self.assertIsNone(pdf_group(CSJMU_PDF.replace("#page=4", "#zoom=150")))
+        self.assertEqual(document_group(BCAMPUS), "BCcampus")
         self.assertIsNone(pdf_group("https://untrusted.example/manual.pdf"))
-        with patch("eagle_teacher.provider.fetch_html", return_value="<p>Northwestern</p>") as fetch:
-            read_document(NORTHWESTERN, timeout=2)
+        with patch("eagle_teacher.provider.fetch_html", return_value="<p>BCcampus</p>") as fetch:
+            read_document(BCAMPUS, timeout=2)
         self.assertEqual(
-            fetch.call_args.kwargs["group_for"](NORTHWESTERN),
-            "Northwestern University",
+            fetch.call_args.kwargs["group_for"](BCAMPUS),
+            "BCcampus",
         )
 
     def test_search_discovery_uses_document_policy_including_pdfs(self):
         with patch("eagle_derin_arastirma.search_web", return_value=[]) as search:
             open_research.existing_search("vapor compression refrigeration cycle", "en-US")
         policy = search.call_args.kwargs["url_policy"]
-        self.assertEqual(policy(EPA_PDF), "US EPA")
-        self.assertEqual(policy(NORTHWESTERN), "Northwestern University")
+        self.assertEqual(policy(CSJMU_PDF), "Chhatrapati Shahu Ji Maharaj University")
+        self.assertEqual(policy(BCAMPUS), "BCcampus")
         self.assertIsNone(policy("https://untrusted.example/manual.pdf"))
         with patch("eagle_derin_arastirma.search_web", return_value=[]) as general_search:
             open_research.existing_search("Example Pump how it works", "en-US")
-        self.assertIsNone(general_search.call_args.kwargs["url_policy"](EPA_PDF))
+        self.assertIsNone(general_search.call_args.kwargs["url_policy"](CSJMU_PDF))
         self.assertEqual(
-            general_search.call_args.kwargs["url_policy"](NORTHWESTERN),
-            "Northwestern University",
+            general_search.call_args.kwargs["url_policy"](BCAMPUS),
+            "BCcampus",
         )
 
     def test_two_publishers_must_support_all_four_roles_and_cycle_order(self):
-        pages = {EPA_PDF: PAGE_A, NORTHWESTERN: PAGE_B}
+        pages = {BCAMPUS: PAGE_A, CSJMU_PDF: PAGE_B}
 
         def search(_query, _locale):
-            return [{"url": EPA_PDF}, {"url": NORTHWESTERN}]
+            return [{"url": BCAMPUS}, {"url": CSJMU_PDF}]
 
         def fetch(url):
             return "".join("<p>" + item + "</p>" for item in pages[url])
@@ -246,7 +272,7 @@ class HvacComponentEvidenceTests(unittest.TestCase):
         )
         self.assertEqual(
             {source["title"] for source in result["research_sources"]},
-            {"US EPA", "Northwestern University"},
+            {"BCcampus", "Chhatrapati Shahu Ji Maharaj University"},
         )
         self.assertIn("Kompresör:", result["answer"])
         self.assertIn("Kondenser:", result["answer"])
