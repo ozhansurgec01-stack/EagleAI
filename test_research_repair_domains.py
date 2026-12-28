@@ -39,3 +39,9 @@ def test_multiple_domains():
 ])
 def test_unknown_domain(topic):
     assert classify_domains(topic) == ()
+
+
+
+def test_hvac_topics_are_engineering():
+    assert "engineering" in classify_domains("Klima")
+    assert "engineering" in classify_domains("HVAC refrigeration")
