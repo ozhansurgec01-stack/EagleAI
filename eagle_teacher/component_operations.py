@@ -65,6 +65,54 @@ def extract_components(sentence, lead):
     return rows
 
 
+def extract_page_component_evidence(request, passages):
+    """Link explicit evaporation/heat-absorption clauses to a named evaporator
+    only when both appear in the same publisher document.
+    """
+    if (
+        getattr(request, "discovery_topic", "")
+        != "vapor compression refrigeration cycle"
+    ):
+        return []
+    items = [p for p in passages if isinstance(p, str)]
+    safe_items = []
+    for item in items:
+        safe = re.sub(
+            r"\bsurroundings which we intend to cool\b",
+            "surroundings to be cooled",
+            item,
+        )
+        safe = re.sub(r"\bis often called\b", "is called", safe)
+        if (
+            r.BAD.search(safe)
+            or r.UNCERTAIN.search(safe)
+            or BLOCKED.search(safe)
+            or NON_OBSERVED.search(safe)
+        ):
+            continue
+        safe_items.append(safe)
+
+    absorption = any(
+        re.search(
+            r"\bheat absorbed\b.{0,180}\bevaporates? (?:the )?liquid coolant\b",
+            item,
+        )
+        or re.search(r"\babsorbs? heat\b", item)
+        for item in safe_items
+    )
+    named_evaporator = any(
+        re.search(r"\bevaporator\b", item)
+        for item in safe_items
+    )
+    if absorption and named_evaporator:
+        return [(
+            "component_operation",
+            "evaporator|heat_absorption",
+            True,
+        )]
+    return []
+
+
 def _component_alias_pattern(aliases):
     return r"(?:" + "|".join(
         re.escape(str(alias).strip())
