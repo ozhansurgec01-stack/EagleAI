@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 from eagle_teacher import open_research
 from eagle_teacher.causal_research import extract
-from eagle_teacher.document_provider import document_group
+from eagle_teacher.document_provider import document_group, read_document
 from eagle_teacher.pdf_provider import pdf_group
 
 DAY = "2026-12-28"
@@ -14,28 +14,38 @@ QUESTION = (
 )
 
 EPA = "https://www.epa.gov/sites/default/files/documents/Refrigeration_101.pdf"
+NEPIS = "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P1011MYT.TXT"
+EPA_SEQUENCE = "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P100V15I.TXT"
 PURDUE = (
-    "https://engineering.purdue.edu/CFDLAB/class/me300/filesSpring06/"
-    "me300_notes_week5.pdf#page=34"
+    "https://engineering.purdue.edu/CFDLAB/class/me200/filesFall2010/"
+    "me200_notes_f10_week13.pdf#page=8"
 )
 
 PAGE_A = [
-    "The compressor compresses the refrigerant vapor.",
-    "The condenser rejects heat to the surroundings.",
-    "The expansion valve reduces refrigerant pressure.",
-    "The evaporator absorbs heat from the cooled space.",
-    "The refrigerant flows from the compressor to the condenser, then "
-    "through the expansion valve to the evaporator, and returns to the compressor.",
+    "The evaporator coil contains liquid refrigerant that boils off at low "
+    "temperature under low pressure as it absorbs heat from the refrigerated space.",
+    "The compressor increases the pressure and temperature of the refrigerant gas.",
+    "The condenser coil liquefies the refrigerant by rejecting heat from the hot, "
+    "high-pressure refrigerant gas to a cooling medium.",
+    "The expansion valve reduces the pressure of the liquid refrigerant.",
 ]
 
 PAGE_B = [
-    "Refrigerant vapor is compressed to a higher pressure by the system compressor.",
-    "Heat is rejected by the condenser as the refrigerant condenses.",
-    "Liquid refrigerant is throttled through the expansion valve, reducing pressure.",
-    "The evaporator removes heat from the refrigerated space.",
-    "The refrigerant is compressed by the compressor, next enters the condenser, "
-    "passes through the expansion valve, reaches the evaporator, and then "
-    "flows back to the compressor.",
+    "1-2: Isentropic compression in compressor.",
+    "2-3: Constant-pressure heat rejection in a condenser.",
+    "3-4: Throttling in an expansion device.",
+    "4-1: Constant-pressure heat absorption in evaporator.",
+]
+
+PAGE_C = [
+    "The refrigerant vapor is moved by the compressor to the condenser where it "
+    "is de-superheated and condensed by heat transfer to a circulating coolant.",
+    "The liquefied refrigerant then moves through an expansion device where the "
+    "pressure is reduced and the liquid partially flashes into vapor.",
+    "The two-phase mixture then flows through the evaporator, where it is fully "
+    "evaporated while absorbing heat from the fluid to be cooled.",
+    "The low-pressure refrigerant vapor leaving the evaporator is drawn to the "
+    "compressor and the cycle is repeated.",
 ]
 
 
@@ -150,6 +160,13 @@ class HvacComponentEvidenceTests(unittest.TestCase):
         self.assertIsNone(
             pdf_group("https://untrusted.example/manual.pdf")
         )
+        from eagle_teacher.open_research import group_for
+        self.assertIsNone(group_for(NEPIS))
+        self.assertEqual(document_group(NEPIS), "US EPA")
+        self.assertIsNone(document_group(NEPIS + "&extra=1"))
+        with patch("eagle_teacher.provider.fetch_html", return_value="<p>EPA report</p>") as fetch:
+            read_document(NEPIS, timeout=2)
+        self.assertEqual(fetch.call_args.kwargs["group_for"](NEPIS), "US EPA")
 
     def test_search_discovery_uses_document_policy_including_pdfs(self):
         with patch("eagle_derin_arastirma.search_web", return_value=[]) as search:
@@ -157,6 +174,7 @@ class HvacComponentEvidenceTests(unittest.TestCase):
         policy = search.call_args.kwargs["url_policy"]
         self.assertEqual(policy(EPA), "US EPA")
         self.assertEqual(policy(PURDUE), "Purdue University")
+        self.assertEqual(policy(NEPIS), "US EPA")
         self.assertIsNone(policy("https://untrusted.example/manual.pdf"))
         with patch("eagle_derin_arastirma.search_web", return_value=[]) as general_search:
             open_research.existing_search("Example Pump how it works", "en-US")
@@ -165,10 +183,10 @@ class HvacComponentEvidenceTests(unittest.TestCase):
         )
 
     def test_two_publishers_must_support_all_four_roles_and_cycle_order(self):
-        pages = {EPA: PAGE_A, PURDUE: PAGE_B}
+        pages = {NEPIS: PAGE_A, PURDUE: PAGE_B, EPA_SEQUENCE: PAGE_C}
 
         def search(_query, _locale):
-            return [{"url": EPA}, {"url": PURDUE}]
+            return [{"url": NEPIS}, {"url": PURDUE}, {"url": EPA_SEQUENCE}]
 
         def fetch(url):
             return "".join("<p>" + item + "</p>" for item in pages[url])
