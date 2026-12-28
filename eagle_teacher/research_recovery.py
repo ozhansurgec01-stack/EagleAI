@@ -15,7 +15,7 @@ def gap(report, state, supported=()):
 
 def retry_phrase(request, previous_query, reason, *, last=False):
     """Use a different wording without dropping the requested property."""
-    subject=request.alternate_label or request.label or request.subject
+    subject=request.discovery_topic or request.alternate_label or request.label or request.subject
     if reason=='independent_confirmation_missing':return previous_query
     if request.focus:
         from .research_focus import TERMS
@@ -27,6 +27,8 @@ def retry_phrase(request, previous_query, reason, *, last=False):
             'founder':'founder','material':'construction material'}
         return subject+' '+alternatives.get(request.focus,TERMS[request.focus][1])
     if request.kind=='mechanism':
+        if getattr(request, 'components', ()):
+            return subject + ' component functions compressor condenser expansion valve evaporator engineering textbook'
         if reason in (
             'no_policy_candidates',
             'pages_unavailable',
