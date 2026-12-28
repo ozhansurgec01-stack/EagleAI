@@ -50,9 +50,7 @@ PAGE_B = [
     "COMPRESSOR: The vapour refrigerant is compressed at a very high pressure "
     "and temperature. It then passes through the condenser coil.",
     "CONDENSER: While passing through the condenser the refrigerant rejects "
-    "heat either to air or to surrounding water which gets heated up. The "
-    "refrigerant condenses to cold liquid state but at high pressure. This "
-    "high pressure colder refrigerant then passes through the expansion valve.",
+    "heat either to air or to surrounding water which gets heated up.",
     "EXPANSION VALVE: The expansion valve cools down the refrigerant to a low "
     "temperature and also reduces the pressure.",
     "Part 1: Compression: In this stage, the refrigerant enters the compressor "
