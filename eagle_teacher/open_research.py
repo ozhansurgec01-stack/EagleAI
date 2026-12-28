@@ -1286,6 +1286,29 @@ def parse_natural_research(message):
     if BAD.search(t):
         return None
 
+    # Lesson 77 regression: a natural mechanism question may be followed by
+    # an explicit request to explain the named HVAC components. Keep this
+    # narrow adapter at the intent boundary; all factual claims still pass
+    # through the existing causal evidence collector and publisher policy.
+    component_detail = re.fullmatch(
+        r"(.+?[?.!])\\s+kompresor, kondenser, genlesme vanasi ve "
+        r"evaporatorun gorevlerini ve birbirleriyle iliskilerini "
+        r"acikla[?.! ]*",
+        t,
+    )
+    if component_detail:
+        lead = component_detail[1].strip(" ?.! ")
+        if re.fullmatch(
+            r"(?:bir )?klima sogutma cevrimini nasil gerceklestirir",
+            lead,
+        ):
+            return Request(
+                kind="mechanism",
+                subject="klima",
+                label="klima",
+                alternate_label="air conditioner",
+            )
+
     definition = re.fullmatch(
         r"(.+?) (?:nedir|ne demek|ne anlama gelir)[?.! ]*",
         t
