@@ -385,13 +385,24 @@ class Collector:
                 extract_cycle_sequence,
                 extract_page_component_evidence,
             )
-            combined = " ".join(
-                p for p in passages[:100]
+            page_passages = [
+                p for p in passages[:1000]
                 if isinstance(p, str)
-            )
+            ]
             page_rows = extract_page_component_evidence(
-                self.request, passages[:100]
+                self.request, page_passages
             )
+            sequence_passages = [
+                p for p in page_passages
+                if re.search(
+                    r"\\b(?:compressor|condenser|evaporator|expansion valve|"
+                    r"expansion device|throttl\\w*|heat absorbed|absorbs? heat|"
+                    r"evaporates?|compressed|condensed|high pressure)\\b",
+                    p,
+                    re.I,
+                )
+            ]
+            combined = " ".join(sequence_passages)[:8000]
             page_rows.extend(extract_cycle_sequence(self.request, combined))
             for relation, value, positive in page_rows:
                 fp = r._identity(combined)
