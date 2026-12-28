@@ -371,14 +371,24 @@ class Collector:
         if not group or group != r.document_group(url):
             return
         for passage in passages[:1000]:
-            for relation, value, positive in extract(self.request, passage):
-                fp = r._identity(passage)
-                key = (relation, value, positive, group, fp)
-                if key in self.seen or len(self.seen) >= 256:
+            if not isinstance(passage, str):
+                continue
+            # Publisher blocks can contain several sentences or exceed the
+            # conservative clause limit. Extract only bounded, complete
+            # sentences; keep the original page as the provenance boundary.
+            sentences = re.split(r"(?<=[.!?])\s+|\n+", passage)
+            for sentence in sentences:
+                sentence = sentence.strip()
+                if not 15 <= len(sentence) <= 320 or not sentence.endswith("."):
                     continue
-                self.seen.add(key)
-                self.rows[relation,value].append(dict(value=value, display=value, group=group,
-                    url=url, date=self.as_of, passage=passage, fingerprint=fp, positive=positive))
+                for relation, value, positive in extract(self.request, sentence):
+                    fp = r._identity(sentence)
+                    key = (relation, value, positive, group, fp)
+                    if key in self.seen or len(self.seen) >= 256:
+                        continue
+                    self.seen.add(key)
+                    self.rows[relation,value].append(dict(value=value, display=value, group=group,
+                        url=url, date=self.as_of, passage=sentence, fingerprint=fp, positive=positive))
 
         if self.request.components and passages:
             from .component_operations import (
