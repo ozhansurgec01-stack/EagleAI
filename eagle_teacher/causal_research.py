@@ -381,14 +381,19 @@ class Collector:
                     url=url, date=self.as_of, passage=passage, fingerprint=fp, positive=positive))
 
         if self.request.components and passages:
-            from .component_operations import extract_cycle_sequence
+            from .component_operations import (
+                extract_cycle_sequence,
+                extract_page_component_evidence,
+            )
             combined = " ".join(
                 p for p in passages[:100]
                 if isinstance(p, str)
             )
-            for relation, value, positive in extract_cycle_sequence(
-                self.request, combined
-            ):
+            page_rows = extract_page_component_evidence(
+                self.request, passages[:100]
+            )
+            page_rows.extend(extract_cycle_sequence(self.request, combined))
+            for relation, value, positive in page_rows:
                 fp = r._identity(combined)
                 key = (relation, value, positive, group, fp)
                 if key not in self.seen and len(self.seen) < 256:
