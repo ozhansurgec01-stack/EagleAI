@@ -459,12 +459,12 @@ def _mentions(text,topic):
 
 def relevant(request,text):
     if request.kind == "mechanism":
-        if request.components:
-            if request.discovery_topic and _mentions(text,request.discovery_topic):
+        if getattr(request, 'components', ()):
+            if getattr(request, 'discovery_topic', '') and _mentions(text,getattr(request, 'discovery_topic', '')):
                 return True
             return any(
                 _mentions(text,alias)
-                for _,aliases in request.components
+                for _,aliases in getattr(request, 'components', ())
                 for alias in aliases
             )
         from .research_relevance import assess_passage
@@ -635,7 +635,7 @@ def linked_candidates(request,url,html):
 def topic_path_score(request,url):
     # Rank the explicit technical discovery topic, not just the user's
     # everyday label (e.g. "klima"). A URL remains metadata, never evidence.
-    topic=request.discovery_topic or request.subject
+    topic=getattr(request, 'discovery_topic', '') or request.subject
     last=urlsplit(url).path.rstrip('/').rsplit('/',1)[-1].split('.')[0]
     slug=' '.join(re.findall(r'[a-z0-9]+',_clean(last)))
     return 2 if slug==topic else 1 if _mentions(slug,topic) else 0
