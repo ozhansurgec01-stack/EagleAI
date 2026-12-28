@@ -1291,7 +1291,7 @@ def parse_natural_research(message):
     # narrow adapter at the intent boundary; all factual claims still pass
     # through the existing causal evidence collector and publisher policy.
     component_detail = re.fullmatch(
-        r"(.+?[?.!])\\s+kompresor, kondenser, genlesme vanasi ve "
+        r"(.+?[?.!])\s+kompresor, kondenser, genlesme vanasi ve "
         r"evaporatorun gorevlerini ve birbirleriyle iliskilerini "
         r"acikla[?.! ]*",
         t,
