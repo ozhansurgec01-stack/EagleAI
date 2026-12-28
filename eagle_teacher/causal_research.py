@@ -406,10 +406,28 @@ class Collector:
         return any(reconcile_causal(self.request,rows)[0]=='conflict' for rows in self.rows.values())
 
     def resolved(self):
-        # Avoid seeking agreement after a contradiction. If every recorded
-        # positive relationship already agrees, extra searches are unnecessary.
-        states = [reconcile_causal(self.request,rows)[0] for rows in self.rows.values()]
-        return 'conflict' in states or bool(states and all(s=='corroborated' for s in states))
+        # Avoid seeking agreement after a contradiction. HVAC requests are
+        # complete only when every requested component and the closed-cycle
+        # sequence have independent publisher support.
+        states = {
+            slot: reconcile_causal(self.request, rows)[0]
+            for slot, rows in self.rows.items()
+        }
+        if 'conflict' in states.values():
+            return True
+        if self.request.components:
+            present = {
+                value.split('|', 1)[0]
+                for (relation, value), state in states.items()
+                if relation == 'component_operation' and state == 'corroborated'
+            }
+            sequence = states.get((
+                'component_sequence',
+                'compressor>condenser>expansion valve>evaporator>compressor'
+            )) == 'corroborated'
+            required = {name for name, _ in self.request.components}
+            return required <= present and sequence
+        return bool(states and all(state == 'corroborated' for state in states.values()))
 
     def apply(self, result):
         report = result['teacher_open_research']
