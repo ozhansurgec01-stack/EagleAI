@@ -74,7 +74,7 @@ def extract_page_component_evidence(request, passages):
     if (
         getattr(request, "kind", "") != "mechanism"
         or not getattr(request, "components", ())
-        or getattr(request, "discovery_topic", "")
+        or r._clean(getattr(request, "discovery_topic", ""))
         != "vapor compression refrigeration cycle"
     ):
         return []
