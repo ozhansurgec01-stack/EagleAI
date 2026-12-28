@@ -69,6 +69,8 @@ def extract_page_component_evidence(request, passages):
     """Link explicit evaporation/heat-absorption clauses to a named evaporator
     only when both appear in the same publisher document.
     """
+    from . import open_research as r
+
     if (
         getattr(request, "kind", "") != "mechanism"
         or not getattr(request, "components", ())
