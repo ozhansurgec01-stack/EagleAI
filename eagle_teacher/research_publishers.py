@@ -40,7 +40,7 @@ PUBLISHER_DOMAINS = {
         "engineering.purdue.edu": "Purdue University",
         "www.purdue.edu": "Purdue University",
         "archive.nptel.ac.in": "NPTEL",
-        "energyeducation.ca": "Energy Education",
+        "qrg.northwestern.edu": "Northwestern University",
     },
     "physics": {
         "home.cern": "CERN",
