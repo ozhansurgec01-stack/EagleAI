@@ -182,9 +182,10 @@ def component_source_seeds(request):
     ):
         return ()
     return (
-        "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P100V15I.TXT",
-        "https://engineering.purdue.edu/CFDLAB/class/me200/filesFall2010/"
-        "me200_notes_f10_week13.pdf#page=8",
+        "https://archive.nptel.ac.in/content/storage2/courses/112106133/"
+        "Module_6/6_Simple_Vapor_Compression_RS.pdf#page=1",
+        "https://energyeducation.ca/encyclopedia/Air_conditioner",
+        "https://energyeducation.ca/encyclopedia/Heat_pump",
     )
 
 
@@ -211,8 +212,8 @@ def plan(request):
             return [
                 ('klima buhar sıkıştırmalı soğutma çevrimi kompresör kondenser genleşme vanası evaporatör','tr-TR'),
                 ('vapor compression refrigeration cycle compressor condenser expansion valve evaporator','en-US'),
-                ('site:nepis.epa.gov refrigeration cycle compressor condenser expansion valve evaporator','en-US'),
-                ('site:engineering.purdue.edu vapor compression refrigeration cycle compressor condenser expansion device evaporator','en-US'),
+                ('site:archive.nptel.ac.in "Simple Vapor Compression" compressor condenser expansion valve evaporator','en-US'),
+                ('site:energyeducation.ca air conditioner cooling cycle compressor condenser evaporator expansion','en-US'),
             ]
         return [(f'{s} nasıl çalışır','tr-TR'),(f'{english_subject} how it works','en-US')]
     return [(f'{s} nedir','tr-TR'),(f'{english_subject} overview history','en-US')]
@@ -298,8 +299,8 @@ def existing_search(query,locale):
     hvac_cycle = (
         "vapor compression refrigeration cycle" in normalized
         or "buhar sikistirmali sogutma cevrimi" in normalized
-        or "site:nepis.epa.gov" in normalized
-        or "site:engineering.purdue.edu" in normalized
+        or "site:archive.nptel.ac.in" in normalized
+        or "site:energyeducation.ca" in normalized
     )
     # PDF discovery is enabled for this explicit HVAC component route only;
     # unrelated research retains its existing HTML candidate policy.
