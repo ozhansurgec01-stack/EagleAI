@@ -439,6 +439,13 @@ def _mentions(text,topic):
     return bool(re.search(r'(?<![a-z0-9])'+re.escape(_identity(topic))+r'(?![a-z0-9])',_identity(text)))
 
 def relevant(request,text):
+    if request.kind == "mechanism":
+        from .research_relevance import assess_passage
+        return any(
+            assess_passage(req.subject, text)
+            == "direct_explanation_candidate"
+            for req in lookup_requests(request)
+        )
     return any(_mentions(text,req.subject) for req in lookup_requests(request)) and (not request.related or _mentions(text,request.related))
 
 def definition_excerpt(request, passage):
