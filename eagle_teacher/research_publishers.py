@@ -41,6 +41,8 @@ PUBLISHER_DOMAINS = {
         "www.purdue.edu": "Purdue University",
         "archive.nptel.ac.in": "NPTEL",
         "qrg.northwestern.edu": "Northwestern University",
+        "pressbooks.bccampus.ca": "BCcampus",
+        "gyansanchay.csjmu.ac.in": "Chhatrapati Shahu Ji Maharaj University",
     },
     "physics": {
         "home.cern": "CERN",
