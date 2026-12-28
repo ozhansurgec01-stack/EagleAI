@@ -477,6 +477,73 @@ jobs:
           assert result["provider_report"]["unavailable_pages"] >= 2, result
           PY
 
+      - name: Verify live HVAC component evidence (PR #303)
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/hvac-component-evidence'
+        timeout-minutes: 3
+        run: |
+          python -u - <<'PY'
+          import json
+          from datetime import datetime, timezone
+          from eagle_teacher import open_research
+
+          question = (
+              "Bir klima soğutma çevrimini nasıl gerçekleştirir? "
+              "Kompresör, kondenser, genleşme vanası ve evaporatörün "
+              "görevlerini ve birbirleriyle ilişkisini açıkla."
+          )
+          request = open_research.parse_natural_research(question)
+          assert request is not None and request.components, request
+
+          result = open_research.run(
+              request,
+              as_of=datetime.now(timezone.utc).date().isoformat(),
+              web_enabled=True,
+              budget=50,
+              max_pages=6,
+              max_searches=4,
+          )
+          summary = {
+              "ok": result.get("ok"),
+              "verification_status": result.get("verification_status"),
+              "research_status": result.get("research_status"),
+              "sources": [
+                  {"title": source.get("title"), "url": source.get("url")}
+                  for source in result.get("research_sources", [])
+              ],
+              "claims": [
+                  {
+                      "relation": claim.get("relation"),
+                      "value": claim.get("value"),
+                      "verification": claim.get("verification"),
+                  }
+                  for claim in result.get("research_causal_claims", [])
+              ],
+              "self_review": result.get("teacher_self_review"),
+              "answer": result.get("answer"),
+          }
+          print("LIVE_HVAC_EVIDENCE=" + json.dumps(summary, ensure_ascii=False))
+          expected = {
+              ("component_operation", "compressor|compression"),
+              ("component_operation", "condenser|heat_rejection"),
+              ("component_operation", "expansion valve|pressure_reduction"),
+              ("component_operation", "evaporator|heat_absorption"),
+              (
+                  "component_sequence",
+                  "compressor>condenser>expansion valve>evaporator>compressor",
+              ),
+          }
+          claims = {
+              (claim.get("relation"), claim.get("value"))
+              for claim in result.get("research_causal_claims", [])
+          }
+          titles = {source.get("title") for source in result.get("research_sources", [])}
+          assert result.get("ok") is True, result.get("answer")
+          assert result.get("verification_status") == "two_publisher_typed_agreement", summary
+          assert result.get("teacher_self_review", {}).get("status") == "passed", summary
+          assert claims == expected, summary
+          assert {"US EPA", "Purdue University"} <= titles, summary
+          PY
+
   android-compile:
     name: Android Java compilation
     runs-on: ubuntu-latest
