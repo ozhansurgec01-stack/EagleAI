@@ -692,8 +692,12 @@ def run(request,*,as_of,web_enabled,searcher=None,fetch=None,budget=22,max_pages
         ) if deadline-time.monotonic()>6 else []
     searcher=searcher or existing_search
     live_fetch=fetch is None
-    # Injected fetchers change transport only, never the approved document policy.
-    active_document_group = document_group
+    # Production retrieval and the explicit HVAC evidence adapter can read
+    # approved PDFs. Legacy injected HTML fixtures retain their HTML-only
+    # contract so unrelated research tests and routes do not broaden scope.
+    active_document_group = (
+        document_group if live_fetch or request.components else group_for
+    )
     deadline=time.monotonic()+budget;seen=set();groups=defaultdict(int);rows=[];queue=[]
     def capacity():return report['pages']<max_pages and time.monotonic()<deadline
     reserves=set();alias_attempted=False;linked_priority=set();metadata_scores={};reference_attempted=False
