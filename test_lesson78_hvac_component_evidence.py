@@ -156,8 +156,9 @@ class HvacComponentEvidenceTests(unittest.TestCase):
     def test_approved_pdf_and_html_sources_share_publisher_policy(self):
         self.assertEqual(pdf_group(NPTEL), "NPTEL")
         self.assertEqual(document_group(NPTEL), "NPTEL")
-        self.assertEqual(pdf_group(NPTEL + "#page=4"), "NPTEL")
-        self.assertEqual(document_group(NPTEL + "#page=4"), "NPTEL")
+        page_four = NPTEL.replace("#page=1", "#page=4")
+        self.assertEqual(pdf_group(page_four), "NPTEL")
+        self.assertEqual(document_group(page_four), "NPTEL")
         self.assertIsNone(pdf_group(NPTEL + "#zoom=150"))
         self.assertEqual(document_group(ENERGY_AIR), "Energy Education")
         self.assertEqual(document_group(ENERGY_HEAT), "Energy Education")
