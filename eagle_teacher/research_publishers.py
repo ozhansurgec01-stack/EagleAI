@@ -36,6 +36,9 @@ PUBLISHER_DOMAINS = {
         "www.nrel.gov": "NREL",
         "megep.meb.gov.tr": "MEB",
         "meslek.meb.gov.tr": "MEB",
+        "handbook.ashrae.org": "ASHRAE",
+        "www.purdue.edu": "Purdue University",
+        "archive.nptel.ac.in": "NPTEL",
     },
     "physics": {
         "home.cern": "CERN",
