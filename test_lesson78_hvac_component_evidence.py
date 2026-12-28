@@ -133,11 +133,16 @@ class HvacComponentEvidenceTests(unittest.TestCase):
 
     def test_search_discovery_uses_document_policy_including_pdfs(self):
         with patch("eagle_derin_arastirma.search_web", return_value=[]) as search:
-            open_research.existing_search("vapor compression cycle", "en-US")
+            open_research.existing_search("vapor compression refrigeration cycle", "en-US")
         policy = search.call_args.kwargs["url_policy"]
         self.assertEqual(policy(EPA), "US EPA")
         self.assertEqual(policy(PURDUE), "Purdue University")
         self.assertIsNone(policy("https://untrusted.example/manual.pdf"))
+        with patch("eagle_derin_arastirma.search_web", return_value=[]) as general_search:
+            open_research.existing_search("Example Pump how it works", "en-US")
+        self.assertIsNone(
+            general_search.call_args.kwargs["url_policy"](EPA)
+        )
 
     def test_two_publishers_must_support_all_four_roles_and_cycle_order(self):
         pages = {EPA: PAGE_A, PURDUE: PAGE_B}
