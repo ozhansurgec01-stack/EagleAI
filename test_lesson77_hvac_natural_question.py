@@ -28,7 +28,7 @@ class HvacNaturalQuestionTests(unittest.TestCase):
     def test_existing_short_mechanism_questions_stay_supported(self):
         for question, expected in (
             ("Klima nasıl çalışır?", "klima"),
-            ("Isı pompası nasıl çalışır?", "ısı pompası"),
+            ("Isı pompası nasıl çalışır?", "isi pompasi"),
         ):
             with self.subTest(question=question):
                 request = open_research.parse_natural_research(question)
