@@ -397,7 +397,8 @@ class Collector:
                 if re.search(
                     r"\b(?:compressor|condenser|evaporator|expansion valve|"
                     r"expansion device|throttl\w*|heat absorbed|absorbs? heat|"
-                    r"evaporates?|compressed|condensed|high pressure)\b",
+                    r"evaporates?|compressed|condensed|high pressure|"
+                    r"cyclic device|four pieces of equipment|four main devices)\b",
                     p,
                     re.I,
                 )
