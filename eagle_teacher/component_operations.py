@@ -83,6 +83,13 @@ def extract_page_component_evidence(request, passages):
         context,
     ):
         return []
+    if not all(re.search(pattern, context) for pattern in (
+        r"\bcompressor\b",
+        r"\bcondenser\b",
+        r"\bevaporator\b",
+        r"\b(?:expansion valve|throttl\\w*)\b",
+    )):
+        return []
     safe_items = []
     for item in items:
         safe = re.sub(
