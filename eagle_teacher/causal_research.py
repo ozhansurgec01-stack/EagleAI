@@ -395,9 +395,9 @@ class Collector:
             sequence_passages = [
                 p for p in page_passages
                 if re.search(
-                    r"\\b(?:compressor|condenser|evaporator|expansion valve|"
-                    r"expansion device|throttl\\w*|heat absorbed|absorbs? heat|"
-                    r"evaporates?|compressed|condensed|high pressure)\\b",
+                    r"\b(?:compressor|condenser|evaporator|expansion valve|"
+                    r"expansion device|throttl\w*|heat absorbed|absorbs? heat|"
+                    r"evaporates?|compressed|condensed|high pressure)\b",
                     p,
                     re.I,
                 )
