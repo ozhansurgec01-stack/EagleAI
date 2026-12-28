@@ -47,3 +47,11 @@ def test_existing_group():
 
 def test_inventory():
     assert len(inventory()) >= 50
+
+
+
+def test_hvac_specialist_publishers():
+    hosts = publisher_candidates("Klima")
+    assert "www.ashrae.org" in hosts
+    assert "www.energystar.gov" in hosts
+    assert "megep.meb.gov.tr" in hosts
