@@ -1292,8 +1292,8 @@ def parse_natural_research(message):
     # through the existing causal evidence collector and publisher policy.
     component_detail = re.fullmatch(
         r"(.+?[?.!])\s+kompresor, kondenser, genlesme vanasi ve "
-        r"evaporatorun gorevlerini ve birbirleriyle iliskilerini "
-        r"acikla[?.! ]*",
+        r"evaporatorun gorev(?:lerini|ini) ve birbirleriyle "
+        r"ilisk(?:isini|ilerini) acikla[?.! ]*",
         t,
     )
     if component_detail:
