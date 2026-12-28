@@ -87,10 +87,15 @@ def extract_component_operations(request, passage):
     certainty_text = re.sub(
         r"\bcan repeat (?:the )?cycle\b", "repeat the cycle", sentence
     )
+    safe_sentence = re.sub(
+        r"\bvalve that reduces (?:its )?pressure\b",
+        "valve reduces pressure",
+        certainty_text,
+    )
     if (
         r.BAD.search(sentence)
         or r.UNCERTAIN.search(certainty_text)
-        or BLOCKED.search(sentence)
+        or BLOCKED.search(safe_sentence)
         or NON_OBSERVED.search(sentence)
     ):
         return []
