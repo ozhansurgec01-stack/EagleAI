@@ -24,6 +24,16 @@ def plural_subject(subject):
 
 
 def extract(request, passage):
+    if getattr(request, "components", ()):
+        from .component_operations import (
+            extract_component_operations,
+            extract_cycle_sequence,
+        )
+        return (
+            extract_component_operations(request, passage)
+            + extract_cycle_sequence(request, passage)
+        )
+
     from .method_semantics import extract_method
     from .sequential_operations import extract_sequence
 
@@ -267,6 +277,24 @@ def render_line(request, relation, value, status, row, source_ids):
             line=prefix+(request.label or request.subject)+', '+parts[0]+connector+' çalışır.'
         else:
             line=prefix+'çalışma biçimi kaynak dilinde “'+parts[0]+'” olarak açıklanıyor.'
+    elif relation=='component_operation':
+        component,role=value.split('|',1)
+        components={
+            'compressor':'Kompresör',
+            'condenser':'Kondenser',
+            'expansion valve':'Genleşme vanası',
+            'evaporator':'Evaporatör',
+        }
+        roles={
+            'compression':'soğutucu akışkanı sıkıştırır ve basıncını yükseltir',
+            'heat_rejection':'soğutucu akışkandan aldığı ısıyı dış ortama verir',
+            'condensation':'soğutucu akışkanı yoğuşturur',
+            'pressure_reduction':'soğutucu akışkanın basıncını düşürür',
+            'heat_absorption':'soğutulan ortamdan ısı alınmasını sağlar',
+        }
+        line=prefix+components[component]+': '+roles[role]+'.'
+    elif relation=='component_sequence':
+        line=prefix+'Soğutucu akışkan kompresörden kondensere, genleşme vanasına ve evaporatöre ilerler; çevrim tamamlanınca kompresöre geri döner.'
     elif relation=='explicit_sequence':
         line=prefix+'önce “'+parts[0]+'”, ardından “'+parts[1]+'” işlemi gerçekleşiyor (kaynak dilindeki ifadeler).'
     elif relation=='explicit_effect':
@@ -340,7 +368,7 @@ class Collector:
         self.seen = set()
 
     def page(self, url, group, passages):
-        if not group or group != r.group_for(url):
+        if not group or group != r.document_group(url):
             return
         for passage in passages[:1000]:
             for relation, value, positive in extract(self.request, passage):
@@ -393,9 +421,19 @@ class Collector:
             return result
         # Keep direct operations ahead of elaborations, max 4 relationships.
         claims.sort(key=lambda c:(c[0]=='explicit_effect',c[2]!='corroborated',c[1]))
-        claims = claims[:4]
+        claims = claims[:5 if self.request.components else 4]
         supported = {v for k,v,_,_ in claims if k=='operation'}
         claims = [c for c in claims if c[0]!='explicit_effect' or c[1].split(' -> ')[0] in supported]
+        if self.request.components:
+            required={name for name,_ in self.request.components}
+            present={value.split('|',1)[0] for relation,value,status,_ in claims
+                     if relation=='component_operation' and status=='corroborated'}
+            sequence_ok=any(relation=='component_sequence' and status=='corroborated'
+                            for relation,value,status,_ in claims)
+            # A partial set of component facts is not presented as a complete
+            # explanation of the requested closed cycle.
+            if required-present or not sequence_ok:
+                return result
         sources, ids, structured, lines = [], {}, [], []
         topic = self.request.label or self.request.subject
         if self.request.kind=='why':
@@ -414,7 +452,9 @@ class Collector:
             lines.append(render_line(self.request,relation,value,status,rows[0],source_ids))
             structured.append(dict(relation=relation, value=value, positive=rows[0]['positive'], verification='two_publisher_typed_agreement' if status=='corroborated' else 'source_reported_unverified',source_ids=source_ids))
         verified = all(c[2]=='corroborated' for c in claims)
-        note = ('Bu ifadeler ayrı ayrı iki yayıncıda uyuşuyor; tek veya kesin neden oldukları kanıtlanmış değildir.' if verified else
+        note = ('Dört bileşenin görevleri ve çevrim sırası iki ayrı yayıncının metinlerinde destekleniyor.'
+                if self.request.components and verified else
+                'Bu ifadeler ayrı ayrı iki yayıncıda uyuşuyor; tek veya kesin neden oldukları kanıtlanmış değildir.' if verified else
                 'Tek yayıncıya dayanan ifadeler bağımsız doğrulanmadı; bunlar kesin veya tek neden olarak sunulmuyor.')
         if self.request.kind in ('possibility','conditional'):
             from .hypothetical_research import note as hypothetical_note
