@@ -39,11 +39,12 @@ class HvacNaturalQuestionTests(unittest.TestCase):
                 )
 
                 queries = open_research.plan(request)
-                self.assertEqual(len(queries), 3)
+                self.assertEqual(len(queries), 4)
                 self.assertEqual(queries[0][1], "tr-TR")
                 self.assertIn("genleşme vanası", queries[0][0])
                 self.assertIn("compressor condenser expansion valve evaporator", queries[1][0])
-                self.assertIn("expansion device", queries[2][0])
+                self.assertIn("site:nepis.epa.gov", queries[2][0])
+                self.assertIn("site:engineering.purdue.edu", queries[3][0])
 
     def test_component_adapter_does_not_capture_unrelated_subjects(self):
         question = (
