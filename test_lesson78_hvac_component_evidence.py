@@ -91,6 +91,14 @@ class HvacComponentEvidenceTests(unittest.TestCase):
             [],
         )
 
+    def test_search_is_not_complete_after_only_one_component_is_verified(self):
+        from eagle_teacher.causal_research import Collector
+
+        collector = Collector(self.request, DAY)
+        collector.page(EPA, "US EPA", [PAGE_A[0]])
+        collector.page(PURDUE, "Purdue University", [PAGE_B[0]])
+        self.assertFalse(collector.resolved())
+
     def test_cycle_sequence_can_be_read_across_source_sentences(self):
         from eagle_teacher.causal_research import Collector
 
