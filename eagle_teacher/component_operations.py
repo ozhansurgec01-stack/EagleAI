@@ -84,9 +84,12 @@ def extract_component_operations(request, passage):
     from . import open_research as r
 
     sentence = r._sentence(passage)
+    certainty_text = re.sub(
+        r"\bcan repeat (?:the )?cycle\b", "repeat the cycle", sentence
+    )
     if (
         r.BAD.search(sentence)
-        or r.UNCERTAIN.search(sentence)
+        or r.UNCERTAIN.search(certainty_text)
         or BLOCKED.search(sentence)
         or NON_OBSERVED.search(sentence)
     ):
@@ -121,6 +124,9 @@ def extract_component_operations(request, passage):
                 sentence,
             ) or re.search(
                 r"\b(?:the )?condenser\b.{0,120}\bremoves? (?:the )?superheat\b",
+                sentence,
+            ) or re.search(
+                r"\b(?:the )?condenser\b.{0,180}\btransfer(?:s|ring)? heat\b",
                 sentence,
             ) or re.search(
                 r"\b(?:the )?condenser\b.{0,180}\bheat\b.{0,60}\b"
@@ -173,6 +179,12 @@ def extract_component_operations(request, passage):
                 r".{0,100}\b(?:through|by) (?:the )?" + alias + r"\b",
                 sentence,
             )
+            valve_reduction = None
+            if getattr(request, "discovery_topic", "") == "vapor compression refrigeration cycle":
+                valve_reduction = re.search(
+                    r"\bvalve\b.{0,100}\b(?:reduces?|lowers?) (?:its )?pressure\b",
+                    sentence,
+                )
             nominal = re.search(
                 r"\bthrottling\b.{0,100}\b(?:in|through|by) (?:the |a |an )?" + alias + r"\b",
                 sentence,
@@ -183,7 +195,7 @@ def extract_component_operations(request, passage):
                 r"\bpressure[- ]reducing\b.{0,100}\b(?:metering )?capillary tube\b",
                 sentence,
             )
-            if active or passive or throttled or nominal:
+            if active or passive or throttled or nominal or valve_reduction:
                 role = "pressure_reduction"
 
         elif component == "evaporator":
@@ -230,9 +242,12 @@ def extract_cycle_sequence(request, passage):
     from . import open_research as r
 
     text = r._clean(passage)
+    certainty_text = re.sub(
+        r"\bcan repeat (?:the )?cycle\b", "repeat the cycle", text
+    )
     if (
         r.BAD.search(text)
-        or r.UNCERTAIN.search(text)
+        or r.UNCERTAIN.search(certainty_text)
         or BLOCKED.search(text)
         or NON_OBSERVED.search(text)
     ):
@@ -253,6 +268,13 @@ def extract_cycle_sequence(request, passage):
         r"again withdrawn by (?:the )?compressor)\b",
         text,
     )
+    evaporator_start = re.search(
+        r"\babsorbs? heat\b.{0,120}\bevaporator\b"
+        r".{0,240}\bcompressor\b.{0,240}\bcondenser\b"
+        r".{0,260}\b(?:expansion valve|expansion device|valve|expands?|expansion)\b"
+        r".{0,220}\b(?:repeat(?:s)? (?:the )?cycle|cycle again|complete the cycle)\b",
+        text,
+    )
     numbered = re.search(
         r"\b1-2\b.{0,100}\bcompression\b.{0,80}\bcompressor\b"
         r".{0,160}\b2-3\b.{0,100}\bheat rejection\b.{0,80}\bcondenser\b"
@@ -260,7 +282,7 @@ def extract_cycle_sequence(request, passage):
         r".{0,160}\b4-1\b.{0,100}\bheat absorption\b.{0,80}\bevaporator\b",
         text,
     )
-    if arrow or narrative or numbered:
+    if arrow or narrative or evaporator_start or numbered:
         return [(
             "component_sequence",
             "compressor>condenser>expansion valve>evaporator>compressor",
