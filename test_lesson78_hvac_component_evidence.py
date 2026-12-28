@@ -68,11 +68,11 @@ class HvacComponentEvidenceTests(unittest.TestCase):
 
     def test_evaporator_requires_heat_absorption_and_named_device_in_same_page(self):
         self.assertEqual(
-            extract_page_component_evidence(self.request, [PAGE_A[0], PAGE_A[3]]),
+            extract_page_component_evidence(self.request, PAGE_A),
             [("component_operation", "evaporator|heat_absorption", True)],
         )
         self.assertEqual(
-            extract_page_component_evidence(self.request, [PAGE_B[2], PAGE_B[3]]),
+            extract_page_component_evidence(self.request, PAGE_B),
             [("component_operation", "evaporator|heat_absorption", True)],
         )
         self.assertEqual(
