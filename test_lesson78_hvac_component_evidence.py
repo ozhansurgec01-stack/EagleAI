@@ -94,6 +94,9 @@ class HvacComponentEvidenceTests(unittest.TestCase):
     def test_approved_pdf_sources_pass_the_same_document_policy(self):
         self.assertEqual(pdf_group(EPA), "US EPA")
         self.assertEqual(document_group(EPA), "US EPA")
+        self.assertEqual(pdf_group(EPA + "#page=21"), "US EPA")
+        self.assertEqual(document_group(EPA + "#page=21"), "US EPA")
+        self.assertIsNone(pdf_group(EPA + "#zoom=150"))
         self.assertEqual(pdf_group(PURDUE), "Purdue University")
         self.assertEqual(document_group(PURDUE), "Purdue University")
         self.assertIsNone(
