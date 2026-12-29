@@ -201,6 +201,7 @@ jobs:
           print("LIVE_HVAC_EVIDENCE=" + json.dumps(summary, ensure_ascii=False))
           expected = {
               ("component_operation", "compressor|compression"),
+              ("component_operation", "condenser|condensation"),
               ("component_operation", "condenser|heat_rejection"),
               ("component_operation", "expansion valve|pressure_reduction"),
               ("component_operation", "evaporator|heat_absorption"),
