@@ -169,6 +169,19 @@ class HvacComponentEvidenceTests(unittest.TestCase):
             [],
         )
 
+    def test_bccampus_cycle_list_allows_intervening_explanatory_prose(self):
+        expected = (
+            "component_sequence",
+            "compressor>condenser>expansion valve>evaporator>compressor",
+            True,
+        )
+        intervening = " ".join(
+            "Heat absorbed by the refrigerant is transferred through the cycle."
+            for _ in range(12)
+        )
+        page = [PAGE_A[0], intervening, *PAGE_A[1:]]
+        self.assertIn(expected, extract_cycle_sequence(self.request, " ".join(page)))
+
     def test_collector_splits_long_publisher_blocks_into_bounded_sentences(self):
         long_block = PAGE_B[2] + " " + ("Additional unrelated technical detail. " * 12)
         self.assertGreater(len(long_block), 320)
