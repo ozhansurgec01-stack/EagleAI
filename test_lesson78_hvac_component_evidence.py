@@ -90,6 +90,7 @@ class HvacComponentEvidenceTests(unittest.TestCase):
             (PAGE_B[1], "compressor|compression"),
             (PAGE_B[2], "condenser|heat_rejection"),
             (PAGE_B[3], "expansion valve|pressure_reduction"),
+            ("COMPRESSOR: The vapour refrigerant is compressed at high pressure and temperature.", "compressor|compression"),
         )
         for passage, expected in cases:
             with self.subTest(passage=passage):
