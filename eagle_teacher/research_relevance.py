@@ -43,24 +43,24 @@ def assess_passage(subject, passage):
     # only explicit component/function relations for source-quality ranking.
     component_patterns = {
         "compressor": (
-            r"\\bcompressor\\b.{0,180}\\b(?:compress(?:es|ed|ing)?|"
-            r"raises?|increases?|pressurizes?)\\b",
-            r"\\bcompressed\\b.{0,140}\\bby (?:the )?(?:system )?compressor\\b",
+            r"\bcompressor\b.{0,180}\b(?:compress(?:es|ed|ing)?|"
+            r"raises?|increases?|pressurizes?)\b",
+            r"\bcompressed\b.{0,140}\bby (?:the )?(?:system )?compressor\b",
         ),
         "condenser": (
-            r"\\bcondenser\\b.{0,180}\\b(?:rejects?|rejected|releasing|"
-            r"releases?|dissipates?|transfers?)\\b.{0,80}\\bheat\\b",
-            r"\\bheat\\b.{0,100}\\b(?:is|are) (?:rejected|released|dissipated)\\b.{0,120}\\bcondenser\\b",
+            r"\bcondenser\b.{0,180}\b(?:rejects?|rejected|releasing|"
+            r"releases?|dissipates?|transfers?)\b.{0,80}\bheat\b",
+            r"\bheat\b.{0,100}\b(?:is|are) (?:rejected|released|dissipated)\b.{0,120}\bcondenser\b",
         ),
         "evaporator": (
-            r"\\bevaporator\\b.{0,180}\\b(?:absorbs?|absorbed|removes?|"
-            r"takes in)\\b.{0,80}\\bheat\\b",
-            r"\\bheat\\b.{0,100}\\b(?:is|are) absorbed\\b.{0,120}\\b(?:in|by) (?:the )?evaporator\\b",
+            r"\bevaporator\b.{0,180}\b(?:absorbs?|absorbed|removes?|"
+            r"takes in)\b.{0,80}\bheat\b",
+            r"\bheat\b.{0,100}\b(?:is|are) absorbed\b.{0,120}\b(?:in|by) (?:the )?evaporator\b",
         ),
         "expansion valve": (
-            r"\\b(?:expansion valve|throttling valve)\\b.{0,180}\\b"
-            r"(?:reduces?|reduced|lowers?|lowered|drops?)\\b.{0,80}\\bpressure\\b",
-            r"\\bpressure\\b.{0,100}\\b(?:is|are) (?:reduced|lowered)\\b.{0,120}\\b(?:expansion|throttling) valve\\b",
+            r"\b(?:expansion valve|throttling valve)\b.{0,180}\b"
+            r"(?:reduces?|reduced|lowers?|lowered|drops?)\b.{0,80}\bpressure\b",
+            r"\bpressure\b.{0,100}\b(?:is|are) (?:reduced|lowered)\b.{0,120}\b(?:expansion|throttling) valve\b",
         ),
     }
     if topic in component_patterns and any(
