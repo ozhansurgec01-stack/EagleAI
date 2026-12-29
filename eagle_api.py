@@ -815,6 +815,7 @@ def eagle_http_429_neden_cevapla(mesaj):
 
     norm = unicodedata.normalize("NFKD", str(mesaj or "").casefold())
     norm = "".join(c for c in norm if not unicodedata.combining(c))
+    norm = norm.translate(str.maketrans({"ı": "i"}))
     norm = re.sub(r"[^a-z0-9]+", " ", norm)
     norm = re.sub(r"\s+", " ", norm).strip()
 
