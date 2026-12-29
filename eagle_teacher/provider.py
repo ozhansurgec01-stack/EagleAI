@@ -145,7 +145,10 @@ class Blocks(HTMLParser):
 def passages(html):
     if not isinstance(html,str) or len(html)>MAX_BYTES:return []
     parser=Blocks();parser.feed(html);parser.close();parser.flush()
-    blocks=sorted(parser.blocks,key=lambda b:(not b[1],b[0]!='p'))
+    # Prioritize article/main content, but preserve its original block order.
+    # Sorting paragraphs ahead of list items can reverse textbook sequences.
+    blocks = [block for block in parser.blocks if block[1]]
+    blocks.extend(block for block in parser.blocks if not block[1])
     texts=[b[2] for b in blocks] or ([html] if '<' not in html else [])
     return [s.strip() for b in texts for s in re.split(r'(?<=[.!?])\s+',b) if 10<=len(s.strip())<=600][:1000]
 
