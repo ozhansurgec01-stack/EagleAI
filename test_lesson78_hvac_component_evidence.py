@@ -213,7 +213,7 @@ class HvacComponentEvidenceTests(unittest.TestCase):
             "A typical vapour-compression refrigeration system consists of mainly four pieces of equipment, as shown in Figure 6.2.1.",
             "An evaporator, through which the low-pressure, low-temperature refrigerant absorbs heat from a heat sink (e.g. a freezer compartment or a space to be refrigerated) and changes from a two-phase mixture to a saturated or superheated vapour.",
             "A compressor, which is used to increase the pressure and temperature of the refrigerant vapour by consuming work.",
-            "A condenser, through which heat is rejected to a heat source (e.g.",
+            "A condenser, through which heat is rejected to a heat source (e.g. kitchen or outdoor air).",
             "At the exit of the condenser, the refrigerant is typically a two-phase mixture or a liquid.",
             "An expansion valve, which is used to reduce the pressure and temperature of the refrigerant in order to achieve a liquid-vapour mixture of desirable quality at the exit of the expansion valve.",
         ]
