@@ -115,7 +115,7 @@ class HvacComponentEvidenceTests(unittest.TestCase):
             "A typical vapour-compression refrigeration system consists of mainly four pieces of equipment.",
             "An evaporator, through which the low-pressure, low-temperature refrigerant absorbs heat from a heat sink and changes from a two-phase mixture to a saturated/superheated vapour.",
             "A compressor, which is used to increase the pressure and temperature of the refrigerant vapour by consuming work.",
-            "A condenser, through which heat is rejected to a heat source (e.g.",
+            "A condenser, through which heat is rejected to a heat source (e.g. kitchen or outdoor air).",
             "An expansion valve, which is used to reduce the pressure and temperature of the refrigerant.",
         ]
         self.assertIn(
@@ -167,6 +167,16 @@ class HvacComponentEvidenceTests(unittest.TestCase):
                 "are four parts of a refrigeration system.",
             ),
             [],
+        )
+
+    def test_parenthetical_example_does_not_hide_condenser_operation(self):
+        passage = (
+            "A condenser, through which heat is rejected to a heat source "
+            "(e.g. kitchen or outdoor air)."
+        )
+        self.assertIn(
+            ("component_operation", "condenser|heat_rejection", True),
+            extract(self.request, passage),
         )
 
     def test_bccampus_cycle_list_allows_intervening_explanatory_prose(self):
