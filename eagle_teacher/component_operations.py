@@ -146,6 +146,23 @@ def extract_page_component_evidence(request, passages):
             continue
         safe_items.append(safe)
 
+    # Some HTML publishers end a complete technical clause with an
+    # unfinished parenthetical example, e.g. "(e.g.". Remove only that
+    # dangling editorial fragment, then let the normal strict component
+    # extractor validate the named device and its explicit operation.
+    page_rows = []
+    for item in safe_items:
+        clause = re.sub(
+            r"\s*\(\s*(?:e\.g\.|i\.e\.)\s*$",
+            "",
+            item,
+            flags=re.I,
+        ).rstrip()
+        if clause != item and 15 <= len(clause) <= 320:
+            if not clause.endswith("."):
+                clause += "."
+            page_rows.extend(extract_component_operations(request, clause))
+
     absorption = any(
         re.search(
             r"\bheat absorbed\b.{0,180}\bevaporates? (?:the )?liquid coolant\b",
@@ -159,12 +176,12 @@ def extract_page_component_evidence(request, passages):
         for item in safe_items
     )
     if absorption and named_evaporator:
-        return [(
+        page_rows.append((
             "component_operation",
             "evaporator|heat_absorption",
             True,
-        )]
-    return []
+        ))
+    return list(dict.fromkeys(page_rows))
 
 
 def _component_alias_pattern(aliases):
