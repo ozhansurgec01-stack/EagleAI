@@ -55,6 +55,7 @@ class EagleAkilKarari:
     denklem_aciklama: bool = False
     matematik_ifadesi: str = ""
     matematik_zinciri: Optional[Dict[str, Any]] = None
+    matematik_sozel_zinciri: Optional[Dict[str, Any]] = None
     yuzde_turu: str = ""
 
 
@@ -172,6 +173,9 @@ class EagleAkilMotoru:
                         ),
                         matematik_zinciri=ham_karar.get(
                             "matematik_zinciri"
+                        ),
+                        matematik_sozel_zinciri=ham_karar.get(
+                            "matematik_sozel_zinciri"
                         ),
                         yuzde_turu=ham_karar.get(
                             "yuzde_turu",
