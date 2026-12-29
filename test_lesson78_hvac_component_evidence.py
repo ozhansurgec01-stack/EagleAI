@@ -183,6 +183,59 @@ class HvacComponentEvidenceTests(unittest.TestCase):
             collector.rows,
         )
 
+    def test_actual_live_reader_passages_produce_two_publisher_cycle_evidence(self):
+        # Exact clauses printed by the PR-only live source-reader diagnostic.
+        live_bccampus = [
+            "A refrigerator is a cyclic device, which absorbs heat from a heat sink and reject heat to a heat source by consuming work.",
+            "A typical vapour-compression refrigeration system consists of mainly four pieces of equipment, as shown in Figure 6.2.1.",
+            "An evaporator, through which the low-pressure, low-temperature refrigerant absorbs heat from a heat sink (e.g. a freezer compartment or a space to be refrigerated) and changes from a two-phase mixture to a saturated or superheated vapour.",
+            "A compressor, which is used to increase the pressure and temperature of the refrigerant vapour by consuming work.",
+            "A condenser, through which heat is rejected to a heat source (e.g.",
+            "At the exit of the condenser, the refrigerant is typically a two-phase mixture or a liquid.",
+            "An expansion valve, which is used to reduce the pressure and temperature of the refrigerant in order to achieve a liquid-vapour mixture of desirable quality at the exit of the expansion valve.",
+        ]
+        live_csjmu = [
+            "EVAPORATOR: In the evaporator the refrigerant absorbs the heat from the object to be cooled and itself gets heated up.",
+            "The vapour refrigerant then returns to the compressor.",
+            "COMPRESSOR: The vapour refrigerant is compressed at a very high pressure and temperature.",
+            "It than passes through the condenser coil.",
+            "CONDENSER: While passing through the condenser the refrigerant rejects heat either to air or to surrounding water which gets heated up.",
+            "This high pressure colder refrigerant then passes through the expansion valve.",
+            "EXPANSION VALVE: The expansion valve cools down the refrigerant to a low temperature and also reduces the pressure.",
+            "It can be adjusted to control the temperature and pressure to which the refrigerant goes to the evaporator.",
+            "The cool refrigerant is now ready to absorb heat from the hot objects while passes through the evaporator.",
+            "Vapour compression refrigeration system Part 1: Compression: In this stage, the refrigerant enters the compressor as a gas under low pressure and having a low temperature.",
+            "Then, the refrigerant is compressed, so the fluid leaves the compressor under high pressure and with a high temperature.",
+            "Part 2: Condensation: The high pressure, high temperature gas releases heat energy and condenses inside the condenser portion of the system.",
+            "The condenser is in contact with the hot reservoir of the refrigeration system.",
+            "Part 3: Throttling or Expansion Valve: The liquid refrigerant is pushed through a throttling valve, which causes it to expand.",
+            "When the refrigerant is forced through the throttle, its pressure is reduced, causing the liquid to expand.",
+            "Part 4: Evaporation: The low pressure, low temperature refrigerant enters the evaporator, which is in contact with the cold reservoir.",
+            "The refrigerant leaves the evaporator as a low temperature, low pressure gas and is taken into the compressor again, back at the beginning of the cycle.",
+        ]
+        expected = {
+            ("component_operation", "compressor|compression", True),
+            ("component_operation", "condenser|heat_rejection", True),
+            ("component_operation", "expansion valve|pressure_reduction", True),
+            ("component_operation", "evaporator|heat_absorption", True),
+        }
+        for publisher, passages in (
+            ("BCcampus", live_bccampus),
+            ("Chhatrapati Shahu Ji Maharaj University", live_csjmu),
+        ):
+            with self.subTest(publisher=publisher):
+                self.assertTrue(
+                    expected <= set(extract_page_component_evidence(self.request, passages)),
+                    extract_page_component_evidence(self.request, passages),
+                )
+        collector = Collector(self.request, DAY)
+        collector.page(BCAMPUS, "BCcampus", live_bccampus)
+        collector.page(CSJMU_PDF, "Chhatrapati Shahu Ji Maharaj University", live_csjmu)
+        self.assertTrue(collector.resolved(), {
+            key: [(row["group"], row["passage"]) for row in rows]
+            for key, rows in collector.rows.items()
+        })
+
     def test_search_is_not_complete_after_only_one_component_is_verified(self):
         collector = Collector(self.request, DAY)
         collector.page(BCAMPUS, "BCcampus", [PAGE_A[3]])
