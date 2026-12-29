@@ -732,6 +732,33 @@ def konu_eslesme_test():
     assert sonuc, "NameError sorusuna cevap bulunamadı"
 
 
+def http_429_neden_sorusu_testi():
+    import eagle_api
+
+    soru = (
+        "HTTP 429 alan bir uygulama neden hemen tekrar tekrar "
+        "istek göndermemelidir?"
+    )
+    cevap = eagle_api.eagle_http_429_neden_cevapla(soru)
+    assert cevap, "HTTP 429 neden-sonuç sorusu açıklamaya yönlenmedi"
+    assert "Retry-After" in cevap, cevap
+    assert "bekleme" in cevap.lower(), cevap
+
+    # Eylem önerisi isteyen Türkçe soru da açıklama yoluna alınmalı.
+    eylem_cevabi = eagle_api.eagle_http_429_neden_cevapla(
+        "HTTP 429 alan uygulama ne yapmalı?"
+    )
+    assert eylem_cevabi and "Retry-After" in eylem_cevabi, eylem_cevabi
+
+    # Basit tanım sorusu mevcut bilgi bankası yolunda kalmalı.
+    assert eagle_api.eagle_http_429_neden_cevapla(
+        "HTTP 429 ne anlama gelir?"
+    ) is None
+
+
+test("HTTP 429 neden-sonuç sorusu statik karttan ayrılır", http_429_neden_sorusu_testi)
+
+
 def temel_python_soru_cevap_test():
     import eagle_api
 

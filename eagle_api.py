@@ -809,6 +809,40 @@ def eagle_yerel_kavram(mesaj):
     return None
 
 
+def eagle_http_429_neden_cevapla(mesaj):
+    """HTTP 429 için açıklama isteyen soruları statik konu kartından ayır."""
+    import unicodedata
+
+    norm = unicodedata.normalize("NFKD", str(mesaj or "").casefold())
+    norm = "".join(c for c in norm if not unicodedata.combining(c))
+    norm = norm.translate(str.maketrans({"ı": "i"}))
+    norm = re.sub(r"[^a-z0-9]+", " ", norm)
+    norm = re.sub(r"\s+", " ", norm).strip()
+
+    durum_kodu_var = bool(
+        re.search(r"(?<!\d)(?:http\s*)?429(?!\d)", norm)
+        or "too many requests" in norm
+    )
+    aciklama_istegi = bool(re.search(
+        r"\b(neden|niye|nicin|nasil|ne yapmali|ne yapmasi gerekir|"
+        r"ne yapmasi gerekiyor|nedenini acikla|nedenini anlat)\b",
+        norm,
+    ))
+    if not (durum_kodu_var and aciklama_istegi):
+        return None
+
+    return (
+        "HTTP 429, sunucunun belirli bir süre içinde izin verilen istek "
+        "sayısının aşıldığını bildirmesidir. Uygulama hemen yeniden istek "
+        "gönderirse aynı hız sınırına tekrar takılır; gereksiz trafik "
+        "oluşturabilir ve erişimin normale dönmesini geciktirebilir. "
+        "Sunucu Retry-After başlığı gönderiyorsa o süre kadar beklenmeli; "
+        "başlık yoksa artan bekleme aralıkları (exponential backoff) ve "
+        "küçük rastgele gecikme (jitter) ile sınırlı sayıda yeniden "
+        "deneme yapılmalıdır."
+    )
+
+
 def bilgi_bankasi_ara(mesaj):
     metin = str(mesaj or "").replace("İ", "i").lower()
 
@@ -17162,6 +17196,19 @@ def sohbet():
         )
     )
 
+
+    # HTTP 429 neden-sonuç soruları, genel API bilgi kartının
+    # "429" anahtarına takılmadan açıklayıcı yanıt yoluna alınır.
+    http_429_aciklama = eagle_http_429_neden_cevapla(mesaj_orijinal)
+    if http_429_aciklama:
+        return jsonify({
+            "ok": True,
+            "answer": http_429_aciklama,
+            "eagle_direct": True,
+            "http_429_reasoning": True,
+            "web_search": False,
+            "memory_count": len(hafiza_yukle()),
+        })
 
     # 🧠 Eagle teknik bilgi bankası — doğrudan cevap
     bilgi_sonuclari = []
