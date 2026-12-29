@@ -534,9 +534,12 @@ def extract_cycle_sequence(request, passage):
         text,
     )
     cyclic_list = re.search(
-        r"\bcyclic device\b.{0,420}\b(?:four pieces of equipment|four main devices)\b"
-        r".{0,320}\bevaporator\b.{0,240}\bcompressor\b"
-        r".{0,240}\bcondenser\b.{0,240}\bexpansion valve\b",
+        # Textbooks often introduce the cycle and enumerate its four devices
+        # in separate paragraphs. Keep the same-page, explicit four-device
+        # order, but allow intervening explanatory prose between those blocks.
+        r"\bcyclic device\b.{0,1800}\b(?:four pieces of equipment|four main devices)\b"
+        r".{0,600}\bevaporator\b.{0,600}\bcompressor\b"
+        r".{0,600}\bcondenser\b.{0,600}\bexpansion valve\b",
         text,
     )
     part_sequence = re.search(
