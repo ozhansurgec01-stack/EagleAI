@@ -107,6 +107,18 @@ class HvacComponentEvidenceTests(unittest.TestCase):
         }
         self.assertTrue(expected <= set(extract_page_component_evidence(self.request, PAGE_A)))
         self.assertTrue(expected <= set(extract_page_component_evidence(self.request, PAGE_B)))
+        clipped_bccampus = [
+            "A refrigerator is a cyclic device, which absorbs heat from a heat sink and reject heat to a heat source by consuming work.",
+            "A typical vapour-compression refrigeration system consists of mainly four pieces of equipment.",
+            "An evaporator, through which the low-pressure, low-temperature refrigerant absorbs heat from a heat sink and changes from a two-phase mixture to a saturated/superheated vapour.",
+            "A compressor, which is used to increase the pressure and temperature of the refrigerant vapour by consuming work.",
+            "A condenser, through which heat is rejected to a heat source (e.g.",
+            "An expansion valve, which is used to reduce the pressure and temperature of the refrigerant.",
+        ]
+        self.assertIn(
+            ("component_operation", "condenser|heat_rejection", True),
+            extract_page_component_evidence(self.request, clipped_bccampus),
+        )
         self.assertEqual(
             extract_page_component_evidence(self.request, [PAGE_B[0]]),
             [],
