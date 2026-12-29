@@ -492,6 +492,12 @@ class Collector:
                 conflicts.append((relation,value))
                 continue
             if status != 'corroborated':
+                # HVAC output is a closed-cycle explanation: never add a
+                # single-publisher component operation as an unverified extra.
+                if self.request.components and relation in (
+                    'component_operation', 'component_sequence'
+                ):
+                    continue
                 first = next((x for x in rows if x['positive']), None)
                 if not first and self.request.kind=='possibility':
                     first=next((x for x in rows if not x['positive']),None)
