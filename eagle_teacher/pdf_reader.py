@@ -54,7 +54,7 @@ def extract_pdf(data):
                 result["truncated"] = True
                 break
 
-        result["text"] = "\n".join(chunks)[:MAX_TEXT]
+        result["text"] = "\n\n".join(chunks)[:MAX_TEXT]
         result["status"] = (
             "read" if result["text"].strip()
             else "no_extractable_text"

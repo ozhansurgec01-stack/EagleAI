@@ -20,6 +20,27 @@ HVAC_QUESTIONS = (
 
 
 class HvacNaturalQuestionTests(unittest.TestCase):
+    def test_curated_source_seeds_are_narrowly_scoped_and_contain_only_urls(self):
+        request = open_research.parse_natural_research(HVAC_QUESTIONS[1])
+        self.assertEqual(
+            open_research.component_source_seeds(request),
+            (
+                "https://pressbooks.bccampus.ca/thermo1/chapter/6-2-refrigerator-and-heat-pump/",
+                "https://gyansanchay.csjmu.ac.in/wp-content/uploads/2022/02/"
+                "Unit-6-Refrigeration-Air-Conditioning.pdf#page=4",
+            ),
+        )
+        generic = type(
+            "GenericRequest",
+            (),
+            {
+                "kind": "mechanism",
+                "components": (),
+                "discovery_topic": "pump mechanism",
+            },
+        )()
+        self.assertEqual(open_research.component_source_seeds(generic), ())
+
     def test_singular_and_plural_component_questions_become_mechanism_requests(self):
         for question in HVAC_QUESTIONS:
             with self.subTest(question=question):
@@ -29,10 +50,22 @@ class HvacNaturalQuestionTests(unittest.TestCase):
                 self.assertEqual(request.kind, "mechanism")
                 self.assertEqual(request.subject, "klima")
                 self.assertEqual(request.alternate_label, "air conditioner")
+                self.assertEqual(
+                    request.discovery_topic,
+                    "vapor compression refrigeration cycle",
+                )
+                self.assertEqual(
+                    {name for name, _ in request.components},
+                    {"compressor", "condenser", "expansion valve", "evaporator"},
+                )
 
                 queries = open_research.plan(request)
-                self.assertEqual(queries[0], ("klima nasıl çalışır", "tr-TR"))
-                self.assertEqual(queries[1], ("air conditioner how it works", "en-US"))
+                self.assertEqual(len(queries), 4)
+                self.assertEqual(queries[0][1], "tr-TR")
+                self.assertIn("genleşme vanası", queries[0][0])
+                self.assertIn("compressor condenser expansion valve evaporator", queries[1][0])
+                self.assertIn("site:pressbooks.bccampus.ca", queries[2][0])
+                self.assertIn("site:gyansanchay.csjmu.ac.in", queries[3][0])
 
     def test_component_adapter_does_not_capture_unrelated_subjects(self):
         question = (

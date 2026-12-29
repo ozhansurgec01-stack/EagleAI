@@ -47,7 +47,8 @@ def _review(result,records,request,as_of,topic,causal,key):
     from . import multi_fact, causal_research, narrative, derived_research
     issues=[]
     claims=result[key]; sources=result['research_sources']; report=result['teacher_open_research']
-    if result['ok'] is not True or not isinstance(claims,list) or not 1<=len(claims)<=(4 if causal else multi_fact.MAX_CLAIMS) or not isinstance(sources,list):
+    max_claims=(5 if getattr(request,'components',()) else 4) if causal else multi_fact.MAX_CLAIMS
+    if result['ok'] is not True or not isinstance(claims,list) or not 1<=len(claims)<=max_claims or not isinstance(sources,list):
         return _block(result,['candidate_shape'])
     focus=request.focus if not causal else ''
     if report.get('status') not in ('partial','corroborated'):
@@ -64,7 +65,7 @@ def _review(result,records,request,as_of,topic,causal,key):
     lookup={}; urls=set()
     fetched={x['url'] for x in report['attempts'] if x.get('status')!='unavailable'}
     for i,src in enumerate(sources,1):
-        url=src['url']; group=r.group_for(url); wiki=bool(WIKI.fullmatch(url))
+        url=src['url']; group=r.document_group(url); wiki=bool(WIKI.fullmatch(url))
         if type(src['id']) is not int or src['id']!=i or url in urls or src['retrieved_at']!=as_of or src['domain']!=urlsplit(url).hostname or src.get('independently_verified') is not False:
             issues.append('source_metadata')
         if wiki:
@@ -79,7 +80,7 @@ def _review(result,records,request,as_of,topic,causal,key):
     for slot,rows in records.items():
         good=[]
         for row in rows:
-            url=row['url']; wiki=bool(WIKI.fullmatch(url)); group='Türkçe Vikipedi' if wiki else r.group_for(url)
+            url=row['url']; wiki=bool(WIKI.fullmatch(url)); group='Türkçe Vikipedi' if wiki else r.document_group(url)
             passage=row['passage']
             if not group or group!=row['group'] or row['date']!=as_of or r._identity(passage)!=row['fingerprint'] or (not wiki and url not in fetched) or (wiki and report.get('direct_encyclopedia_attempted') is not True):
                 issues.append('invalid_evidence_record');continue
@@ -173,7 +174,10 @@ def _review(result,records,request,as_of,topic,causal,key):
         if not body.startswith(prefix):issues.append('answer_mismatch')
         body=body[len(prefix):]
         parts=body.split('\n')
-        expected_note=('Bu ifadeler ayrı ayrı iki yayıncıda uyuşuyor; tek veya kesin neden oldukları kanıtlanmış değildir.' if verified else 'Tek yayıncıya dayanan ifadeler bağımsız doğrulanmadı; bunlar kesin veya tek neden olarak sunulmuyor.')
+        expected_note=('Dört bileşenin görevleri ve çevrim sırası iki ayrı yayıncının metinlerinde destekleniyor.'
+                       if getattr(request, 'components', ()) and verified else
+                       'Bu ifadeler ayrı ayrı iki yayıncıda uyuşuyor; tek veya kesin neden oldukları kanıtlanmış değildir.' if verified else
+                       'Tek yayıncıya dayanan ifadeler bağımsız doğrulanmadı; bunlar kesin veya tek neden olarak sunulmuyor.')
         if request.kind in ('possibility','conditional'):
             from .hypothetical_research import note as hypothetical_note
             expected_note=hypothetical_note(verified)

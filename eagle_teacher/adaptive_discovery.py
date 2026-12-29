@@ -5,6 +5,9 @@ from urllib.parse import urlsplit, unquote
 def anchor(request, text):
     from .open_research import _identity, lookup_requests
     value=_identity(text).replace("'",'')
+    discovery=_identity(getattr(request,'discovery_topic','')).split()
+    if discovery and all(word in value.split() for word in discovery):
+        return True
     for req in lookup_requests(request):
         words=_identity(req.subject).split()
         if not words:continue
@@ -27,6 +30,9 @@ def loose_link_anchor(request,text):
     # This matcher is NEVER called by factual extraction.
     from .open_research import _identity,lookup_requests
     tokens=_identity(text).split()
+    discovery=_identity(getattr(request,'discovery_topic','')).split()
+    if len(discovery)>=2 and all(t in tokens for t in discovery):
+        return True
     for req in lookup_requests(request):
         terms=_identity(req.subject).split()
         if not 2<=len(terms)<=9:continue

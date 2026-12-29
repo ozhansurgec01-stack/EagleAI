@@ -1,6 +1,7 @@
 """Policy-controlled PDF download and isolated extraction."""
 
 from urllib.parse import urlsplit
+import re
 from urllib.request import Request, build_opener
 from urllib.error import HTTPError
 
@@ -18,11 +19,21 @@ def pdf_group(url):
     try:
         parsed = urlsplit(url)
 
-        if parsed.query or parsed.fragment or not parsed.path.lower().endswith(".pdf"):
+        if parsed.query or not parsed.path.lower().endswith(".pdf"):
+            return None
+        # Search engines often append a PDF viewer page anchor. It does not
+        # change the document; accept only the narrow #page=N form and strip
+        # it before applying the exact-host publisher policy.
+        if parsed.fragment and not re.fullmatch(r"page=[1-9][0-9]*", parsed.fragment):
             return None
 
-        # Reuse the existing hostname and path policy.
-        return group_for(url[:-4] + ".html")
+        # Reuse the existing hostname and path policy on the HTML-shaped
+        # validation path, preserving the original approved publisher.
+        candidate = parsed._replace(
+            path=parsed.path[:-4] + ".html",
+            fragment="",
+        ).geturl()
+        return group_for(candidate)
 
     except ValueError:
         return None
@@ -39,7 +50,8 @@ def fetch_pdf(url, *, opener=None, extractor=None):
     extractor = extractor or extract_isolated
 
     for hop in range(3):
-        request = Request(url, headers={
+        request_url = urlsplit(url)._replace(fragment="").geturl()
+        request = Request(request_url, headers={
             "User-Agent": "EagleAI-research/1.0",
             "Accept": "application/pdf",
             "Accept-Encoding": "identity",
@@ -79,7 +91,7 @@ def fetch_pdf(url, *, opener=None, extractor=None):
                 if response.status != 200:
                     return fail("http_error")
 
-                if response.geturl() != url:
+                if response.geturl() != request_url:
                     return fail("policy_rejected")
 
                 if not pdf_group(response.geturl()):

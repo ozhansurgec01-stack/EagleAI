@@ -67,7 +67,8 @@ def score(request, url, title=""):
         return 0
 
     subject = (
-        getattr(request, "alternate_label", None)
+        getattr(request, "discovery_topic", None)
+        or getattr(request, "alternate_label", None)
         or getattr(request, "label", None)
         or getattr(request, "subject", "")
     )
