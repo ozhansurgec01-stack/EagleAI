@@ -182,7 +182,7 @@ class HvacComponentEvidenceTests(unittest.TestCase):
             "eagle_teacher.causal_research.render_line",
             return_value="verified HVAC fact",
         ), patch(
-            "eagle_teacher.causal_research.review",
+            "eagle_teacher.self_review.review",
             side_effect=lambda result, *args, **kwargs: result,
         ):
             result = {"teacher_open_research": {}}
