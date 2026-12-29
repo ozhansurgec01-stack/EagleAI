@@ -469,6 +469,22 @@ class Collector:
 
     def apply(self, result):
         report = result['teacher_open_research']
+        if self.request.components:
+            report["component_evidence_audit"] = [
+                {
+                    "relation": relation,
+                    "value": value,
+                    "status": reconcile_causal(self.request, rows)[0],
+                    "positive_publishers": sorted({
+                        row["group"] for row in rows if row.get("positive")
+                    }),
+                    "negative_publishers": sorted({
+                        row["group"] for row in rows if not row.get("positive")
+                    }),
+                    "row_count": len(rows),
+                }
+                for (relation, value), rows in sorted(self.rows.items())
+            ]
         claims, conflicts = [], []
         for (relation, value), rows in self.rows.items():
             status, _, selected = reconcile_causal(self.request,rows)
@@ -489,6 +505,8 @@ class Collector:
         claims = [c for c in claims if not (c[0]=='explicit_effect' and c[1].split(' -> ')[0] in disputed)]
         report['causal_conflict_count'] = len(conflicts)
         if not claims:
+            if self.request.components:
+                report["component_apply_outcome"] = "no_positive_claim_rows"
             if conflicts:
                 line = 'Kaynaklar neden veya çalışma biçimi konusunda çelişiyor. Bu ilişkileri doğrulanmış olarak sunmuyorum.'
                 result.update(answer=line,error=line,teacher_failure_reason='open_conflict')
@@ -508,6 +526,15 @@ class Collector:
             # A partial set of component facts is not presented as a complete
             # explanation of the requested closed cycle.
             if required-present or not sequence_ok:
+                report["component_apply_outcome"] = {
+                    "status": "incomplete_after_claim_limit",
+                    "missing_components": sorted(required - present),
+                    "sequence_supported": sequence_ok,
+                    "retained_claims": [
+                        [relation, value, status]
+                        for relation, value, status, _ in claims
+                    ],
+                }
                 return result
         sources, ids, structured, lines = [], {}, [], []
         topic = self.request.label or self.request.subject
