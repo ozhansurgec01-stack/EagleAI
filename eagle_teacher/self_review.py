@@ -47,7 +47,7 @@ def _review(result,records,request,as_of,topic,causal,key):
     from . import multi_fact, causal_research, narrative, derived_research
     issues=[]
     claims=result[key]; sources=result['research_sources']; report=result['teacher_open_research']
-    max_claims=(5 if getattr(request,'components',()) else 4) if causal else multi_fact.MAX_CLAIMS
+    max_claims=(max(5, len(request.components) + 2) if getattr(request,'components',()) else 4) if causal else multi_fact.MAX_CLAIMS
     if result['ok'] is not True or not isinstance(claims,list) or not 1<=len(claims)<=max_claims or not isinstance(sources,list):
         return _block(result,['candidate_shape'])
     focus=request.focus if not causal else ''
