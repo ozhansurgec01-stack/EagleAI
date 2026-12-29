@@ -158,9 +158,9 @@ def extract_page_component_evidence(request, passages):
             item,
             flags=re.I,
         ).rstrip()
-        if clause != item and 15 <= len(clause) <= 320:
-            if not clause.endswith("."):
-                clause += "."
+        if clause != item and not clause.endswith((".", "!", "?")):
+            clause += "."
+        if 15 <= len(clause) <= 600 and clause.endswith("."):
             page_rows.extend(extract_component_operations(request, clause))
 
     absorption = any(
