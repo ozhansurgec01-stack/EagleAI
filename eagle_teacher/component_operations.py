@@ -114,6 +114,7 @@ def extract_page_component_evidence(request, passages):
             "to an external medium",
             safe,
         )
+        safe = re.sub(r"\s*\(e\.g\.[^)]*\)", "", safe, flags=re.I)
         safe = re.sub(
             r"\bsaturated or superheated vapou?r\b",
             "saturated/superheated vapour",
@@ -216,6 +217,9 @@ def extract_component_operations(request, passage):
     certainty_text = re.sub(
         r"\bwhich is used to (increase|reduce)\b", r"\1", certainty_text
     )
+    # Parenthetical e.g. lists describe interchangeable external media, not
+    # uncertainty about the condenser's explicit heat-rejection function.
+    certainty_text = re.sub(r"\s*\(e\.g\.[^)]*\)", "", certainty_text, flags=re.I)
     certainty_text = re.sub(
         r"\beither to air or to surrounding water\b",
         "to an external medium",
@@ -442,6 +446,9 @@ def extract_cycle_sequence(request, passage):
             r"\beither to air or to surrounding water\b",
             "to an external medium",
             candidate,
+        )
+        candidate = re.sub(
+            r"\s*\(e\.g\.[^)]*\)", "", candidate, flags=re.I
         )
         candidate = re.sub(
             r"\bsaturated or superheated vapou?r\b",
