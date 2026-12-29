@@ -486,7 +486,8 @@ jobs:
           from datetime import datetime, timezone
           import re
           from eagle_teacher import open_research
-          from eagle_teacher.document_provider import read_document
+          from eagle_teacher.causal_research import Collector
+          from eagle_teacher.document_provider import document_group, read_document
           from eagle_teacher.provider import passages
 
           question = (
@@ -496,6 +497,8 @@ jobs:
           )
           request = open_research.parse_natural_research(question)
           assert request is not None and request.components, request
+          as_of = datetime.now(timezone.utc).date().isoformat()
+          collector = Collector(request, as_of)
 
           # Verify what the production reader actually extracts from each
           # approved seed before relying on search snippets or candidate URLs.
@@ -505,6 +508,7 @@ jobs:
                   source_url, timeout=12, diagnostic=diagnostic
               )
               extracted = passages(document)
+              collector.page(source_url, document_group(source_url), extracted)
               relevant = [
                   passage for passage in extracted
                   if re.search(
@@ -522,9 +526,17 @@ jobs:
                   "relevant_passages": relevant[:40],
               }, ensure_ascii=False))
 
+          print("HVAC_COLLECTOR_ROWS=" + json.dumps([
+              {
+                  "relation": relation,
+                  "value": value,
+                  "publishers": sorted({row["group"] for row in rows if row["positive"]}),
+              }
+              for (relation, value), rows in collector.rows.items()
+          ], ensure_ascii=False))
           result = open_research.run(
               request,
-              as_of=datetime.now(timezone.utc).date().isoformat(),
+              as_of=as_of,
               web_enabled=True,
               budget=50,
               max_pages=6,
