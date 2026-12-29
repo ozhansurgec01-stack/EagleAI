@@ -2608,8 +2608,8 @@ private void sohbetYukle(String id) {
         tablo.setBackgroundColor(antrasit);
         tablo.setPadding(5 * dp, 5 * dp, 5 * dp, 5 * dp);
 
-        String[] basliklar = {"SIRA", "TAKIM", "OM", "G", "B", "M", "P"};
-        int[] genislikler = {34, 150, 38, 34, 34, 34, 42};
+        String[] basliklar = {"BÖLGE", "SIRA", "TAKIM", "O", "G", "B", "M", "AG", "YG", "AV", "P"};
+        int[] genislikler = {62, 38, 150, 34, 34, 34, 34, 38, 38, 38, 46};
 
         LinearLayout baslikSatiri = new LinearLayout(this);
         baslikSatiri.setOrientation(LinearLayout.HORIZONTAL);
@@ -2654,6 +2654,20 @@ private void sohbetYukle(String id) {
             }
             satir.setBackgroundColor(satirRengi);
 
+            String bolge = sira <= 3 ? "ZİRVE"
+                    : sira > takimlar.size() - 3 ? "DÜŞME" : "LİG";
+            TextView bolgeHucre = new TextView(this);
+            bolgeHucre.setText(bolge);
+            bolgeHucre.setTextSize(8);
+            bolgeHucre.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+            bolgeHucre.setTextColor(sira <= 3
+                    ? Color.rgb(35, 105, 65)
+                    : sira > takimlar.size() - 3
+                    ? Color.rgb(170, 45, 45) : Color.rgb(85, 96, 108));
+            bolgeHucre.setGravity(android.view.Gravity.CENTER);
+            satir.addView(bolgeHucre, new LinearLayout.LayoutParams(
+                    genislikler[0] * dp, 42 * dp));
+
             TextView siraHucre = new TextView(this);
             siraHucre.setText(String.valueOf(sira));
             siraHucre.setTextSize(12);
@@ -2661,7 +2675,7 @@ private void sohbetYukle(String id) {
             siraHucre.setTextColor(Color.rgb(35, 48, 65));
             siraHucre.setGravity(android.view.Gravity.CENTER);
             satir.addView(siraHucre, new LinearLayout.LayoutParams(
-                    genislikler[0] * dp, 42 * dp));
+                    genislikler[1] * dp, 42 * dp));
 
             LinearLayout takimHucre = new LinearLayout(this);
             takimHucre.setOrientation(LinearLayout.HORIZONTAL);
@@ -2719,25 +2733,26 @@ private void sohbetYukle(String id) {
                     0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
             satir.addView(takimHucre, new LinearLayout.LayoutParams(
-                    genislikler[1] * dp, 42 * dp));
+                    genislikler[2] * dp, 42 * dp));
 
             String[] degerler = {
-                    takim[3], takim[4], takim[5], takim[6], takim[2]
+                    takim[3], takim[4], takim[5], takim[6],
+                    takim[7], takim[8], takim[9], takim[2]
             };
 
             for (int i = 0; i < degerler.length; i++) {
                 TextView hucre = new TextView(this);
                 hucre.setText(degerler[i] == null || degerler[i].isEmpty()
                         ? "-" : degerler[i]);
-                hucre.setTextSize(i == 4 ? 12 : 11);
+                hucre.setTextSize(i == 7 ? 12 : 11);
                 hucre.setTypeface(Typeface.DEFAULT,
-                        i == 4 ? Typeface.BOLD : Typeface.NORMAL);
-                hucre.setTextColor(i == 4
+                        i == 7 ? Typeface.BOLD : Typeface.NORMAL);
+                hucre.setTextColor(i == 7
                         ? Color.rgb(156, 100, 18)
                         : Color.rgb(55, 67, 82));
                 hucre.setGravity(android.view.Gravity.CENTER);
                 satir.addView(hucre, new LinearLayout.LayoutParams(
-                        genislikler[i + 2] * dp, 42 * dp));
+                        genislikler[i + 3] * dp, 42 * dp));
             }
 
             tablo.addView(satir);
@@ -4766,7 +4781,11 @@ JSONObject item = new JSONObject();
         } else if (gorunenMetin.startsWith("🦅")) {
             gorunenMetin = gorunenMetin.replaceFirst("^🦅\\s*", "").trim();
         }
-        if (arastirma) {
+        if (arastirma
+                && (gorunenMetin.contains("SÜPER LİG PUAN DURUMU")
+                || gorunenMetin.contains("TAKIM|"))) {
+            icerikleriGuvenliEkle(kutu, gorunenMetin, bulgular);
+        } else if (arastirma) {
             uzunMetinOlustur(kutu, gorunenMetin);
         } else {
             icerikleriGuvenliEkle(kutu, gorunenMetin, bulgular);
