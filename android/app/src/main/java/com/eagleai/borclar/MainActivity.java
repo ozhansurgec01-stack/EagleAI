@@ -2515,7 +2515,7 @@ private void sohbetYukle(String id) {
 
 
     private boolean superLigPuanKartlariEkle(LinearLayout kutu, String metin) {
-        if (metin == null || !metin.contains("EAGLE SPOR")
+        if (metin == null
                 || !metin.contains("SÜPER LİG PUAN DURUMU")) {
             return false;
         }
