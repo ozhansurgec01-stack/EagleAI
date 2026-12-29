@@ -312,6 +312,40 @@ class HvacComponentEvidenceTests(unittest.TestCase):
             "BCcampus",
         )
 
+    def test_html_passages_preserve_order_between_paragraphs_and_list_items(self):
+        from eagle_teacher.provider import passages
+
+        html = (
+            "<article>"
+            "<p>A cyclic device consists of four pieces of equipment.</p>"
+            "<ol>"
+            "<li>An evaporator absorbs heat from the cooled space.</li>"
+            "<li>A compressor raises refrigerant pressure.</li>"
+            "<li>A condenser rejects heat to the surroundings.</li>"
+            "<li>An expansion valve reduces refrigerant pressure.</li>"
+            "</ol>"
+            "<p>This paragraph follows the equipment list.</p>"
+            "</article>"
+        )
+        extracted = passages(html)
+        expected_order = [
+            "A cyclic device consists of four pieces of equipment.",
+            "An evaporator absorbs heat from the cooled space.",
+            "A compressor raises refrigerant pressure.",
+            "A condenser rejects heat to the surroundings.",
+            "An expansion valve reduces refrigerant pressure.",
+            "This paragraph follows the equipment list.",
+        ]
+        self.assertEqual(extracted, expected_order)
+        self.assertIn(
+            (
+                "component_sequence",
+                "compressor>condenser>expansion valve>evaporator>compressor",
+                True,
+            ),
+            extract_cycle_sequence(self.request, " ".join(extracted)),
+        )
+
     def test_pdf_reader_rejoins_wrapped_lines_without_crossing_page_breaks(self):
         from eagle_teacher.provider import passages
 
