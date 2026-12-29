@@ -9,6 +9,7 @@ from eagle_teacher.component_operations import (
 )
 from eagle_teacher.document_provider import document_group, read_document
 from eagle_teacher.pdf_provider import pdf_group
+from eagle_teacher.source_quality import assess as assess_source_quality
 
 DAY = "2026-12-28"
 QUESTION = (
@@ -142,6 +143,16 @@ class HvacComponentEvidenceTests(unittest.TestCase):
             ),
             [],
         )
+
+    def test_hvac_component_passages_count_as_direct_explanations(self):
+        passages = [
+            "The refrigerant is compressed at high pressure by the compressor.",
+            "The condenser rejects heat to the outside air.",
+            "The evaporator absorbs heat from the cooled space.",
+            "The expansion valve reduces the refrigerant pressure.",
+        ]
+        quality = assess_source_quality(self.request, passages)
+        self.assertGreaterEqual(quality["direct_explanation_passages"], 4)
 
     def test_negated_or_uncertain_component_claims_are_rejected(self):
         for passage in (
