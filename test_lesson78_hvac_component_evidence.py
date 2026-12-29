@@ -154,6 +154,47 @@ class HvacComponentEvidenceTests(unittest.TestCase):
         quality = assess_source_quality(self.request, passages)
         self.assertGreaterEqual(quality["direct_explanation_passages"], 4)
 
+    def test_collector_keeps_every_required_hvac_claim_beyond_generic_cap(self):
+        collector = Collector(self.request, DAY)
+        values = (
+            ("component_operation", "compressor|compression"),
+            ("component_operation", "condenser|condensation"),
+            ("component_operation", "condenser|heat_rejection"),
+            ("component_operation", "expansion valve|pressure_reduction"),
+            ("component_operation", "evaporator|heat_absorption"),
+            ("component_sequence", "compressor>condenser>expansion valve>evaporator>compressor"),
+        )
+        for index, key in enumerate(values):
+            collector.rows[key].append({
+                "value": key[1],
+                "group": "Publisher " + str(index % 2),
+                "url": "https://example.org/source-" + str(index % 2),
+                "date": DAY,
+                "passage": "explicit supported HVAC evidence",
+                "fingerprint": str(index),
+                "positive": True,
+            })
+
+        with patch(
+            "eagle_teacher.causal_research.reconcile_causal",
+            side_effect=lambda request, rows: ("corroborated", [], rows),
+        ), patch(
+            "eagle_teacher.causal_research.render_line",
+            return_value="verified HVAC fact",
+        ):
+            result = {"teacher_open_research": {}}
+            collector.apply(result)
+
+        retained = {
+            (claim["relation"], claim["value"])
+            for claim in result["research_causal_claims"]
+        }
+        self.assertEqual(retained, set(values))
+        self.assertEqual(
+            result["teacher_open_research"]["component_apply_outcome"]["status"],
+            "complete",
+        )
+
     def test_negated_or_uncertain_component_claims_are_rejected(self):
         for passage in (
             "The compressor might compress the refrigerant vapor.",
