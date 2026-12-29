@@ -3387,6 +3387,24 @@ def eagle_karar_motoru(mesaj, gecmis=None):
         k
     ))
 
+    # 🧮 TÜRKÇE SÖZEL STOK / MİKTAR PROBLEMİ
+    # Tek ürün + başlangıç miktarı + açık olay fiilleri; genel sohbetten önce.
+    from eagle_word_problem import parse_word_problem
+
+    sozel_zincir = parse_word_problem(metin)
+    if sozel_zincir:
+        karar.update({
+            "intent": "matematik",
+            "guven": "yüksek",
+            "neden": "Tek ürün için başlangıç miktarı ve miktarlı olaylar ayrıştırıldı.",
+            "arac": "guvenli_hesaplama",
+            "islem": "hesapla",
+            "dogrulama": True,
+            "matematik_ifadesi": sozel_zincir["ifade"],
+            "matematik_sozel_zinciri": sozel_zincir,
+        })
+        return karar
+
     # Basit sohbet ve hafıza yönlendirmesi ayrı modülde.
     erken_karar = erken_sohbet_karari(metin, karar)
     if erken_karar is not None:
@@ -3630,24 +3648,6 @@ def eagle_karar_motoru(mesaj, gecmis=None):
             "arac": "merkez_bilgi",
             "islem": "finansal_analiz",
             "dogrulama": True,
-        })
-        return karar
-
-    # 🧮 TÜRKÇE SÖZEL STOK / MİKTAR PROBLEMİ
-    # Tek bir ürünün başlangıç miktarı ve açık olay fiilleri doğrulanır.
-    from eagle_word_problem import parse_word_problem
-
-    sozel_zincir = parse_word_problem(metin)
-    if sozel_zincir:
-        karar.update({
-            "intent": "matematik",
-            "guven": "yüksek",
-            "neden": "Tek ürün için başlangıç miktarı ve miktarlı olaylar ayrıştırıldı.",
-            "arac": "guvenli_hesaplama",
-            "islem": "hesapla",
-            "dogrulama": True,
-            "matematik_ifadesi": sozel_zincir["ifade"],
-            "matematik_sozel_zinciri": sozel_zincir,
         })
         return karar
 
