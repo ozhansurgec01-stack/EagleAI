@@ -99,14 +99,14 @@ class HvacComponentEvidenceTests(unittest.TestCase):
                 )
 
     def test_evaporator_requires_full_same_publisher_cycle_context(self):
-        self.assertEqual(
-            extract_page_component_evidence(self.request, PAGE_A),
-            [("component_operation", "evaporator|heat_absorption", True)],
-        )
-        self.assertEqual(
-            extract_page_component_evidence(self.request, PAGE_B),
-            [("component_operation", "evaporator|heat_absorption", True)],
-        )
+        expected = {
+            ("component_operation", "compressor|compression", True),
+            ("component_operation", "condenser|heat_rejection", True),
+            ("component_operation", "expansion valve|pressure_reduction", True),
+            ("component_operation", "evaporator|heat_absorption", True),
+        }
+        self.assertTrue(expected <= set(extract_page_component_evidence(self.request, PAGE_A)))
+        self.assertTrue(expected <= set(extract_page_component_evidence(self.request, PAGE_B)))
         self.assertEqual(
             extract_page_component_evidence(self.request, [PAGE_B[0]]),
             [],
@@ -225,8 +225,8 @@ class HvacComponentEvidenceTests(unittest.TestCase):
         from eagle_teacher.provider import passages
 
         pdf_text = (
-            "EVAPORATOR: In the evaporator the refrigerant absorbs the heat\\n"
-            "from the object to be cooled.\\n\\n"
+            "EVAPORATOR: In the evaporator the refrigerant absorbs the heat\n"
+            "from the object to be cooled.\n\n"
             "COMPRESSOR: The vapour refrigerant is compressed at a very high pressure."
         )
         with patch(
