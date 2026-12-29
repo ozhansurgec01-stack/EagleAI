@@ -3028,6 +3028,13 @@ private void sohbetYukle(String id) {
     }
 
     private void icerikleriGuvenliEkle(LinearLayout kutu, String metin, JSONArray bulgular) {
+        // Puan tablosu tek parça işlenmeli; önizleme kesmesi satırları
+        // bölerse özel renkli tablo görünümü devreye girmeyebilir.
+        if (metin != null && metin.contains("SÜPER LİG PUAN DURUMU")) {
+            mesajIcerigiEkle(kutu, metin, bulgular);
+            return;
+        }
+
         final int esik = 1500;
         final int onizlemeHedefi = 600;
 
