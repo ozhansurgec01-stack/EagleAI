@@ -275,7 +275,11 @@ class HvacComponentEvidenceTests(unittest.TestCase):
         )
 
     def test_two_publishers_must_support_all_four_roles_and_cycle_order(self):
-        pages = {BCAMPUS: PAGE_A, CSJMU_PDF: PAGE_B}
+        clipped_bccampus = list(PAGE_A)
+        clipped_bccampus[4] = (
+            "A condenser, through which heat is rejected to a heat source (e.g."
+        )
+        pages = {BCAMPUS: clipped_bccampus, CSJMU_PDF: PAGE_B}
 
         def search(_query, _locale):
             return [{"url": BCAMPUS}, {"url": CSJMU_PDF}]
