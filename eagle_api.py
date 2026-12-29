@@ -3633,6 +3633,24 @@ def eagle_karar_motoru(mesaj, gecmis=None):
         })
         return karar
 
+    # 🧮 TÜRKÇE SÖZEL STOK / MİKTAR PROBLEMİ
+    # Tek bir ürünün başlangıç miktarı ve açık olay fiilleri doğrulanır.
+    from eagle_word_problem import parse_word_problem
+
+    sozel_zincir = parse_word_problem(metin)
+    if sozel_zincir:
+        karar.update({
+            "intent": "matematik",
+            "guven": "yüksek",
+            "neden": "Tek ürün için başlangıç miktarı ve miktarlı olaylar ayrıştırıldı.",
+            "arac": "guvenli_hesaplama",
+            "islem": "hesapla",
+            "dogrulama": True,
+            "matematik_ifadesi": sozel_zincir["ifade"],
+            "matematik_sozel_zinciri": sozel_zincir,
+        })
+        return karar
+
     # 🧮 ARDIŞIK ZAM / İNDİRİM HESABI
     # Türkçe binlik ayraçlarını ve işlem sırasını korur.
     zincir_fiyat = re.search(
