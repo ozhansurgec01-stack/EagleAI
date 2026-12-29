@@ -40,6 +40,7 @@ class EagleAkilKarari:
             "denklem_aciklama": self.denklem_aciklama,
             "matematik_ifadesi": self.matematik_ifadesi,
             "matematik_zinciri": self.matematik_zinciri,
+            "matematik_sozel_zinciri": self.matematik_sozel_zinciri,
             "yuzde_turu": self.yuzde_turu,
         }
         return eslesme.get(anahtar, varsayilan)
