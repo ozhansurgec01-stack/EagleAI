@@ -40,6 +40,7 @@ class EagleAkilKarari:
             "denklem_aciklama": self.denklem_aciklama,
             "matematik_ifadesi": self.matematik_ifadesi,
             "matematik_zinciri": self.matematik_zinciri,
+            "matematik_sozel_zinciri": self.matematik_sozel_zinciri,
             "yuzde_turu": self.yuzde_turu,
         }
         return eslesme.get(anahtar, varsayilan)
@@ -54,6 +55,7 @@ class EagleAkilKarari:
     denklem_aciklama: bool = False
     matematik_ifadesi: str = ""
     matematik_zinciri: Optional[Dict[str, Any]] = None
+    matematik_sozel_zinciri: Optional[Dict[str, Any]] = None
     yuzde_turu: str = ""
 
 
@@ -171,6 +173,9 @@ class EagleAkilMotoru:
                         ),
                         matematik_zinciri=ham_karar.get(
                             "matematik_zinciri"
+                        ),
+                        matematik_sozel_zinciri=ham_karar.get(
+                            "matematik_sozel_zinciri"
                         ),
                         yuzde_turu=ham_karar.get(
                             "yuzde_turu",

@@ -3387,6 +3387,24 @@ def eagle_karar_motoru(mesaj, gecmis=None):
         k
     ))
 
+    # 🧮 TÜRKÇE SÖZEL STOK / MİKTAR PROBLEMİ
+    # Tek ürün + başlangıç miktarı + açık olay fiilleri; genel sohbetten önce.
+    from eagle_word_problem import parse_word_problem
+
+    sozel_zincir = parse_word_problem(metin)
+    if sozel_zincir:
+        karar.update({
+            "intent": "matematik",
+            "guven": "yüksek",
+            "neden": "Tek ürün için başlangıç miktarı ve miktarlı olaylar ayrıştırıldı.",
+            "arac": "guvenli_hesaplama",
+            "islem": "hesapla",
+            "dogrulama": True,
+            "matematik_ifadesi": sozel_zincir["ifade"],
+            "matematik_sozel_zinciri": sozel_zincir,
+        })
+        return karar
+
     # Basit sohbet ve hafıza yönlendirmesi ayrı modülde.
     erken_karar = erken_sohbet_karari(metin, karar)
     if erken_karar is not None:
@@ -16956,6 +16974,7 @@ def sohbet():
 
         if ok:
             zincir = karar.get("matematik_zinciri")
+            sozel_zincir = karar.get("matematik_sozel_zinciri")
 
             def _tl_yaz(deger):
                 deger = Decimal(str(deger)).quantize(
@@ -16968,7 +16987,35 @@ def sohbet():
                     .replace("_", ".")
                 )
 
-            if zincir:
+            if sozel_zincir:
+                mevcut = int(sozel_zincir["baslangic"])
+                birim = sozel_zincir["birim"]
+
+                def _adet_yaz(deger):
+                    return f"{int(deger):,}".replace(",", ".")
+
+                adimlar = [
+                    f"Başlangıç miktarı: {_adet_yaz(mevcut)} {birim}"
+                ]
+                for sira, islem in enumerate(sozel_zincir["islemler"], 1):
+                    onceki = mevcut
+                    miktar = int(islem["miktar"])
+                    if islem["tur"] == "azalis":
+                        mevcut -= miktar
+                        operator = "-"
+                    else:
+                        mevcut += miktar
+                        operator = "+"
+                    adimlar.append(
+                        f"{sira}. adım — {islem['eylem']}: "
+                        f"{_adet_yaz(onceki)} {operator} {_adet_yaz(miktar)} "
+                        f"= {_adet_yaz(mevcut)} {birim}"
+                    )
+
+                adimlar.append(f"SONUÇ: {_adet_yaz(mevcut)} {birim}")
+                hesaplama_metni = "\n".join(adimlar)
+
+            elif zincir:
                 mevcut = Decimal(zincir["baslangic"])
                 adimlar = [
                     f"Başlangıç fiyatı: {_tl_yaz(mevcut)} TL"

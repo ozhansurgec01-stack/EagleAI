@@ -804,6 +804,58 @@ def matematik_test():
         )
 
 
+    # Türkçe sözel miktar problemleri: olay sırası ve birim korunmalı.
+    sozel_senaryolar = [
+        (
+            "Bir manavda 500 elma vardı. 125 tanesini sattı, "
+            "sonra 60 elma daha aldı. Şimdi kaç elması var? İşlemi açıkla.",
+            435,
+            "500 - 125 + 60",
+            "elma",
+        ),
+        (
+            "240 kalemim vardı. 85 tanesini sattım, sonra 32 kalem daha aldım. "
+            "Kaç kalemim oldu? İşlemi adım adım açıkla.",
+            187,
+            "240 - 85 + 32",
+            "kalem",
+        ),
+    ]
+    from eagle_word_problem import parse_word_problem
+    from eagle_akil_motoru import EagleAkilMotoru
+
+    for soru, beklenen, ifade, birim in sozel_senaryolar:
+        dogrudan_ayristirma = parse_word_problem(soru)
+        assert dogrudan_ayristirma and dogrudan_ayristirma.get("ifade") == ifade, (
+            f"Sözel problem ayrıştırılamadı: {dogrudan_ayristirma!r}"
+        )
+        karar = eagle_api.eagle_karar_motoru(soru, [])
+        assert karar.get("intent") == "matematik", (
+            f"Sözel problem matematik olarak yönlendirilmedi: {karar!r}"
+        )
+        assert karar.get("matematik_ifadesi") == ifade, (
+            f"Sözel problem işlem zinciri yanlış: {karar!r}"
+        )
+        zincir = karar.get("matematik_sozel_zinciri") or {}
+        assert zincir.get("birim") == birim, zincir
+        ok, sonuc = eagle_api.guvenli_hesapla(ifade)
+        assert ok and sonuc == beklenen, (soru, ok, sonuc)
+
+        plan = EagleAkilMotoru(
+            karar_motoru=eagle_api.eagle_karar_motoru
+        ).planla(soru, [])
+        plan_zinciri = plan["karar"].get("matematik_sozel_zinciri")
+        assert plan_zinciri == zincir, (
+            f"Akıl motoru sözel zinciri düşürdü: {plan_zinciri!r}"
+        )
+
+    assert parse_word_problem(
+        "500 elma vardı, 20 armut aldı. Kaç elma var?"
+    ) is None
+    assert parse_word_problem(
+        "500 elma ve 20 armut vardı, 15 elma sattı. Kaç elma kaldı?"
+    ) is None
+
     # Ardışık indirim + zam ve Türkçe binlik ayıracı testi.
     zincir_soru = (
         "Bir ürünün fiyatı 2.400 TL. Önce %25 indirim yapılıyor, "
