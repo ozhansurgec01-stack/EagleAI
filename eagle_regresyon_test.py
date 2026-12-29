@@ -825,6 +825,10 @@ def matematik_test():
     from eagle_akil_motoru import EagleAkilMotoru
 
     for soru, beklenen, ifade, birim in sozel_senaryolar:
+        dogrudan_ayristirma = parse_word_problem(soru)
+        assert dogrudan_ayristirma and dogrudan_ayristirma.get("ifade") == ifade, (
+            f"Sözel problem ayrıştırılamadı: {dogrudan_ayristirma!r}"
+        )
         karar = eagle_api.eagle_karar_motoru(soru, [])
         assert karar.get("intent") == "matematik", (
             f"Sözel problem matematik olarak yönlendirilmedi: {karar!r}"
