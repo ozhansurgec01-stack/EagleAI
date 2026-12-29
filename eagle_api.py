@@ -816,15 +816,15 @@ def eagle_http_429_neden_cevapla(mesaj):
     norm = unicodedata.normalize("NFKD", str(mesaj or "").casefold())
     norm = "".join(c for c in norm if not unicodedata.combining(c))
     norm = re.sub(r"[^a-z0-9]+", " ", norm)
-    norm = re.sub(r"\\s+", " ", norm).strip()
+    norm = re.sub(r"\s+", " ", norm).strip()
 
     durum_kodu_var = bool(
-        re.search(r"(?<!\\d)(?:http\\s*)?429(?!\\d)", norm)
+        re.search(r"(?<!\d)(?:http\s*)?429(?!\d)", norm)
         or "too many requests" in norm
     )
     aciklama_istegi = bool(re.search(
-        r"\\b(neden|niye|nicin|nasil|ne yapmali|ne yapmasi gerekir|"
-        r"ne yapmasi gerekiyor|nedenini acikla|nedenini anlat)\\b",
+        r"\b(neden|niye|nicin|nasil|ne yapmali|ne yapmasi gerekir|"
+        r"ne yapmasi gerekiyor|nedenini acikla|nedenini anlat)\b",
         norm,
     ))
     if not (durum_kodu_var and aciklama_istegi):
