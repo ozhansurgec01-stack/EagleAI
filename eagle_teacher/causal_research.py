@@ -512,9 +512,22 @@ class Collector:
                 result.update(answer=line,error=line,teacher_failure_reason='open_conflict')
                 report['status']='conflict'
             return result
-        # Keep direct operations ahead of elaborations, max 4 relationships.
+        # For a closed HVAC cycle, every independently corroborated component
+        # operation and the full sequence are mandatory output facts. Do not let
+        # the generic relationship cap silently discard (for example) the
+        # expansion-valve claim after retaining the sequence and other roles.
         claims.sort(key=lambda c:(c[0]=='explicit_effect',c[2]!='corroborated',c[1]))
-        claims = claims[:5 if self.request.components else 4]
+        if self.request.components:
+            required_evidence = [
+                claim for claim in claims
+                if claim[0] in ('component_operation', 'component_sequence')
+            ]
+            supplemental = [
+                claim for claim in claims if claim not in required_evidence
+            ]
+            claims = required_evidence + supplemental[:2]
+        else:
+            claims = claims[:4]
         supported = {v for k,v,_,_ in claims if k=='operation'}
         claims = [c for c in claims if c[0]!='explicit_effect' or c[1].split(' -> ')[0] in supported]
         if self.request.components:
@@ -536,6 +549,14 @@ class Collector:
                     ],
                 }
                 return result
+            report["component_apply_outcome"] = {
+                "status": "complete",
+                "component_claim_count": sum(
+                    1 for relation, _, _, _ in claims
+                    if relation == "component_operation"
+                ),
+                "sequence_supported": True,
+            }
         sources, ids, structured, lines = [], {}, [], []
         topic = self.request.label or self.request.subject
         if self.request.kind=='why':
