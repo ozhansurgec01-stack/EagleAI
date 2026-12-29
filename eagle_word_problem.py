@@ -51,7 +51,7 @@ def _item_root(value):
     # Strip only common Turkish plural/possessive endings.
     for suffix in ("larim", "lerim", "larin", "lerin", "lar", "ler",
                    "imi", "umu", "unu", "ini", "im", "um", "un", "in",
-                   "si", "sı", "su", "sü", "i", "u", "m"):
+                   "si", "sı", "su", "sü", "i", "u"):
         if len(word) > len(suffix) + 2 and word.endswith(suffix):
             word = word[:-len(suffix)]
             break
