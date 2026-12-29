@@ -204,6 +204,13 @@ def extract_component_operations(request, passage):
     from . import open_research as r
 
     sentence = r._sentence(passage)
+    # Publisher PDFs frequently use a component label followed by a
+    # passive description (for example, "COMPRESSOR: The vapour is compressed").
+    # Preserve that explicit heading as the named subject for this clause.
+    labelled_component = re.match(
+        r"^\s*(compressor|condenser|evaporator|expansion valve)\s*:\s*(.+)$",
+        sentence,
+    )
     certainty_text = re.sub(
         r"\bcan repeat (?:the )?cycle\b", "repeat the cycle", sentence
     )
@@ -293,7 +300,12 @@ def extract_component_operations(request, passage):
                 r"\bcompressor\b.{0,180}\b(?:achieves?|will achieve)\b.{0,80}\bhigh pressure\b",
                 sentence,
             )
-            if active or passive or nominal:
+            labelled_passive = (
+                labelled_component is not None
+                and labelled_component.group(1) == "compressor"
+                and bool(re.search(r"\bcompress(?:es|ed|ing)?\b", labelled_component.group(2)))
+            )
+            if active or passive or nominal or labelled_passive:
                 role = "compression"
 
         elif component == "condenser":

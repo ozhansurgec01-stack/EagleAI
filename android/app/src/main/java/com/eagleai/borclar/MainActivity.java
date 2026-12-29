@@ -2324,19 +2324,54 @@ private void sohbetYukle(String id) {
 
     private TextView normalMetinOlustur(String metin) {
         TextView tv = new TextView(this);
-
         String temizMetin = metin.trim();
 
         if (sporCevabiMi(temizMetin)) {
             tv.setText(sporMetniRenklendir(temizMetin));
         } else {
-            tv.setText(temizMetin);
+            SpannableStringBuilder bicimli = new SpannableStringBuilder(temizMetin);
+            String[] satirlar = temizMetin.split("\\n", -1);
+            int konum = 0;
+            for (int i = 0; i < satirlar.length; i++) {
+                String satir = satirlar[i].trim();
+                int bas = konum;
+                int son = konum + satirlar[i].length();
+
+                if (i == 0 && !satir.isEmpty()
+                        && (satir.endsWith(":") || satir.length() < 72)) {
+                    bicimli.setSpan(new StyleSpan(Typeface.BOLD), bas, son,
+                            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    bicimli.setSpan(new ForegroundColorSpan(Color.rgb(35, 76, 105)),
+                            bas, son, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+
+                Matcher bolum = Pattern.compile(
+                        "(?i)(Kompresör|Kondenser|Evaporatör|Genleşme vanası)\\s*:"
+                ).matcher(satirlar[i]);
+                while (bolum.find()) {
+                    bicimli.setSpan(new StyleSpan(Typeface.BOLD),
+                            bas + bolum.start(), bas + bolum.end(),
+                            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    bicimli.setSpan(new ForegroundColorSpan(Color.rgb(35, 76, 105)),
+                            bas + bolum.start(), bas + bolum.end(),
+                            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+
+                Matcher madde = Pattern.compile("^\\s*(\\d+[.)]|[-•])\\s+").matcher(satirlar[i]);
+                if (madde.find()) {
+                    bicimli.setSpan(new StyleSpan(Typeface.BOLD),
+                            bas + madde.start(1), bas + madde.end(1),
+                            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+                konum = son + (i < satirlar.length - 1 ? 1 : 0);
+            }
+            tv.setText(bicimli, TextView.BufferType.SPANNABLE);
         }
 
         tv.setTextSize(16);
         tv.setTextColor(Color.rgb(35, 48, 64));
         tv.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-        tv.setLineSpacing(2f, 1.05f);
+        tv.setLineSpacing(4f, 1.08f);
         tv.setTextIsSelectable(true);
         return tv;
     }
@@ -2515,7 +2550,7 @@ private void sohbetYukle(String id) {
 
 
     private boolean superLigPuanKartlariEkle(LinearLayout kutu, String metin) {
-        if (metin == null || !metin.contains("EAGLE SPOR")
+        if (metin == null
                 || !metin.contains("SÜPER LİG PUAN DURUMU")) {
             return false;
         }
@@ -2993,6 +3028,13 @@ private void sohbetYukle(String id) {
     }
 
     private void icerikleriGuvenliEkle(LinearLayout kutu, String metin, JSONArray bulgular) {
+        // Puan tablosu tek parça işlenmeli; önizleme kesmesi satırları
+        // bölerse özel renkli tablo görünümü devreye girmeyebilir.
+        if (metin != null && metin.contains("SÜPER LİG PUAN DURUMU")) {
+            mesajIcerigiEkle(kutu, metin, bulgular);
+            return;
+        }
+
         final int esik = 1500;
         final int onizlemeHedefi = 600;
 

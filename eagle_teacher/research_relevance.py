@@ -38,6 +38,37 @@ def assess_passage(subject, passage):
     if re.search(pattern, text):
         return "direct_explanation_candidate"
 
+    # HVAC component descriptions are commonly written in passive form or
+    # under a component heading, rather than "X works by ...". Recognize
+    # only explicit component/function relations for source-quality ranking.
+    component_patterns = {
+        "compressor": (
+            r"\bcompressor\b.{0,180}\b(?:compress(?:es|ed|ing)?|"
+            r"raises?|increases?|pressurizes?)\b",
+            r"\bcompressed\b.{0,140}\bby (?:the )?(?:system )?compressor\b",
+        ),
+        "condenser": (
+            r"\bcondenser\b.{0,180}\b(?:rejects?|rejected|releasing|"
+            r"releases?|dissipates?|transfers?)\b.{0,80}\bheat\b",
+            r"\bheat\b.{0,100}\b(?:is|are) (?:rejected|released|dissipated)\b.{0,120}\bcondenser\b",
+        ),
+        "evaporator": (
+            r"\bevaporator\b.{0,180}\b(?:absorbs?|absorbed|removes?|"
+            r"takes in)\b.{0,80}\bheat\b",
+            r"\bheat\b.{0,100}\b(?:is|are) absorbed\b.{0,120}\b(?:in|by) (?:the )?evaporator\b",
+        ),
+        "expansion valve": (
+            r"\b(?:expansion valve|throttling valve)\b.{0,180}\b"
+            r"(?:reduces?|reduced|lowers?|lowered|drops?)\b.{0,80}\bpressure\b",
+            r"\bpressure\b.{0,100}\b(?:is|are) (?:reduced|lowered)\b.{0,120}\b(?:expansion|throttling) valve\b",
+        ),
+    }
+    if topic in component_patterns and any(
+        re.search(candidate, text)
+        for candidate in component_patterns[topic]
+    ):
+        return "direct_explanation_candidate"
+
     # Turkish mechanism statements: a named operating cycle/principle,
     # or an explicit -arak/-erek action followed by çalışır/işler.
     turkish_patterns = (

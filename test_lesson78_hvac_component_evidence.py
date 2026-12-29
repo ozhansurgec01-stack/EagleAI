@@ -9,6 +9,7 @@ from eagle_teacher.component_operations import (
 )
 from eagle_teacher.document_provider import document_group, read_document
 from eagle_teacher.pdf_provider import pdf_group
+from eagle_teacher.source_quality import assess as assess_source_quality
 
 DAY = "2026-12-28"
 QUESTION = (
@@ -90,6 +91,7 @@ class HvacComponentEvidenceTests(unittest.TestCase):
             (PAGE_B[1], "compressor|compression"),
             (PAGE_B[2], "condenser|heat_rejection"),
             (PAGE_B[3], "expansion valve|pressure_reduction"),
+            ("COMPRESSOR: The vapour refrigerant is compressed at high pressure and temperature.", "compressor|compression"),
         )
         for passage, expected in cases:
             with self.subTest(passage=passage):
@@ -140,6 +142,60 @@ class HvacComponentEvidenceTests(unittest.TestCase):
                 ["The refrigerant absorbs heat in the evaporator."],
             ),
             [],
+        )
+
+    def test_hvac_component_passages_count_as_direct_explanations(self):
+        passages = [
+            "The refrigerant is compressed at high pressure by the compressor.",
+            "The condenser rejects heat to the outside air.",
+            "The evaporator absorbs heat from the cooled space.",
+            "The expansion valve reduces the refrigerant pressure.",
+        ]
+        quality = assess_source_quality(self.request, passages)
+        self.assertGreaterEqual(quality["direct_explanation_passages"], 4)
+
+    def test_collector_keeps_every_required_hvac_claim_beyond_generic_cap(self):
+        collector = Collector(self.request, DAY)
+        values = (
+            ("component_operation", "compressor|compression"),
+            ("component_operation", "condenser|condensation"),
+            ("component_operation", "condenser|heat_rejection"),
+            ("component_operation", "expansion valve|pressure_reduction"),
+            ("component_operation", "evaporator|heat_absorption"),
+            ("component_sequence", "compressor>condenser>expansion valve>evaporator>compressor"),
+        )
+        for index, key in enumerate(values):
+            collector.rows[key].append({
+                "value": key[1],
+                "group": "Publisher " + str(index % 2),
+                "url": "https://example.org/source-" + str(index % 2),
+                "date": DAY,
+                "passage": "explicit supported HVAC evidence",
+                "fingerprint": str(index),
+                "positive": True,
+            })
+
+        with patch(
+            "eagle_teacher.causal_research.reconcile_causal",
+            side_effect=lambda request, rows: ("corroborated", [], rows),
+        ), patch(
+            "eagle_teacher.causal_research.render_line",
+            return_value="verified HVAC fact",
+        ), patch(
+            "eagle_teacher.self_review.review",
+            side_effect=lambda result, *args, **kwargs: result,
+        ):
+            result = {"teacher_open_research": {}}
+            collector.apply(result)
+
+        retained = {
+            (claim["relation"], claim["value"])
+            for claim in result["research_causal_claims"]
+        }
+        self.assertEqual(retained, set(values))
+        self.assertEqual(
+            result["teacher_open_research"]["component_apply_outcome"]["status"],
+            "complete",
         )
 
     def test_negated_or_uncertain_component_claims_are_rejected(self):
