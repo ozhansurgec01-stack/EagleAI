@@ -208,7 +208,7 @@ def extract_component_operations(request, passage):
     # passive description (for example, "COMPRESSOR: The vapour is compressed").
     # Preserve that explicit heading as the named subject for this clause.
     labelled_component = re.match(
-        r"^\\s*(compressor|condenser|evaporator|expansion valve)\\s*:\\s*(.+)$",
+        r"^\s*(compressor|condenser|evaporator|expansion valve)\s*:\s*(.+)$",
         sentence,
     )
     certainty_text = re.sub(
@@ -303,7 +303,7 @@ def extract_component_operations(request, passage):
             labelled_passive = (
                 labelled_component is not None
                 and labelled_component.group(1) == "compressor"
-                and bool(re.search(r"\\bcompress(?:es|ed|ing)?\\b", labelled_component.group(2)))
+                and bool(re.search(r"\bcompress(?:es|ed|ing)?\b", labelled_component.group(2)))
             )
             if active or passive or nominal or labelled_passive:
                 role = "compression"
