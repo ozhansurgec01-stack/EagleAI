@@ -112,6 +112,114 @@ jobs:
         with:
           python-version: "3.13"
       - run: python -m pip install -r requirements.txt
+
+      - name: Verify live HVAC component evidence (PR #303)
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/hvac-component-evidence'
+        timeout-minutes: 3
+        run: |
+          python -u - <<'PY'
+          import json
+          from datetime import datetime, timezone
+          import re
+          from eagle_teacher import open_research
+          from eagle_teacher.causal_research import Collector
+          from eagle_teacher.document_provider import document_group, read_document
+          from eagle_teacher.provider import passages
+
+          question = (
+              "Bir klima soğutma çevrimini nasıl gerçekleştirir? "
+              "Kompresör, kondenser, genleşme vanası ve evaporatörün "
+              "görevlerini ve birbirleriyle ilişkisini açıkla."
+          )
+          request = open_research.parse_natural_research(question)
+          assert request is not None and request.components, request
+          as_of = datetime.now(timezone.utc).date().isoformat()
+          collector = Collector(request, as_of)
+
+          # Verify what the production reader actually extracts from each
+          # approved seed before relying on search snippets or candidate URLs.
+          for source_url in open_research.component_source_seeds(request):
+              diagnostic = {}
+              document = read_document(
+                  source_url, timeout=12, diagnostic=diagnostic
+              )
+              extracted = passages(document)
+              collector.page(source_url, document_group(source_url), extracted)
+              relevant = [
+                  passage for passage in extracted
+                  if re.search(
+                      r"compressor|condenser|expansion valve|evaporator|"
+                      r"cyclic device|part [1-4]|throttling",
+                      passage,
+                      re.I,
+                  )
+              ]
+              print("HVAC_SOURCE_READ=" + json.dumps({
+                  "url": source_url,
+                  "diagnostic": diagnostic,
+                  "document_chars": len(document),
+                  "passage_count": len(extracted),
+                  "relevant_passages": relevant[:40],
+              }, ensure_ascii=False))
+
+          print("HVAC_COLLECTOR_ROWS=" + json.dumps([
+              {
+                  "relation": relation,
+                  "value": value,
+                  "publishers": sorted({row["group"] for row in rows if row["positive"]}),
+              }
+              for (relation, value), rows in collector.rows.items()
+          ], ensure_ascii=False))
+          result = open_research.run(
+              request,
+              as_of=as_of,
+              web_enabled=True,
+              budget=50,
+              max_pages=6,
+              max_searches=4,
+          )
+          summary = {
+              "ok": result.get("ok"),
+              "verification_status": result.get("verification_status"),
+              "research_status": result.get("research_status"),
+              "sources": [
+                  {"title": source.get("title"), "url": source.get("url")}
+                  for source in result.get("research_sources", [])
+              ],
+              "claims": [
+                  {
+                      "relation": claim.get("relation"),
+                      "value": claim.get("value"),
+                      "verification": claim.get("verification"),
+                  }
+                  for claim in result.get("research_causal_claims", [])
+              ],
+              "self_review": result.get("teacher_self_review"),
+              "attempt_report": result.get("teacher_open_research"),
+              "answer": result.get("answer"),
+          }
+          print("LIVE_HVAC_EVIDENCE=" + json.dumps(summary, ensure_ascii=False))
+          expected = {
+              ("component_operation", "compressor|compression"),
+              ("component_operation", "condenser|heat_rejection"),
+              ("component_operation", "expansion valve|pressure_reduction"),
+              ("component_operation", "evaporator|heat_absorption"),
+              (
+                  "component_sequence",
+                  "compressor>condenser>expansion valve>evaporator>compressor",
+              ),
+          }
+          claims = {
+              (claim.get("relation"), claim.get("value"))
+              for claim in result.get("research_causal_claims", [])
+          }
+          titles = {source.get("title") for source in result.get("research_sources", [])}
+          assert result.get("ok") is True, result.get("answer")
+          assert result.get("verification_status") == "two_publisher_typed_agreement", summary
+          assert result.get("teacher_self_review", {}).get("status") == "passed", summary
+          assert claims == expected, summary
+          assert {"BCcampus", "Chhatrapati Shahu Ji Maharaj University"} <= titles, summary
+          PY
       - name: Probe qualitative public mechanisms and reserves (Lessons 48–49)
         timeout-minutes: 2
         run: |
@@ -477,113 +585,6 @@ jobs:
           assert result["provider_report"]["unavailable_pages"] >= 2, result
           PY
 
-      - name: Verify live HVAC component evidence (PR #303)
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/hvac-component-evidence'
-        timeout-minutes: 3
-        run: |
-          python -u - <<'PY'
-          import json
-          from datetime import datetime, timezone
-          import re
-          from eagle_teacher import open_research
-          from eagle_teacher.causal_research import Collector
-          from eagle_teacher.document_provider import document_group, read_document
-          from eagle_teacher.provider import passages
-
-          question = (
-              "Bir klima soğutma çevrimini nasıl gerçekleştirir? "
-              "Kompresör, kondenser, genleşme vanası ve evaporatörün "
-              "görevlerini ve birbirleriyle ilişkisini açıkla."
-          )
-          request = open_research.parse_natural_research(question)
-          assert request is not None and request.components, request
-          as_of = datetime.now(timezone.utc).date().isoformat()
-          collector = Collector(request, as_of)
-
-          # Verify what the production reader actually extracts from each
-          # approved seed before relying on search snippets or candidate URLs.
-          for source_url in open_research.component_source_seeds(request):
-              diagnostic = {}
-              document = read_document(
-                  source_url, timeout=12, diagnostic=diagnostic
-              )
-              extracted = passages(document)
-              collector.page(source_url, document_group(source_url), extracted)
-              relevant = [
-                  passage for passage in extracted
-                  if re.search(
-                      r"compressor|condenser|expansion valve|evaporator|"
-                      r"cyclic device|part [1-4]|throttling",
-                      passage,
-                      re.I,
-                  )
-              ]
-              print("HVAC_SOURCE_READ=" + json.dumps({
-                  "url": source_url,
-                  "diagnostic": diagnostic,
-                  "document_chars": len(document),
-                  "passage_count": len(extracted),
-                  "relevant_passages": relevant[:40],
-              }, ensure_ascii=False))
-
-          print("HVAC_COLLECTOR_ROWS=" + json.dumps([
-              {
-                  "relation": relation,
-                  "value": value,
-                  "publishers": sorted({row["group"] for row in rows if row["positive"]}),
-              }
-              for (relation, value), rows in collector.rows.items()
-          ], ensure_ascii=False))
-          result = open_research.run(
-              request,
-              as_of=as_of,
-              web_enabled=True,
-              budget=50,
-              max_pages=6,
-              max_searches=4,
-          )
-          summary = {
-              "ok": result.get("ok"),
-              "verification_status": result.get("verification_status"),
-              "research_status": result.get("research_status"),
-              "sources": [
-                  {"title": source.get("title"), "url": source.get("url")}
-                  for source in result.get("research_sources", [])
-              ],
-              "claims": [
-                  {
-                      "relation": claim.get("relation"),
-                      "value": claim.get("value"),
-                      "verification": claim.get("verification"),
-                  }
-                  for claim in result.get("research_causal_claims", [])
-              ],
-              "self_review": result.get("teacher_self_review"),
-              "attempt_report": result.get("teacher_open_research"),
-              "answer": result.get("answer"),
-          }
-          print("LIVE_HVAC_EVIDENCE=" + json.dumps(summary, ensure_ascii=False))
-          expected = {
-              ("component_operation", "compressor|compression"),
-              ("component_operation", "condenser|heat_rejection"),
-              ("component_operation", "expansion valve|pressure_reduction"),
-              ("component_operation", "evaporator|heat_absorption"),
-              (
-                  "component_sequence",
-                  "compressor>condenser>expansion valve>evaporator>compressor",
-              ),
-          }
-          claims = {
-              (claim.get("relation"), claim.get("value"))
-              for claim in result.get("research_causal_claims", [])
-          }
-          titles = {source.get("title") for source in result.get("research_sources", [])}
-          assert result.get("ok") is True, result.get("answer")
-          assert result.get("verification_status") == "two_publisher_typed_agreement", summary
-          assert result.get("teacher_self_review", {}).get("status") == "passed", summary
-          assert claims == expected, summary
-          assert {"BCcampus", "Chhatrapati Shahu Ji Maharaj University"} <= titles, summary
-          PY
 
   android-compile:
     name: Android Java compilation
