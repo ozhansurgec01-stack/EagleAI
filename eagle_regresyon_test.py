@@ -744,6 +744,12 @@ def http_429_neden_sorusu_testi():
     assert "Retry-After" in cevap, cevap
     assert "bekleme" in cevap.lower(), cevap
 
+    # Eylem önerisi isteyen Türkçe soru da açıklama yoluna alınmalı.
+    eylem_cevabi = eagle_api.eagle_http_429_neden_cevapla(
+        "HTTP 429 alan uygulama ne yapmalı?"
+    )
+    assert eylem_cevabi and "Retry-After" in eylem_cevabi, eylem_cevabi
+
     # Basit tanım sorusu mevcut bilgi bankası yolunda kalmalı.
     assert eagle_api.eagle_http_429_neden_cevapla(
         "HTTP 429 ne anlama gelir?"
